@@ -13,7 +13,7 @@ const fpEl = id => (fpRootEl ? fpRootEl.ownerDocument : document).getElementById
 const FP_KEY = "o2h.fishPuzzle";
 let fp = { mask: 0, used: 0, lux: 0, pieces: [], hist: [], pick: null, sug: null };
 function fpSave() { try { localStorage.setItem(FP_KEY, JSON.stringify({ mask: fp.mask, used: fp.used, lux: fp.lux, pieces: fp.pieces, hist: fp.hist, lastP: fp.lastP, lastT: fp.lastT })); } catch {} }
-function fpLoad() { try { const d = JSON.parse(localStorage.getItem(FP_KEY)); if (d && typeof d.mask === "number") Object.assign(fp, d); } catch {} }
+function fpLoad() { try { const d = JSON.parse(localStorage.getItem(FP_KEY)); if (d && typeof d.mask === "number") Object.assign(fp, d); fp.lux = 0; } catch {} }  // Luxus-Truhen sind abgeschaltet
 
 /* ---------------- Rechnen (Hintergrund-Worker mit Zwischenspeicher) ---------------- */
 let fpWorker = null, fpWorkerOk = null, fpReqId = 0;

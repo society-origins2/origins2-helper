@@ -8,6 +8,17 @@
 
 const CHANGELOG = [
   {
+    version: "0.6",
+    date: "2026-12-01",
+    title: "Fischpuzzle flotter", titleEn: "Faster fish puzzle",
+    items: [
+      { type: "improved", de: "Fischpuzzle-Helfer: Der Vorschlag für den zweiten Zug kommt jetzt sofort – vorher konnte er mehrere Sekunden rechnen",
+                     en: "Fish puzzle helper: the suggestion for the second move now appears instantly – before, it could take several seconds to calculate" },
+      { type: "improved", de: "Die Luxus-Truhen sind aus dem Fischpuzzle-Helper verschwunden – das macht ihn übersichtlicher und schneller",
+                     en: "Luxury boxes have been removed from the fish puzzle helper – it is simpler and faster now" }
+    ]
+  },
+  {
     version: "0.5",
     date: "2026-11-26",
     title: "Feinschliff", titleEn: "Polish",
