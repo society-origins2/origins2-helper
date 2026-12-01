@@ -12,6 +12,10 @@ const CHANGELOG = [
     date: "2026-12-02",
     title: "Neuer Winterlook", titleEn: "New winter look",
     items: [
+      { type: "new", de: "Wiki-Sammelstelle: Live-Status der Pakete (offen / in Arbeit / erfasst) – wer ein Paket übernimmt, ist sofort für alle sichtbar",
+                     en: "Wiki collection page: live package status (open / in progress / collected) – whoever takes a package is visible to everyone right away" },
+      { type: "new", de: "Erfasste Wiki-Daten sind für Helfer einsehbar, mit offenen Fragen sowie der Möglichkeit für Korrekturen und Kommentare",
+                     en: "Collected wiki data can be viewed by helpers, with open questions and the option to submit corrections and comments" },
       { type: "improved", de: "Weihnachtsmodus komplett überarbeitet: weicher Schneefall in mehreren Ebenen mit wechselndem Wind, dazu eine goldene Lichterkette unter der Kopfleiste mit schwingenden Christbaumkugeln im Look der Spiel-Items",
                      en: "Christmas mode completely reworked: soft snowfall in several layers with changing wind, plus a golden string of lights under the header with swinging baubles in the look of the game items" },
       { type: "fixed", de: "Der Schieberegler für den Weihnachtsmodus passt jetzt farblich zum Rest der Seite",

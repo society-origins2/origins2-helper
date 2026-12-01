@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../css/fonts.css?v=20261126-6">
   <link rel="stylesheet" href="../css/tailwind.css?v=20261126-6">
   <link rel="stylesheet" href="../css/theme.css?v=20261126-6">
-  <link rel="stylesheet" href="wiki-sammeln.css?v=20261201-9">
+  <link rel="stylesheet" href="wiki-sammeln.css?v=20261201-13">
 </head>
 <body class="min-h-screen bg-ink-950 text-parch-100 font-sans antialiased">
 
@@ -89,6 +89,9 @@
         <ul class="ws-files" id="ws-filelist"></ul>
         <label class="field"><span class="field-label" data-t="fNote">Anmerkung (optional)</span>
           <textarea id="ws-note" class="field-input text" rows="3" maxlength="800"></textarea></label>
+        <label class="field"><span class="field-label" data-t="fNames">Namen von Items / Skills (optional)</span>
+          <textarea id="ws-names" class="field-input text" rows="4" maxlength="2000"></textarea>
+          <span class="field-hint" data-t="hNames"></span></label>
         <input type="text" id="ws-website" class="ws-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <label class="ws-consent"><input type="checkbox" id="ws-consent"><span data-t="fConsent">Ich bin einverstanden, dass meine Angaben und Bilder an den Discord der Gilde geschickt werden (siehe Datenschutz).</span></label>
         <p class="ws-err" id="ws-err" role="alert"></p>
@@ -121,9 +124,31 @@
     </form>
   </dialog>
 
+  <dialog id="ws-data-dlg" class="ws-dlg ws-dlg-wide">
+    <div class="ws-dlg-head"><h2 class="ws-tips-title" id="ws-data-title"></h2>
+      <button type="button" class="btn-ghost-sq" id="ws-data-close" data-t="dClose">Schließen</button></div>
+    <div id="ws-data-body"></div>
+    <form id="ws-c-form" class="wd-form" novalidate>
+      <h3 class="wd-h" data-t="cAdd">Korrektur oder Kommentar abgeben</h3>
+      <label class="field"><span class="field-label" data-t="fWho">Dein Name</span>
+        <input id="ws-c-who" class="field-input text" maxlength="40" autocomplete="off"></label>
+      <label class="field"><span class="field-label" data-t="cArt">Art</span>
+        <select id="ws-c-art" class="field-input text"><option value="korrektur" data-t="cKorrektur">Korrektur</option><option value="kommentar" data-t="cKommentar">Kommentar</option><option value="frage" data-t="cFrage">Frage</option></select></label>
+      <label class="field"><span class="field-label" data-t="cStelle">Worauf bezieht es sich? (optional)</span>
+        <input id="ws-c-stelle" class="field-input text" maxlength="200" autocomplete="off"></label>
+      <label class="field"><span class="field-label" data-t="cText">Dein Text</span>
+        <textarea id="ws-c-text" class="field-input text" rows="4" maxlength="1000"></textarea></label>
+      <input type="text" id="ws-c-website" class="ws-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="ws-consent"><input type="checkbox" id="ws-c-consent"><span data-t="cConsent">Einverstanden</span></label>
+      <p class="ws-err" id="ws-c-err" role="alert"></p><p class="ws-ok" id="ws-c-ok" role="status" hidden></p>
+      <div class="ws-send-row"><button type="submit" class="btn-gold" id="ws-c-go"><span data-t="cSend">Absenden</span></button>
+        <a class="ws-privacy" href="../datenschutz/index.html" data-t="privacy">Datenschutz</a></div>
+    </form>
+  </dialog>
+
   <script src="../js/feedback.js?v=20261126-6"></script>   <!-- nur für FEEDBACK_WEBHOOK -->
   <script src="wiki-config.js?v=20261201-4"></script>
   <script src="wiki-baum.js?v=20261201-2"></script>
-  <script src="wiki-sammeln.js?v=20261201-10"></script>
+  <script src="wiki-sammeln.js?v=20261201-13"></script>
 </body>
 </html>
