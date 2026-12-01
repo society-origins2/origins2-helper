@@ -1,5 +1,5 @@
 /* =====================================================================
-   WEIHNACHTSMODUS  –  Schneefall + festlicher Akzent, per Schalter
+   WEIHNACHTSMODUS  –  Schneefall (weich, in Tiefenebenen) + Lichterkette, per Schalter
    ---------------------------------------------------------------------
    Schalter oben in der Kopfleiste (Schieberegler). Zustand bleibt in
    localStorage o2h.xmas = "on" | "off". Ohne eigene Wahl ist er im
@@ -25,8 +25,27 @@ function xmasReduced() {
   return matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-let snow = null;   // { canvas, ctx, flakes, raf, w, h }
+let snow = null;   // { canvas, ctx, flakes, raf, w, h, wind, t }
+let snowSprites = null;
 
+/* Weiche Flocken als vorgerenderte Sprites: kein harter weißer Punkt, sondern Kern + Hof.
+   Drei Tiefenebenen (fern = klein, langsam, blass · nah = groß, schneller, unscharf). */
+function xmasSprite(r, blur) {
+  const pad = Math.ceil(blur * 2 + 2), size = Math.ceil((r + pad) * 2);
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const g = c.getContext("2d"), m = size / 2;
+  const grad = g.createRadialGradient(m, m, 0, m, m, r + blur);
+  grad.addColorStop(0, "rgba(236,243,255,1)");
+  grad.addColorStop(Math.max(0.05, r / (r + blur) * 0.8), "rgba(226,236,255,.85)");
+  grad.addColorStop(1, "rgba(220,232,255,0)");
+  g.fillStyle = grad; g.beginPath(); g.arc(m, m, r + blur, 0, Math.PI * 2); g.fill();
+  return c;
+}
+const SNOW_LAYERS = [
+  { share: .55, r: [.9, 1.5], blur: .5, sp: [10, 20], o: [.30, .55] },   // fern
+  { share: .33, r: [1.8, 2.8], blur: 1.2, sp: [22, 38], o: [.45, .75] }, // mittel
+  { share: .12, r: [4, 6.5], blur: 3.2, sp: [48, 78], o: [.22, .42] }    // nah, weich
+];
 function xmasStartSnow() {
   if (snow || xmasReduced() || xmasIsMini()) return;
   const canvas = document.createElement("canvas");
@@ -34,10 +53,11 @@ function xmasStartSnow() {
   canvas.setAttribute("aria-hidden", "true");
   document.body.appendChild(canvas);
   const ctx = canvas.getContext("2d");
-  snow = { canvas, ctx, flakes: [], raf: 0, w: 0, h: 0 };
+  snow = { canvas, ctx, flakes: [], raf: 0, w: 0, h: 0, wind: 0, t: 0 };
+  if (!snowSprites) snowSprites = SNOW_LAYERS.map(L => xmasSprite((L.r[0] + L.r[1]) / 2, L.blur));
   xmasResizeSnow();
-  const n = Math.round(Math.min(90, Math.max(32, innerWidth / 16)));
-  for (let i = 0; i < n; i++) snow.flakes.push(xmasFlake(true));
+  const n = Math.round(Math.min(110, Math.max(40, innerWidth / 14)));
+  SNOW_LAYERS.forEach((L, li) => { for (let i = 0; i < Math.round(n * L.share); i++) snow.flakes.push(xmasFlake(true, li)); });
   let last = performance.now();
   const tick = (now) => {
     const dt = Math.min(50, now - last); last = now;
@@ -47,15 +67,15 @@ function xmasStartSnow() {
   snow.raf = requestAnimationFrame(tick);
   addEventListener("resize", xmasResizeSnow);
 }
-function xmasFlake(spread) {
+function xmasFlake(spread, li) {
+  const L = SNOW_LAYERS[li], rnd = ([a, b]) => a + Math.random() * (b - a);
+  const base = (L.r[0] + L.r[1]) / 2;
   return {
-    x: Math.random() * (snow ? snow.w : innerWidth),
-    y: spread ? Math.random() * (snow ? snow.h : innerHeight) : -8,
-    r: 1 + Math.random() * 2.6,
-    sp: 14 + Math.random() * 34,          // Fallgeschwindigkeit px/s
-    dr: -10 + Math.random() * 20,          // seitliche Drift px/s
-    sw: Math.random() * Math.PI * 2,       // Phase fürs Schaukeln
-    o: 0.35 + Math.random() * 0.5
+    li, x: Math.random() * (snow ? snow.w : innerWidth),
+    y: spread ? Math.random() * (snow ? snow.h : innerHeight) : -12,
+    k: rnd(L.r) / base,                         // Größenfaktor relativ zum Sprite
+    sp: rnd(L.sp), sw: Math.random() * Math.PI * 2, sa: 6 + Math.random() * 12 + li * 6,
+    o: rnd(L.o)
   };
 }
 function xmasResizeSnow() {
@@ -68,16 +88,19 @@ function xmasResizeSnow() {
 }
 function xmasDrawSnow(dt) {
   const s = dt / 1000, { ctx, w, h } = snow;
+  snow.t += s;
+  snow.wind = Math.sin(snow.t * .23) * 14 + Math.sin(snow.t * .61 + 1.3) * 6;   // sanfte, wechselnde Böen
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = "#ffffff";
   for (const f of snow.flakes) {
+    const par = 0.5 + f.li * 0.5;                                              // nähere Flocken reagieren stärker auf Wind
     f.y += f.sp * s;
-    f.sw += s * 1.4;
-    f.x += (f.dr + Math.sin(f.sw) * 10) * s;
-    if (f.y > h + 8) { Object.assign(f, xmasFlake(false)); f.y = -8; }
-    if (f.x < -8) f.x = w + 8; else if (f.x > w + 8) f.x = -8;
+    f.sw += s * (0.7 + f.li * 0.25);
+    f.x += (snow.wind * par + Math.sin(f.sw) * f.sa) * s;
+    if (f.y > h + 14) { Object.assign(f, xmasFlake(false, f.li)); }
+    if (f.x < -14) f.x = w + 14; else if (f.x > w + 14) f.x = -14;
+    const spr = snowSprites[f.li], d = spr.width * f.k;
     ctx.globalAlpha = f.o;
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+    ctx.drawImage(spr, f.x - d / 2, f.y - d / 2, d, d);
   }
   ctx.globalAlpha = 1;
 }
@@ -89,45 +112,44 @@ function xmasStopSnow() {
   snow = null;
 }
 
-/* Deko (Mistelzweig, Schleifchen, Weihnachtsbaum) – nur im Weihnachtsmodus */
-const XMAS_MISTLETOE = `<svg viewBox="0 0 80 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path d="M40 0v14M40 14c-6 2-12 8-15 16M40 14c6 2 12 8 15 16" stroke="#6b7d3a" stroke-width="2" stroke-linecap="round"/>
-  <g fill="#4f6b2e" stroke="#3c531f" stroke-width="1">
-    <path d="M25 30c-7-1-13 3-16 10 7 2 14-1 18-8z"/><path d="M25 30c-6 3-9 9-9 17 7-2 11-8 12-15z"/>
-    <path d="M55 30c7-1 13 3 16 10-7 2-14-1-18-8z"/><path d="M55 30c6 3 9 9 9 17-7-2-11-8-12-15z"/>
-    <path d="M33 34c-5 3-8 9-8 16 6-2 10-7 11-13z"/><path d="M47 34c5 3 8 9 8 16-6-2-10-7-11-13z"/>
-  </g>
-  <g fill="#f3ede1" stroke="#cbb68f" stroke-width="0.6">
-    <circle cx="24" cy="44" r="3"/><circle cx="31" cy="48" r="2.6"/><circle cx="56" cy="44" r="3"/><circle cx="49" cy="48" r="2.6"/><circle cx="40" cy="30" r="2.4"/>
-  </g></svg>`;
-const XMAS_BOW = `<svg viewBox="0 0 60 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path d="M30 22c-8-10-26-12-26 0s18 10 26 0z" fill="#b23b36" stroke="#7d1f1b" stroke-width="1.2"/>
-  <path d="M30 22c8-10 26-12 26 0s-18 10-26 0z" fill="#c9433d" stroke="#7d1f1b" stroke-width="1.2"/>
-  <path d="M30 22c-5 6-7 14-6 22M30 22c5 6 7 14 6 22" stroke="#b23b36" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="30" cy="22" r="5.5" fill="#d9a441" stroke="#7d1f1b" stroke-width="1"/></svg>`;
-const XMAS_TREE = `<svg viewBox="0 0 90 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path d="M45 6 58 34H32zM38 30h14l12 28H26zM31 54h28l15 34H16z" fill="#2f6b3a" stroke="#1f4a28" stroke-width="2" stroke-linejoin="round"/>
-  <rect x="39" y="86" width="12" height="16" rx="2" fill="#6b4a2a"/>
-  <path d="M45 2l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z" fill="#f2c14e" stroke="#c98f24" stroke-width="1"/>
-  <g><circle cx="38" cy="30" r="3" fill="#e5484d"/><circle cx="54" cy="46" r="3" fill="#4f9dde"/><circle cx="34" cy="60" r="3" fill="#f2c14e"/><circle cx="56" cy="70" r="3" fill="#e5484d"/><circle cx="45" cy="50" r="3" fill="#f3ede1"/><circle cx="30" cy="78" r="3" fill="#4f9dde"/><circle cx="60" cy="82" r="3" fill="#f2c14e"/></g></svg>`;
-
-function xmasBuildDeco() {
-  if (document.querySelector(".xmas-deco") || xmasIsMini()) return;
-  const d = document.createElement("div");
-  d.className = "xmas-deco"; d.setAttribute("aria-hidden", "true");
-  d.innerHTML =
-    `<div class="xmas-mistle xmas-mistle-l">${XMAS_MISTLETOE}</div>` +
-    `<div class="xmas-mistle xmas-mistle-r">${XMAS_MISTLETOE}</div>` +
-    `<div class="xmas-bow">${XMAS_BOW}</div>` +
-    `<div class="xmas-tree">${XMAS_TREE}</div>`;
-  document.body.appendChild(d);
+/* Lichterkette unter der Kopfleiste: warmes Gold, durchhängend, ruhig flackernd – passt zur Pergament/Gold-Optik.
+   Keine Clipart-Deko mehr. Wird bei Größenänderung neu berechnet. */
+function xmasBuildLights() {
+  if (document.querySelector(".xmas-lights") || xmasIsMini()) return;
+  const el = document.createElement("div");
+  el.className = "xmas-lights"; el.setAttribute("aria-hidden", "true");
+  document.body.appendChild(el);
+  xmasLayoutLights();
+  addEventListener("resize", xmasLayoutLights);
 }
-function xmasRemoveDeco() { document.querySelector(".xmas-deco")?.remove(); }
+function xmasLayoutLights() {
+  const el = document.querySelector(".xmas-lights"); if (!el) return;
+  const bar = document.querySelector(".topbar");
+  const top = bar ? Math.round(bar.getBoundingClientRect().bottom + scrollY) : 0;
+  const w = innerWidth, seg = w < 700 ? 150 : 210, n = Math.max(2, Math.round(w / seg)), sw = w / n, sag = w < 700 ? 9 : 13;
+  let d = `M0 1`, bulbs = "", k = 0;
+  for (let i = 0; i < n; i++) {
+    const x0 = i * sw, x1 = x0 + sw;
+    d += ` Q${(x0 + x1) / 2} ${1 + sag * 2} ${x1} 1`;
+    for (let j = 1; j <= (w < 700 ? 3 : 4); j++) {
+      const t = j / ((w < 700 ? 3 : 4) + 1), x = x0 + sw * t, y = 1 + 2 * sag * 2 * t * (1 - t) / 1;   // y der Quadratkurve
+      if (j === 2 && i % 2 === 0) {   // jede zweite Girlande: Kugel als Anhänger
+        const iw = w < 700 ? 26 : 40, ih = Math.round(iw * 1.22);
+        bulbs += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="xl-sway xl-s${i % 3}"><line x1="0" y1="0" x2="0" y2="9" class="xl-wire"/><image href="assets/xmas/kugel-rot.webp" x="${-iw / 2}" y="7" width="${iw}" height="${ih}" style="filter:drop-shadow(0 3px 5px rgb(0 0 0 / .55))"/></g></g>`;
+        continue;
+      }
+      bulbs += `<g class="xl xl${k++ % 5}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="9" class="xl-halo"/><circle r="2.6" class="xl-core"/></g>`;
+    }
+  }
+  el.style.top = top + "px";
+  el.innerHTML = `<svg width="${w}" height="${sag * 2 + 62}" viewBox="0 0 ${w} ${sag * 2 + 62}"><path d="${d}" class="xl-wire"/>${bulbs}</svg>`;
+}
+function xmasRemoveLights() { document.querySelector(".xmas-lights")?.remove(); removeEventListener("resize", xmasLayoutLights); }
 
 function xmasApply(on) {
   document.documentElement.classList.toggle("xmas", on);
   document.querySelectorAll("[data-xmas-toggle]").forEach(b => b.setAttribute("aria-checked", on ? "true" : "false"));
-  if (on) { xmasStartSnow(); xmasBuildDeco(); } else { xmasStopSnow(); xmasRemoveDeco(); }
+  if (on) { xmasStartSnow(); xmasBuildLights(); } else { xmasStopSnow(); xmasRemoveLights(); }
 }
 function xmasState() {
   let saved = null;

@@ -8,6 +8,17 @@
 
 const CHANGELOG = [
   {
+    version: "0.8",
+    date: "2026-12-02",
+    title: "Neuer Winterlook", titleEn: "New winter look",
+    items: [
+      { type: "improved", de: "Weihnachtsmodus komplett überarbeitet: weicher Schneefall in mehreren Ebenen mit wechselndem Wind, dazu eine goldene Lichterkette unter der Kopfleiste mit schwingenden Christbaumkugeln im Look der Spiel-Items",
+                     en: "Christmas mode completely reworked: soft snowfall in several layers with changing wind, plus a golden string of lights under the header with swinging baubles in the look of the game items" },
+      { type: "fixed", de: "Der Schieberegler für den Weihnachtsmodus passt jetzt farblich zum Rest der Seite",
+                     en: "The Christmas mode switch now matches the rest of the site in colour" }
+    ]
+  },
+  {
     version: "0.7",
     date: "2026-12-01",
     title: "Wiki-Sammelstelle", titleEn: "Wiki collection point",
@@ -207,20 +218,20 @@ const CHANGELOG = [
 ];
 
 const ROADMAP = [
-  { status: "progress", de: "Skilltree: Item-Namen, Bonus-Werte, Schlüssel & Yang ergänzen", en: "Skill tree: add item names, bonus values, key & Yang" },
   { status: "progress", de: "Wiki-Daten sammeln: alle Bereiche per Screenshot erfassen (Helfer-Seite)", en: "Collect wiki data: capture every section via screenshots (helper page)" },
+  { status: "progress", de: "Wiki-Datenbank (Supabase) als Grundlage für die Seite – inkl. Live-Status der Pakete", en: "Wiki database (Supabase) as the basis for the site – incl. live package status" },
+  { status: "progress", de: "Skilltree & Item-Namen: Bonus-Werte, Schlüssel, Yang und englische Namen mit dem Client abgleichen", en: "Skill tree & item names: bonus values, keys, Yang and English names checked against the client" },
+  { status: "progress", de: "Fischpuzzle: Farben der Teile wie im Spiel", en: "Fish puzzle: piece colours like in the game" },
   { status: "progress", de: "Guides der Gilde Society",                                  en: "Guides from the guild Society" },
   { status: "progress", de: "Upp-Reihen für Helme, Schmuck & PvM",                        en: "Upgrade lines for helmets, jewellery & PvM" },
-  { status: "progress", de: "Englische Item-Namen mit dem Client abgleichen",           en: "Check English item names against the client" },
   { status: "progress", de: "Chat: echte Spieldaten aus dem Wiki einpflegen (z. B. Petskills, Einsteiger-Fragen)", en: "Chat: add real game data from the wiki (e.g. pet skills, beginner questions)" },
-  { status: "planned",  de: "Wiki-Datenbank (Supabase) als Grundlage für die Seite", en: "Wiki database (Supabase) as the basis for the site" },
   { status: "planned",  de: "Chat: KI-Antworten statt reiner Stichwortsuche",            en: "Chat: AI answers instead of plain keyword search" },
   { status: "planned",  de: "Event-Helper: Black Jack und Catch the King",             en: "Event Helper: Black Jack and Catch the King" },
   { status: "planned",  de: "Englische Übersetzung der ganzen Seite verbessern",        en: "Improve the English translation of the whole site" },
   { status: "planned",  de: "Weitere Sprachen (z. B. Türkisch, Rumänisch, Polnisch)",   en: "More languages (e.g. Turkish, Romanian, Polish)" },
-  { status: "planned",  de: "Discord-Login (optional) und Erinnerungen per Discord-DM", en: "Discord login (optional) and reminders via Discord DM" },
-  { status: "planned",  de: "Gilden-/Server-Warehouse (Marktplatz für EQ & Upp-Items)", en: "Guild/server warehouse (market for gear & upgrade items)" },
-  { status: "idea",     de: "Persönliches Notizfeld",                                    en: "Personal notes" }
+  { status: "idea",     de: "Erinnerungen als App-Benachrichtigung (Boss-Timer & Events)", en: "Reminders as app notifications (boss timer & events)" },
+  { status: "idea",     de: "Discord-Login (optional) und Erinnerungen per Discord-DM", en: "Discord login (optional) and reminders via Discord DM" },
+  { status: "idea",     de: "Gilden-/Server-Warehouse (Marktplatz für EQ & Upp-Items)", en: "Guild/server warehouse (market for gear & upgrade items)" }
 ];
 
 

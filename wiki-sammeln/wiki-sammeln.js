@@ -19,8 +19,8 @@ const WS_TEXT = {
     langTitle: "Wichtig: nur englische Screenshots!", langText: "Stell das Wiki und das Spiel auf Englisch, bevor du Screenshots machst. Nur so passen die Namen zu unseren Originalnamen – Screenshots in anderer Sprache können wir nicht verwenden.", langShort: "Nur Screenshots auf Englisch!",
     overview: "Fortschritt je Bereich", jump: "Zum Bereich",
     count: "{a} von {b}", take: "Paket übernehmen", takeTitle: "Paket übernehmen", takeFor: "Du übernimmst:", takeGo: "Übernehmen", takeCancel: "Abbrechen",
-    takeOk: "Gemeldet! „{a}“ ist für dich reserviert, sobald wir es eintragen. Bilder kannst du unten direkt senden.", takeMine: "Von dir gemeldet",
-    takeConsent: "Ich bin einverstanden, dass mein Name und das Paket an den Discord der Gilde geschickt werden (siehe Datenschutz).",
+    takeOk: "Gemeldet! „{a}“ ist für dich reserviert, sobald wir es eintragen. Bilder kannst du unten direkt senden.", takeMine: "Von dir gemeldet", takeTaken: "Dieses Paket hat gerade jemand anderes übernommen – bitte such dir ein anderes.", takeLimit: "Du hast schon 5 Pakete in Arbeit – schick erst Screenshots, dann nimm das nächste.", takeName: "Bitte gib einen Namen mit 2 bis 40 Zeichen an.",
+    takeConsent: "Ich bin einverstanden, dass mein Name und das Paket an den Discord der Gilde geschickt und auf dieser Seite öffentlich als „In Arbeit von …“ angezeigt werden (siehe Datenschutz).",
     takeFail: "Melden hat nicht geklappt – schreib auf Discord einfach: „Ich übernehme: {a}“ an xZcRiTiCaLZz.", by: "Übernommen von {a}", empty: "Nichts gefunden.", emptyAll: "Noch keine Kategorien eingetragen.",
     sendTitle: "Screenshots direkt senden", sendIntro: "Du kannst deine Bilder hier direkt an unseren Discord schicken – ohne Umweg. Wähle das Paket, hänge die Screenshots an und sende.",
     fWho: "Dein Name (Ingame oder Discord)", fPack: "Paket", fFiles: "Screenshots (bis zu {a}, je max. {b} MB)", fNote: "Anmerkung (optional)",
@@ -53,8 +53,8 @@ const WS_TEXT = {
     langTitle: "Important: English screenshots only!", langText: "Set the wiki and the game to English before you take screenshots. Only then do the names match our original names – we cannot use screenshots in any other language.", langShort: "English screenshots only!",
     overview: "Progress by section", jump: "Go to section",
     count: "{a} of {b}", take: "Take this package", takeTitle: "Take this package", takeFor: "You are taking:", takeGo: "Take it", takeCancel: "Cancel",
-    takeOk: "Reported! “{a}” is reserved for you as soon as we enter it. You can send your pictures below.", takeMine: "Reported by you",
-    takeConsent: "I agree that my name and the package are sent to the guild's Discord (see privacy page).",
+    takeOk: "Reported! “{a}” is reserved for you as soon as we enter it. You can send your pictures below.", takeMine: "Reported by you", takeTaken: "Someone else just took this package – please pick another one.", takeLimit: "You already have 5 packages in progress – send screenshots first, then take the next.", takeName: "Please enter a name with 2 to 40 characters.",
+    takeConsent: "I agree that my name and the package are sent to the guild's Discord and shown publicly on this page as “taken by …” (see privacy page).",
     takeFail: "Reporting failed – just write to xZcRiTiCaLZz on Discord: “I'll take: {a}”.", by: "Taken by {a}", empty: "Nothing found.", emptyAll: "No categories entered yet.",
     sendTitle: "Send screenshots directly", sendIntro: "You can send your pictures straight to our Discord from here. Pick the package, attach the screenshots and send.",
     fWho: "Your name (in-game or Discord)", fPack: "Package", fFiles: "Screenshots (up to {a}, max. {b} MB each)", fNote: "Note (optional)",
@@ -101,6 +101,29 @@ const pathNames = c => { const out = []; for (let x = c; x; x = x.up && BY_P.get
 const ALL_LEAVES = ROOTS.flatMap(leavesOf);
 const WS_CLAIMS_KEY = "o2h.wikiClaims";
 let WS_CLAIMS = {}; try { WS_CLAIMS = JSON.parse(localStorage.getItem(WS_CLAIMS_KEY) || "{}") || {}; } catch {}
+
+
+/* ---------- Live-Status (Supabase, optional) ---------- */
+const SB_URL = (typeof WIKI_SUPABASE_URL !== "undefined" ? WIKI_SUPABASE_URL : "").replace(/\/+$/, "");
+const SB_KEY = typeof WIKI_SUPABASE_ANON_KEY !== "undefined" ? WIKI_SUPABASE_ANON_KEY : "";
+const SB_ON = !!(SB_URL && SB_KEY);
+const sbHead = () => ({ apikey: SB_KEY, Authorization: "Bearer " + SB_KEY });
+async function loadLive() {
+  if (!SB_ON) return;
+  try {
+    const res = await fetch(SB_URL + "/rest/v1/wiki_pakete?select=pfad,status,bearbeiter&ist_paket=eq.true&limit=1000", { headers: sbHead() });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) return;
+    rows.forEach(r => { const c = BY_P.get(r.pfad); if (c && isLeaf(c)) { c.s = r.status; c.w = r.bearbeiter || c.w; } });
+    renderTotal(); if (!document.querySelector("#ws-tree details:focus-within") && !takeCat) renderTree();
+  } catch {}
+}
+async function claimLive(pfad, name) {
+  const res = await fetch(SB_URL + "/rest/v1/rpc/claim_paket", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" }, body: JSON.stringify({ p_pfad: pfad, p_name: name }) });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
 
 let show = "all", query = "", openAll = null;   // openAll: null = Standard, true/false = erzwungen
 
@@ -346,6 +369,14 @@ $("ws-take-form").addEventListener("submit", async e => {
     timestamp: new Date().toISOString() }] };
   const btn = $("ws-take-go"); btn.classList.add("is-busy");
   try {
+    if (SB_ON) {
+      let r; try { r = await claimLive(takeCat.p, who); } catch { r = "fehler"; }
+      if (r === "vergeben") { await loadLive(); closeTake(); say(wt("takeTaken"), true); return; }
+      if (r === "limit") return err(wt("takeLimit"));
+      if (r === "name") return err(wt("takeName"));
+      if (r === "ok") { takeCat.s = "arbeit"; takeCat.w = who; }
+      else if (r !== "fehler") throw new Error(r);
+    }
     const res = await fetch(WS_WEBHOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     if (!res.ok) throw new Error(res.status);
     WS_CLAIMS[takeCat.p] = who;
@@ -357,3 +388,4 @@ $("ws-take-form").addEventListener("submit", async e => {
 });
 
 renderAll();
+loadLive(); if (SB_ON) setInterval(() => { if (!document.hidden) loadLive(); }, 60000);

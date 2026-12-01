@@ -1725,35 +1725,35 @@ html.fb-side-off .fb-side { opacity: 0; pointer-events: none; }
 .xmas-knob { position: absolute; top: 50%; left: 2px; transform: translateY(-50%); width: 1.2rem; height: 1.2rem; border-radius: 50%;
   display: grid; place-items: center; background: #f3ede1; color: #7c8aa0; box-shadow: 0 1px 3px rgb(0 0 0 / .5); transition: left .25s, color .25s; }
 .xmas-knob svg { width: 0.8rem; height: 0.8rem; }
-.xmas-toggle[aria-checked="true"] .xmas-track { background: linear-gradient(90deg, #2f6b3a, #b23b36); border-color: #d9a441; }
-.xmas-toggle[aria-checked="true"] .xmas-knob { left: calc(100% - 1.2rem - 2px); color: #2f6b3a; box-shadow: 0 0 10px rgb(255 255 255 / .7); }
+.xmas-toggle[aria-checked="true"] .xmas-track { background: linear-gradient(90deg, #243a5e, #6b5420); border-color: #d9a441; }
+.xmas-toggle[aria-checked="true"] .xmas-knob { left: calc(100% - 1.2rem - 2px); color: #3d5a8c; box-shadow: 0 0 10px rgb(190 215 255 / .6); }
 @media (max-width: 400px) { .xmas-track { width: 2.6rem; } }
 
-/* Festlicher Akzent, nur wenn an */
+/* Festlicher Akzent, nur wenn an – zurückhaltend: Gold + kühles Frostlicht, keine Clipart */
 html.xmas .topbar { position: relative; }
-html.xmas .topbar::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; pointer-events: none;
-  background: repeating-linear-gradient(90deg,
-    #e5484d 0 6px, transparent 6px 20px),
-    repeating-linear-gradient(90deg, transparent 10px 13px, #d4a24c 13px 19px, transparent 19px 33px),
-    repeating-linear-gradient(90deg, transparent 23px 26px, #3ca05a 26px 32px, transparent 32px 46px);
-  opacity: .9;
-}
 html.xmas .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-  background: radial-gradient(120% 60% at 50% -10%, rgb(120 170 255 / .10), transparent 60%);
+  background: radial-gradient(120% 60% at 50% -10%, rgb(150 190 255 / .10), transparent 60%);
 }
-
-/* Weihnachts-Deko (Mistelzweig, Schleife, Baum) – nur im Weihnachtsmodus */
-.xmas-deco { position: fixed; inset: 0; z-index: 44; pointer-events: none; }
-.xmas-deco svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 4px rgb(0 0 0 / .5)); }
-.xmas-mistle { position: absolute; top: 0; width: 76px; height: 58px; opacity: .92; }
-.xmas-mistle-l { left: 10px; transform: rotate(-6deg); }
-.xmas-mistle-r { right: 10px; transform: scaleX(-1) rotate(-6deg); }
-.xmas-bow { position: absolute; top: 2px; left: 50%; width: 46px; height: 34px; transform: translateX(-50%); opacity: .9; }
-.xmas-tree { position: absolute; left: 14px; bottom: 10px; width: 62px; height: 84px; opacity: .9; }
-html.chat-on .xmas-tree { bottom: 96px; }   /* unten links sitzt dann der Chat-Knopf – Baum rutscht darüber */
-@media (max-width: 860px) { .xmas-bow, .xmas-tree { display: none; } .xmas-mistle { width: 56px; height: 42px; } }
+/* Frost in den oberen Ecken, über allem, klickt nicht */
+html.xmas body::before {
+  content: ""; position: fixed; inset: 0; z-index: 54; pointer-events: none;
+  background:
+    radial-gradient(60% 38% at 0% 0%, rgb(170 205 255 / .10), transparent 70%),
+    radial-gradient(60% 38% at 100% 0%, rgb(170 205 255 / .08), transparent 70%);
+}
+.xmas-lights { position: absolute; left: 0; right: 0; z-index: 45; pointer-events: none; height: 0; }
+.xmas-lights svg { display: block; overflow: visible; }
+.xl-wire { fill: none; stroke: rgb(120 92 52 / .75); stroke-width: 1.2; }
+.xl-core { fill: #ffd98a; }
+.xl-halo { fill: rgb(255 196 90 / .28); }
+.xl { animation: xl-glow 4.6s ease-in-out infinite; transform-box: fill-box; }
+.xl0 { animation-delay: -.4s; } .xl1 { animation-delay: -1.7s; } .xl2 { animation-delay: -2.6s; } .xl3 { animation-delay: -3.3s; } .xl4 { animation-delay: -.9s; animation-duration: 5.4s; }
+.xl-sway { transform-origin: 0 0; animation: xl-sway 5.5s ease-in-out infinite; }
+.xl-s1 { animation-delay: -1.8s; animation-duration: 6.4s; } .xl-s2 { animation-delay: -3.6s; animation-duration: 4.9s; }
+@keyframes xl-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes xl-glow { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .xl, .xl-sway { animation: none; } }
 
 /* ---------------- KI-Chat (js/chat.js) ---------------- */
 .chat-ava { position: relative; display: inline-flex; flex-shrink: 0; width: 3.5rem; height: 3.5rem; border-radius: 50%; border: 2px solid var(--color-gold-400);
