@@ -107,7 +107,7 @@ let WS_CLAIMS = {}; try { WS_CLAIMS = JSON.parse(localStorage.getItem(WS_CLAIMS_
 const SB_URL = (typeof WIKI_SUPABASE_URL !== "undefined" ? WIKI_SUPABASE_URL : "").replace(/\/+$/, "");
 const SB_KEY = typeof WIKI_SUPABASE_ANON_KEY !== "undefined" ? WIKI_SUPABASE_ANON_KEY : "";
 const SB_ON = !!(SB_URL && SB_KEY);
-const sbHead = () => ({ apikey: SB_KEY, Authorization: "Bearer " + SB_KEY });
+const sbHead = () => (SB_KEY.startsWith("sb_") ? { apikey: SB_KEY } : { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY });   // neue Publishable-Keys nur als apikey
 async function loadLive() {
   if (!SB_ON) return;
   try {

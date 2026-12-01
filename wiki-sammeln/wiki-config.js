@@ -13,5 +13,5 @@ const WIKI_MAX_FILE_MB = 8;        // pro Bild
 
 /* Live-Status mit Supabase (leer lassen = Seite nutzt nur die feste Liste aus wiki-baum.js).
    Nur Project URL und anon/public key eintragen – NIE den service_role-Key! */
-const WIKI_SUPABASE_URL = "";
-const WIKI_SUPABASE_ANON_KEY = "";
+const WIKI_SUPABASE_URL = "https://ytzzidicxzqceuebixui.supabase.co";
+const WIKI_SUPABASE_ANON_KEY = "sb_publishable_8_nsXXLX3GMsUSHwzwpSNQ_ZTsTK8S-";
