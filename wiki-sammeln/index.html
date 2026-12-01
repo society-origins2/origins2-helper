@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../css/fonts.css?v=20261126-6">
   <link rel="stylesheet" href="../css/tailwind.css?v=20261126-6">
   <link rel="stylesheet" href="../css/theme.css?v=20261126-6">
-  <link rel="stylesheet" href="wiki-sammeln.css?v=20261201-13">
+  <link rel="stylesheet" href="wiki-sammeln.css?v=20261201-14">
 </head>
 <body class="min-h-screen bg-ink-950 text-parch-100 font-sans antialiased">
 
@@ -70,6 +70,9 @@
       </div>
     </div>
     <p class="ws-msg" id="ws-msg" role="status"></p>
+
+    <div class="ws-icons-bar"><button type="button" class="btn-gold" id="wi-open"><span id="wi-open-t">Unbenannte Icons benennen</span> <b id="wi-count"></b></button>
+      <span class="ws-icons-hint" id="wi-hint"></span></div>
 
     <div id="ws-tree" class="ws-tree"></div>
 
@@ -146,9 +149,28 @@
     </form>
   </dialog>
 
+  <dialog id="wi-dlg" class="ws-dlg ws-dlg-wide">
+    <div class="ws-dlg-head"><h2 class="ws-tips-title" id="wi-title"></h2>
+      <button type="button" class="btn-ghost-sq" id="wi-close"></button></div>
+    <p class="ws-icons-hint" id="wi-intro"></p>
+    <div class="wi-tools"><label class="ws-consent"><input type="checkbox" id="wi-all"><span id="wi-all-t"></span></label>
+      <span class="ws-icons-hint" id="wi-filled"></span></div>
+    <div id="wi-grid" class="wi-grid"></div>
+    <form id="wi-form" class="wd-form" novalidate>
+      <label class="field"><span class="field-label" id="wi-who-l"></span>
+        <input id="wi-who" class="field-input text" maxlength="40" autocomplete="off"></label>
+      <input type="text" id="wi-website" class="ws-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="ws-consent"><input type="checkbox" id="wi-consent"><span id="wi-consent-t"></span></label>
+      <p class="ws-err" id="wi-err" role="alert"></p><p class="ws-ok" id="wi-ok" role="status" hidden></p>
+      <div class="ws-send-row"><button type="submit" class="btn-gold" id="wi-go"></button>
+        <a class="ws-privacy" href="../datenschutz/index.html" data-t="privacy">Datenschutz</a></div>
+    </form>
+  </dialog>
+
   <script src="../js/feedback.js?v=20261126-6"></script>   <!-- nur für FEEDBACK_WEBHOOK -->
   <script src="wiki-config.js?v=20261201-4"></script>
   <script src="wiki-baum.js?v=20261201-2"></script>
   <script src="wiki-sammeln.js?v=20261201-13"></script>
+  <script src="wiki-icons.js?v=20261201-1"></script>
 </body>
 </html>

@@ -157,3 +157,15 @@
 .wd-form{margin-top:1.2rem;border-top:1px solid rgb(240 214 150/.3);padding-top:.4rem}
 @media(max-width:560px){.wd-dl{grid-template-columns:1fr}}
 .ws-dlg{font-family:inherit}
+
+/* ---- Unbenannte Icons ---- */
+.ws-icons-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin:0 0 1rem}
+.ws-icons-hint{color:var(--color-parch-400,#b9a98c);font-size:.9rem;margin:0}
+.wi-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem;margin:.4rem 0 .8rem}
+.wi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr));gap:.6rem;margin-bottom:1rem}
+.wi-card{display:grid;gap:.35rem;justify-items:center;padding:.55rem;border:1px solid var(--line-strong,#4a3d2a);border-radius:12px;background:rgba(0,0,0,.25)}
+.wi-card.is-done{opacity:.55}
+.wi-ico{display:block;width:64px;height:64px;border-radius:6px;background:#000 url("icons-sprite.webp?v=20261201-1") no-repeat;image-rendering:pixelated}
+.wi-card small{font-size:.72rem;color:var(--color-parch-400,#b9a98c);text-align:center;line-height:1.25;word-break:break-word}
+.wi-card input{width:100%;font-size:.85rem}
+.wi-name{font-size:.8rem;text-align:center;color:var(--color-gold-400,#e0b852)}
