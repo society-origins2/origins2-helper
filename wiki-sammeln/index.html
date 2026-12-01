@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wiki-Daten sammeln · Origins2 Helper by Society</title>
+  <meta name="description" content="Hilf mit: Wiki-Bereiche für den Origins2 Helper erfassen – Paket wählen, Screenshots machen, an uns schicken.">
+  <meta name="theme-color" content="#110d09">
+  <meta name="robots" content="noindex">
+
+  <link rel="icon" href="../assets/favicon.png">
+  <link rel="stylesheet" href="../css/fonts.css?v=20261126-6">
+  <link rel="stylesheet" href="../css/tailwind.css?v=20261126-6">
+  <link rel="stylesheet" href="../css/theme.css?v=20261126-6">
+  <link rel="stylesheet" href="wiki-sammeln.css?v=20261201-9">
+</head>
+<body class="min-h-screen bg-ink-950 text-parch-100 font-sans antialiased">
+
+  <header class="ws-top">
+    <a href="../index.html#team" class="ws-back">
+      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.7 4.3 7 10l5.7 5.7 1.4-1.4L9.8 10l4.3-4.3z"/></svg>
+      <span data-t="back">Zur Website</span>
+    </a>
+    <div class="lang-switch" role="group" aria-label="Sprache / Language">
+      <button type="button" data-lang="de">DE</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </header>
+
+  <main class="ws-main">
+    <p class="eyebrow" data-t="eyebrow">Für Helfer</p>
+    <h1 class="section-title ws-title" data-t="title">Wiki-Daten sammeln</h1>
+    <p class="ws-intro" data-t="intro">Damit der Helper echte Werte aus dem Origins2-Wiki zeigen kann, brauchen wir Screenshots aller Wiki-Bereiche. Such dir ein freies Paket aus, mach die Bilder und schick sie uns.</p>
+
+    <aside class="ws-lang" role="note">
+      <span class="ws-lang-ic" aria-hidden="true">EN</span>
+      <div><b data-t="langTitle">Wichtig: nur englische Screenshots!</b>
+        <p data-t="langText">Stell das Wiki und das Spiel auf Englisch, bevor du Screenshots machst. Nur so passen die Namen zu unseren Originalnamen – Screenshots in anderer Sprache können wir nicht verwenden.</p></div>
+    </aside>
+
+    <ol class="ws-steps">
+      <li><b>1</b><span data-t="step1">Freies Paket (☐) wählen und „Paket übernehmen“ klicken – dein Name geht automatisch an unseren Discord, dann sammelt niemand doppelt.</span></li>
+      <li><b>2</b><span data-t="step2">Im Wiki-Bereich Screenshots machen (Tipps unten) und unten direkt hier senden.</span></li>
+      <li><b>3</b><span data-t="step3">Wir lesen die Werte aus, du bekommst Rückfragen bei Unklarem. Danach wird das Paket abgehakt.</span></li>
+    </ol>
+
+    <!-- Gesamtfortschritt -->
+    <section class="ws-total panel">
+      <div class="ws-total-wrap">
+        <div class="ws-ring ws-ring-lg" id="ws-ring" aria-hidden="true"><b id="ws-ring-pct">0%</b></div>
+        <div class="ws-total-body">
+          <div class="ws-total-head">
+            <div><span class="ws-total-num tabular-nums" id="ws-done">0</span><span class="ws-total-of" id="ws-of"></span></div>
+            <span class="ws-stand" id="ws-stand"></span>
+          </div>
+          <div class="ws-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="ws-bar"><i id="ws-bar-fill"></i></div>
+          <ul class="ws-legend" id="ws-legend"></ul>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- Filter -->
+    <div class="ws-filters">
+      <div class="chips chips-sm" id="ws-show"></div>
+      <input id="ws-search" class="field-input text ws-search" type="search" data-tp="search" placeholder="Suchen …">
+      <div class="ws-expand">
+        <button type="button" class="btn-ghost-sq" id="ws-open" data-t="openAll">Alles aufklappen</button>
+        <button type="button" class="btn-ghost-sq" id="ws-close" data-t="closeAll">Alles zuklappen</button>
+      </div>
+    </div>
+    <p class="ws-msg" id="ws-msg" role="status"></p>
+
+    <div id="ws-tree" class="ws-tree"></div>
+
+    <section class="ws-send panel" id="ws-send">
+      <h2 class="ws-tips-title" data-t="sendTitle">Screenshots direkt senden</h2>
+      <p class="ws-send-intro" data-t="sendIntro">Du kannst deine Bilder hier direkt an unseren Discord schicken – ohne Umweg.</p>
+      <form id="ws-form" novalidate>
+        <div class="ws-form-grid">
+          <label class="field"><span class="field-label" data-t="fWho">Dein Name (Ingame oder Discord)</span>
+            <input id="ws-who" class="field-input text" maxlength="40" autocomplete="off"></label>
+          <label class="field"><span class="field-label" data-t="fPack">Paket</span>
+            <select id="ws-pack" class="field-input text"></select></label>
+        </div>
+        <p class="ws-lang-note" data-t="langShort">Nur Screenshots auf Englisch!</p>
+        <label class="field"><span class="field-label" data-t="fFiles">Screenshots (bis zu 40, je max. 8 MB)</span>
+          <input id="ws-files" class="field-input text" type="file" accept="image/*" multiple></label>
+        <ul class="ws-files" id="ws-filelist"></ul>
+        <label class="field"><span class="field-label" data-t="fNote">Anmerkung (optional)</span>
+          <textarea id="ws-note" class="field-input text" rows="3" maxlength="800"></textarea></label>
+        <input type="text" id="ws-website" class="ws-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <label class="ws-consent"><input type="checkbox" id="ws-consent"><span data-t="fConsent">Ich bin einverstanden, dass meine Angaben und Bilder an den Discord der Gilde geschickt werden (siehe Datenschutz).</span></label>
+        <p class="ws-err" id="ws-err" role="alert"></p>
+        <div class="ws-send-row"><button type="submit" class="btn-gold" id="ws-submit"><span data-t="fSend">Senden</span></button>
+          <a class="ws-privacy" href="../datenschutz/index.html" data-t="privacy">Datenschutz</a></div>
+      </form>
+      <p class="ws-ok" id="ws-ok" role="status" hidden></p>
+    </section>
+
+    <section class="ws-tips panel">
+      <h2 class="ws-tips-title" data-t="tipsTitle">So fotografierst du richtig</h2>
+      <ul id="ws-tips"></ul>
+    </section>
+  </main>
+
+
+  <dialog id="ws-take-dlg" class="ws-dlg">
+    <form id="ws-take-form" novalidate>
+      <h2 class="ws-tips-title" data-t="takeTitle">Paket übernehmen</h2>
+      <p class="ws-lang-note" data-t="langShort">Nur Screenshots auf Englisch!</p>
+      <p class="ws-dlg-for"><span data-t="takeFor">Du übernimmst:</span> <b id="ws-take-pack"></b></p>
+      <label class="field"><span class="field-label" data-t="fWho">Dein Name (Ingame oder Discord)</span>
+        <input id="ws-take-who" class="field-input text" maxlength="40" autocomplete="off"></label>
+      <input type="text" id="ws-take-website" class="ws-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="ws-consent"><input type="checkbox" id="ws-take-consent"><span data-t="takeConsent">Ich bin einverstanden, dass mein Name und das Paket an den Discord der Gilde geschickt werden (siehe Datenschutz).</span></label>
+      <p class="ws-err" id="ws-take-err" role="alert"></p>
+      <div class="ws-send-row"><button type="submit" class="btn-gold" id="ws-take-go"><span data-t="takeGo">Übernehmen</span></button>
+        <button type="button" class="btn-ghost-sq" id="ws-take-cancel" data-t="takeCancel">Abbrechen</button>
+        <a class="ws-privacy" href="../datenschutz/index.html" data-t="privacy">Datenschutz</a></div>
+    </form>
+  </dialog>
+
+  <script src="../js/feedback.js?v=20261126-6"></script>   <!-- nur für FEEDBACK_WEBHOOK -->
+  <script src="wiki-config.js?v=20261201-3"></script>
+  <script src="wiki-baum.js?v=20261201-2"></script>
+  <script src="wiki-sammeln.js?v=20261201-9"></script>
+</body>
+</html>

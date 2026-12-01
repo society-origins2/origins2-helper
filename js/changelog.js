@@ -8,6 +8,21 @@
 
 const CHANGELOG = [
   {
+    version: "0.7",
+    date: "2026-12-01",
+    title: "Wiki-Sammelstelle", titleEn: "Wiki collection point",
+    items: [
+      { type: "new", de: "Neue Seite für Helfer: Gemeinsam tragen wir alle Bereiche des Origins2-Wikis zusammen – übersichtlich als Checkliste mit rund 220 Paketen und Fortschritt in Prozent",
+                     en: "New page for helpers: together we are collecting every section of the Origins2 wiki – clearly laid out as a checklist of about 220 packages with progress in percent" },
+      { type: "new", de: "Helfer können sich ein freies Paket sichern, damit niemand doppelt arbeitet, und ihre Screenshots direkt auf der Seite an unseren Discord schicken – auch viele Bilder auf einmal",
+                     en: "Helpers can claim a free package so nobody works twice, and send their screenshots straight from the page to our Discord – even many pictures at once" },
+      { type: "new", de: "Alle Bereiche heißen im Englischen wie im Wiki und im Deutschen übersetzt. Die Werte, die wir sammeln, sollen später als echte Datenbank hinter dem Helper stehen",
+                     en: "Every section uses the wiki's original name in English and a translation in German. The values we collect will later become a real database behind the Helper" },
+      { type: "improved", de: "Datenschutzseite um das Senden von Wiki-Screenshots und das Übernehmen von Paketen ergänzt",
+                     en: "Privacy page extended to cover sending wiki screenshots and claiming packages" }
+    ]
+  },
+  {
     version: "0.6",
     date: "2026-12-01",
     title: "Fischpuzzle flotter", titleEn: "Faster fish puzzle",
@@ -193,10 +208,12 @@ const CHANGELOG = [
 
 const ROADMAP = [
   { status: "progress", de: "Skilltree: Item-Namen, Bonus-Werte, Schlüssel & Yang ergänzen", en: "Skill tree: add item names, bonus values, key & Yang" },
+  { status: "progress", de: "Wiki-Daten sammeln: alle Bereiche per Screenshot erfassen (Helfer-Seite)", en: "Collect wiki data: capture every section via screenshots (helper page)" },
   { status: "progress", de: "Guides der Gilde Society",                                  en: "Guides from the guild Society" },
   { status: "progress", de: "Upp-Reihen für Helme, Schmuck & PvM",                        en: "Upgrade lines for helmets, jewellery & PvM" },
   { status: "progress", de: "Englische Item-Namen mit dem Client abgleichen",           en: "Check English item names against the client" },
   { status: "progress", de: "Chat: echte Spieldaten aus dem Wiki einpflegen (z. B. Petskills, Einsteiger-Fragen)", en: "Chat: add real game data from the wiki (e.g. pet skills, beginner questions)" },
+  { status: "planned",  de: "Wiki-Datenbank (Supabase) als Grundlage für die Seite", en: "Wiki database (Supabase) as the basis for the site" },
   { status: "planned",  de: "Chat: KI-Antworten statt reiner Stichwortsuche",            en: "Chat: AI answers instead of plain keyword search" },
   { status: "planned",  de: "Event-Helper: Black Jack und Catch the King",             en: "Event Helper: Black Jack and Catch the King" },
   { status: "planned",  de: "Englische Übersetzung der ganzen Seite verbessern",        en: "Improve the English translation of the whole site" },
