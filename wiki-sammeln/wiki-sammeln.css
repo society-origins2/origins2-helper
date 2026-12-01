@@ -165,7 +165,12 @@
 .wi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr));gap:.6rem;margin-bottom:1rem}
 .wi-card{display:grid;gap:.35rem;justify-items:center;padding:.55rem;border:1px solid var(--line-strong,#4a3d2a);border-radius:12px;background:rgba(0,0,0,.25)}
 .wi-card.is-done{opacity:.55}
-.wi-ico{display:block;width:64px;height:64px;border-radius:6px;background:#000 url("icons-sprite.webp?v=20261201-1") no-repeat;image-rendering:pixelated}
+.wi-ico{display:block;width:64px;height:64px;border-radius:6px;background:#000 url("icons-sprite.webp?v=20261201-2") no-repeat;image-rendering:pixelated}
 .wi-card small{font-size:.72rem;color:var(--color-parch-400,#b9a98c);text-align:center;line-height:1.25;word-break:break-word}
 .wi-card input{width:100%;font-size:.85rem}
 .wi-name{font-size:.8rem;text-align:center;color:var(--color-gold-400,#e0b852)}
+
+.wi-skip{width:100%;padding:.3rem .4rem;font-size:.74rem;border:1px solid var(--line-strong,#4a3d2a);border-radius:8px;background:transparent;color:var(--color-parch-400,#b9a98c);cursor:pointer}
+.wi-skip:hover{border-color:#a55;color:#e9b}
+.wi-skip.is-on{background:rgba(160,60,60,.3);color:#fff;border-color:#a55}
+.wi-card.is-skip .wi-ico{opacity:.4}
