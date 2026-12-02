@@ -54,8 +54,8 @@
   document.head.appendChild(css);
 
   // Weitere Bilder: Datei in den Ordner party/ legen und hier in die Liste eintragen.
-  const TRAUBE_IMGS = ["party/lvl1.webp?v=1", "party/lvl2.webp?v=1", "party/sh1.webp?v=1", "party/sh2.webp?v=1", "party/kr3.webp?v=1", "party/kr2.webp?v=1", "party/su1.webp?v=1", "party/su2.webp?v=1", "party/su4.webp?v=2", "party/ni1.webp?v=1", "party/ni2.webp?v=1", "party/kr4.webp?v=1"];
-  const TRAUBE_MILE = ["party/lvl3t.webp?v=1", "party/sh3.webp?v=1", "party/kr1.webp?v=1", "party/su3.webp?v=1"];   // jede 5. Lieferung
+  const TRAUBE_IMGS = ["party/lvl1.webp?v=3", "party/lvl2.webp?v=3", "party/sh1.webp?v=3", "party/sh2.webp?v=3", "party/kr3.webp?v=3", "party/kr2.webp?v=3", "party/su1.webp?v=3", "party/su2.webp?v=3", "party/su4.webp?v=3", "party/ni1.webp?v=3", "party/ni2.webp?v=3", "party/kr4.webp?v=3"];
+  const TRAUBE_MILE = ["party/lvl3t.webp?v=3", "party/sh3.webp?v=3", "party/kr1.webp?v=3", "party/su3.webp?v=3"];   // jede 5. Lieferung
   const ALT = { de: "Die Ninja-Kriegerin bedankt sich", en: "The ninja warrior says thank you" };
   const IMG = { 1: "party/lvl1.webp?v=1", 2: "party/lvl2.webp?v=1", 3: "party/lvl3.webp?v=1", "3t": "party/lvl3t.webp?v=1" };
   css.textContent += `
@@ -95,14 +95,23 @@
       const isT = /traube/i.test(who || ""), mile = test === "mile" || (n > 0 && n % 5 === 0);
       // Bilder fuer xTraube: Meilenstein = lvl3t, sonst zufaellig aus der Liste (nie zweimal dasselbe hintereinander)
       let last = ""; try { last = localStorage.getItem(KEY + "Last") || ""; } catch {}
-      const base = mile ? TRAUBE_MILE : TRAUBE_IMGS, pool = base.filter(x => x !== last), list = pool.length ? pool : base;
-      const src = list[Math.floor(Math.random() * list.length)];
+      const base = mile ? TRAUBE_MILE : TRAUBE_IMGS, bk = KEY + (mile ? "BagM" : "BagN");
+      // Faire Reihenfolge: erst werden alle Bilder einmal gezeigt (gemischt), dann wird neu gemischt
+      let bag = []; try { bag = JSON.parse(localStorage.getItem(bk) || "[]").filter(x => base.includes(x)); } catch {}
+      if (!bag.length) {
+        bag = base.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+        if (bag.length > 1 && bag[bag.length - 1] === last) { const t = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = t; }
+      }
+      const src = bag.pop();
+      try { localStorage.setItem(bk, JSON.stringify(bag)); } catch {}
       try { localStorage.setItem(KEY + "Last", src); } catch {}
       document.querySelectorAll(".wp-card").forEach(e => e.remove());
       const card = document.createElement("div"); card.className = "wp-card"; card.setAttribute("role", "status");
       const img = new Image(); img.alt = ALT[L]; img.decoding = "async";
       img.onerror = () => { card.remove(); const pool = P[L]; textToast(mile ? pool.mile(n) : (isT ? pool.traube : pool.normal)[Math.floor(Math.random() * (isT ? pool.traube : pool.normal).length)]); };
       img.onload = () => {
+        const ratio = img.naturalWidth / img.naturalHeight;   // Querformat groesser, Hochformat durch die Bildschirmhoehe begrenzt
+        card.style.width = ratio > 1.2 ? "min(44rem,94vw)" : `min(32rem,92vw,calc((92vh - 3.4rem) * ${ratio.toFixed(3)}))`;
         card.appendChild(img);
         const x = document.createElement("button"); x.type = "button"; x.className = "wp-x"; x.setAttribute("aria-label", L === "de" ? "Schließen" : "Close"); x.textContent = "×"; card.appendChild(x);
         const bar = document.createElement("div"); bar.className = "wp-bar";
