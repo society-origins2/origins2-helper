@@ -59,14 +59,13 @@
   const ALT = { de: "Die Ninja-Kriegerin bedankt sich", en: "The ninja warrior says thank you" };
   const IMG = { 1: "party/lvl1.webp?v=1", 2: "party/lvl2.webp?v=1", 3: "party/lvl3.webp?v=1", "3t": "party/lvl3t.webp?v=1" };
   css.textContent += `
-  .wp-card{position:fixed;right:1.25rem;bottom:1.25rem;z-index:80;width:min(27rem,92vw);transform:translateX(125%);transition:transform .55s cubic-bezier(.2,1.2,.4,1);cursor:pointer;border:2px solid var(--color-gold-300,#e6bd6c);border-radius:18px;overflow:hidden;background:#17130e;box-shadow:0 16px 54px rgb(0 0 0/.7),0 0 44px rgb(212 162 76/.45)}
-  .wp-card.is-in{transform:translateX(0)}
+  .wp-card{position:fixed;left:50%;top:50%;z-index:80;width:min(27rem,92vw);transform:translate(-50%,-44%) scale(.8);opacity:0;transition:transform .5s cubic-bezier(.2,1.2,.4,1),opacity .35s ease;cursor:pointer;border:2px solid var(--color-gold-300,#e6bd6c);border-radius:18px;overflow:hidden;background:#17130e;box-shadow:0 16px 54px rgb(0 0 0/.7),0 0 44px rgb(212 162 76/.45)}
+  .wp-card.is-in{transform:translate(-50%,-50%) scale(1);opacity:1}
   .wp-card img{display:block;width:100%;height:auto;max-height:calc(92vh - 3.2rem);object-fit:cover}
   .wp-card .wp-x{position:absolute;top:.4rem;right:.5rem;width:1.75rem;height:1.75rem;border-radius:50%;border:0;background:rgb(0 0 0/.6);color:#fff;font-size:1.1rem;line-height:1;cursor:pointer}
   .wp-card .wp-bar{display:flex;justify-content:center;padding:.55rem .75rem;background:linear-gradient(#17130e,#241b0f);border-top:1px solid rgb(230 189 108/.35)}
   .wp-card .wp-dl{display:inline-flex;align-items:center;gap:.45rem;padding:.45rem 1rem;border-radius:999px;border:1px solid var(--color-gold-300,#e6bd6c);background:rgb(230 189 108/.14);color:var(--color-gold-300,#e6bd6c);font-weight:600;font-size:.85rem;cursor:pointer}
   .wp-card .wp-dl:hover{background:rgb(230 189 108/.28)}
-  @media (max-width:520px){.wp-card{right:50%;margin-right:-46vw;bottom:.75rem}}
   @media (prefers-reduced-motion:reduce){.wp-card{transition:none}}`;
 
   function confetti(isT, small) {
