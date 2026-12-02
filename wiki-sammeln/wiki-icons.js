@@ -9,7 +9,7 @@
       who: "Dein Name", consent: "Ich bin einverstanden, dass mein Name und meine Eingaben an den Discord der Gilde geschickt werden.",
       send: "Namen senden", bad: "Bitte gib deinen Namen (2–40 Zeichen) an und trag mindestens einen Icon-Namen ein oder markiere ein Icon als nicht benötigt.",
       noc: "Bitte stimme der Übermittlung an Discord zu.", wait: "Bitte warte noch {a} Sekunden.", fail: "Senden hat nicht geklappt – schick die Namen bitte direkt auf Discord an xZcRiTiCaLZz.",
-      ok: "Gesendet – vielen Dank! Die Namen werden geprüft und dann eingetragen.", none: "Alle Icons sind benannt – danke!", cnt: "{a} offen", skip: "Nicht benötigt", skipOn: "Als nicht benötigt markiert", skipTxt: "nicht benötigt (Teil einer Ingame-Textur o. Ä.)"
+      ok: "Gesendet – vielen Dank! Die Namen werden geprüft und dann eingetragen.", none: "Alle Icons sind benannt – danke!", cnt: "{a} offen", tr: "Schon vorhandene Item-Namen übersetzen →", skip: "Nicht benötigt", skipOn: "Als nicht benötigt markiert", skipTxt: "nicht benötigt (Teil einer Ingame-Textur o. Ä.)"
     },
     en: {
       open: "Name unnamed icons", hint: "In the wiki, items are often only shown as a picture. Know one? Write its name next to it.",
@@ -19,7 +19,7 @@
       who: "Your name", consent: "I agree that my name and my entries are sent to the guild's Discord.",
       send: "Send names", bad: "Please enter your name (2–40 characters) and at least one icon name or mark an icon as not needed.",
       noc: "Please agree to the transfer to Discord.", wait: "Please wait {a} more seconds.", fail: "Sending failed – please send the names to xZcRiTiCaLZz on Discord.",
-      ok: "Sent – thank you! The names will be checked and added.", none: "All icons are named – thanks!", cnt: "{a} open", skip: "Not needed", skipOn: "Marked as not needed", skipTxt: "not needed (part of an in-game texture etc.)"
+      ok: "Sent – thank you! The names will be checked and added.", none: "All icons are named – thanks!", cnt: "{a} open", tr: "Translate existing item names →", skip: "Not needed", skipOn: "Marked as not needed", skipTxt: "not needed (part of an in-game texture etc.)"
     }
   };
   const L = (typeof WL !== "undefined" && T[WL]) ? WL : "de";
@@ -35,7 +35,7 @@
   }
 
   function setStatic() {
-    q("wi-open-t").textContent = t("open"); q("wi-hint").textContent = t("hint");
+    q("wi-open-t").textContent = t("open"); if (q("wi-tr")) q("wi-tr").textContent = t("tr"); q("wi-hint").textContent = t("hint");
     q("wi-title").textContent = t("title"); q("wi-close").textContent = t("close");
     q("wi-intro").textContent = t("intro"); q("wi-all-t").textContent = t("all");
     q("wi-who-l").textContent = t("who"); q("wi-consent-t").textContent = t("consent"); q("wi-go").textContent = t("send");
@@ -108,7 +108,7 @@
       }
       try { localStorage.setItem(KEY_LAST, String(Date.now())); localStorage.setItem(KEY_WHO, who); } catch {}
       q("wi-grid").querySelectorAll("input[data-id]").forEach(i => { i.value = ""; }); SKIP.clear(); render();
-       q("wi-ok").textContent = t("ok"); q("wi-ok").hidden = false;
+       q("wi-ok").textContent = t("ok"); q("wi-ok").hidden = false; if (window.wsCelebrate) wsCelebrate(who, true);
     } catch { err(t("fail")); }
     finally { btn.classList.remove("is-busy"); }
   });

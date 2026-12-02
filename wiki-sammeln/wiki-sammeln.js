@@ -29,7 +29,7 @@ const WS_TEXT = {
     eBad: "Nur Bilder sind erlaubt: {a}", eBig: "Zu groß (max. {b} MB): {a}", eMany: "Zu viele Bilder – höchstens {a}.", eWait: "Bitte warte noch {a} Sekunden.",
     eFail: "Senden hat nicht geklappt – schick die Bilder bitte direkt auf Discord an xZcRiTiCaLZz.", eOff: "Senden ist gerade nicht möglich – schick die Bilder bitte direkt auf Discord an xZcRiTiCaLZz.",
     okSent: "Gesendet – vielen Dank! Wir melden uns, wenn etwas unklar ist.", pickPack: "– Paket wählen –", remove: "Entfernen",
-    dView: "Erfasste Daten ansehen", dTitle: "Erfasste Daten", dDraft: "Entwurf – noch nicht geprüft", dChecked: "Geprüft", dStand: "Stand: {a}", dOpenTitle: "Offene Fragen", dOpenHint: "Hier sind wir unsicher oder es fehlt etwas. Weißt du die Antwort? Schreib sie unten als Korrektur oder Kommentar.", dNone: "Keine offenen Fragen.", dData: "Daten", dLoading: "Lade …", dLoadFail: "Daten konnten nicht geladen werden.", dClose: "Schließen",
+    dView: "Erfasste Daten ansehen", qBadge: "{a} offene Fragen", dTitle: "Erfasste Daten", dDraft: "Entwurf – noch nicht geprüft", dChecked: "Geprüft", dStand: "Stand: {a}", dOpenTitle: "Offene Fragen", dOpenHint: "Hier sind wir unsicher oder es fehlt etwas. Weißt du die Antwort? Schreib sie unten als Korrektur oder Kommentar.", dNone: "Keine offenen Fragen.", dData: "Daten", dLoading: "Lade …", dLoadFail: "Daten konnten nicht geladen werden.", dClose: "Schließen",
     cTitle: "Korrekturen & Kommentare", cNone: "Noch keine Einträge.", cAdd: "Korrektur oder Kommentar abgeben", cArt: "Art", cKorrektur: "Korrektur", cKommentar: "Kommentar", cFrage: "Frage", cStelle: "Worauf bezieht es sich? (optional)", cText: "Dein Text", cSend: "Absenden", cDone: "Erledigt", cOk: "Danke! Dein Eintrag ist da und der Admin wurde informiert.", cFail: "Senden hat nicht geklappt – schreib es bitte auf Discord an xZcRiTiCaLZz.", cLimit: "Heute hast du schon sehr viele Einträge geschickt – bitte morgen wieder.", cBad: "Bitte Name (2–40 Zeichen) und Text (3–1000 Zeichen) angeben.",
     cConsent: "Ich bin einverstanden, dass mein Name und Text hier öffentlich angezeigt und an den Discord der Gilde geschickt werden (siehe Datenschutz).",
     tipsTitle: "So fotografierst du richtig",
@@ -46,7 +46,7 @@ const WS_TEXT = {
     ]
   },
   en: {
-    back: "Back to site", eyebrow: "For helpers", title: "Collect wiki data",
+    back: "Back to the website", eyebrow: "For helpers", title: "Collect wiki data",
     intro: "For the Helper to show real values from the Origins2 wiki, we need screenshots of every wiki section. Pick a free package, take the pictures and send them to us.",
     step1: "Pick a free package (☐) and click “Take this package” – your name goes to our Discord automatically, so nobody collects the same thing twice.",
     step2: "Take screenshots in that wiki section (tips below) and send them right here at the bottom.",
@@ -68,7 +68,7 @@ const WS_TEXT = {
     eBad: "Images only: {a}", eBig: "Too large (max. {b} MB): {a}", eMany: "Too many pictures – {a} at most.", eWait: "Please wait {a} more seconds.",
     eFail: "Sending failed – please send the pictures to xZcRiTiCaLZz on Discord directly.", eOff: "Sending is not possible right now – please send the pictures to xZcRiTiCaLZz on Discord directly.",
     okSent: "Sent – thank you! We'll get back to you if something is unclear.", pickPack: "– pick a package –", remove: "Remove",
-    dView: "View collected data", dTitle: "Collected data", dDraft: "Draft – not checked yet", dChecked: "Checked", dStand: "As of: {a}", dOpenTitle: "Open questions", dOpenHint: "We are unsure here or something is missing. Do you know the answer? Write it below as a correction or comment.", dNone: "No open questions.", dData: "Data", dLoading: "Loading …", dLoadFail: "Could not load the data.", dClose: "Close",
+    dView: "View collected data", qBadge: "{a} open questions", dTitle: "Collected data", dDraft: "Draft – not checked yet", dChecked: "Checked", dStand: "As of: {a}", dOpenTitle: "Open questions", dOpenHint: "We are unsure here or something is missing. Do you know the answer? Write it below as a correction or comment.", dNone: "No open questions.", dData: "Data", dLoading: "Loading …", dLoadFail: "Could not load the data.", dClose: "Close",
     cTitle: "Corrections & comments", cNone: "No entries yet.", cAdd: "Submit a correction or comment", cArt: "Type", cKorrektur: "Correction", cKommentar: "Comment", cFrage: "Question", cStelle: "What does it refer to? (optional)", cText: "Your text", cSend: "Submit", cDone: "Done", cOk: "Thanks! Your entry is there and the admin has been notified.", cFail: "Sending failed – please write it to xZcRiTiCaLZz on Discord.", cLimit: "You have sent a lot of entries today – please come back tomorrow.", cBad: "Please enter a name (2–40 characters) and text (3–1000 characters).",
     cConsent: "I agree that my name and text are shown publicly here and sent to the guild's Discord (see privacy page).",
     tipsTitle: "How to take good screenshots",
@@ -133,11 +133,12 @@ async function loadLive() {
 const PUB = new Map();   // pfad -> { geprueft }
 async function loadPublished() {
   try {
-    const res = await fetch(SB_URL + "/rest/v1/wiki_seiten?select=pfad,geprueft&limit=1000", { headers: sbHead() });
+    const res = await fetch(SB_URL + "/rest/v1/wiki_seiten?select=pfad,geprueft,offen&limit=1000", { headers: sbHead() });
     if (!res.ok) return;
     const rows = await res.json(); if (!Array.isArray(rows)) return;
-    const before = PUB.size; rows.forEach(r => PUB.set(r.pfad, { geprueft: !!r.geprueft }));
-    if (PUB.size !== before && !document.querySelector("#ws-tree details:focus-within") && !takeCat) renderTree();
+    const sig = () => [...PUB].map(([k, v]) => k + v.q).join("|"), before = sig();
+    rows.forEach(r => PUB.set(r.pfad, { geprueft: !!r.geprueft, q: Array.isArray(r.offen) ? r.offen.length : 0 }));
+    if (sig() !== before && !document.querySelector("#ws-tree details:focus-within") && !takeCat) renderTree();
   } catch {}
 }
 async function claimLive(pfad, name) {
@@ -183,10 +184,12 @@ function nodeHtml(c, depth) {
     const who = c.w ? `<span class="ws-leaf-who">${wt("by", esc(c.w))}</span>` : "";
     const mine = c.s === "offen" && WS_CLAIMS[c.p];
     const take = mine ? `<span class="ws-leaf-who">${wt("takeMine")}: ${esc(mine)}</span>` : c.s === "offen" ? `<button type="button" class="btn-ghost-sq ws-take" data-take="${esc(c.p)}">${wt("take")}</button>` : "";
+    const qn = (PUB.get(c.p) || {}).q || 0;
+    const qb = qn && isDone(c) ? `<span class="ws-q" title="${esc(wt("qBadge", qn))}">❓ ${esc(wt("qBadge", qn))}</span>` : "";
     const view = PUB.has(c.p) ? `<button type="button" class="btn-ghost-sq ws-view" data-view="${esc(c.p)}">${wt("dView")}</button>` : "";
     return `<div class="ws-leaf${isDone(c) ? " is-done" : ""}">
       <span class="ws-st ws-st-${c.s}">${wt("st_" + c.s)}</span>
-      <div class="ws-leaf-main"><span class="ws-leaf-name">${esc(nm(c))}</span>${who ? " · " + who : ""}
+      <div class="ws-leaf-main"><span class="ws-leaf-name">${esc(nm(c))}</span>${who ? " · " + who : ""}${qb ? " " + qb : ""}
         <span class="ws-leaf-path">${esc(pathLabels(c).slice(0, -1).join(" › "))}</span></div>${view}${take}</div>`;
   }
   const vis = visibleLeaves(c);
@@ -196,7 +199,7 @@ function nodeHtml(c, depth) {
   return `<details class="ws-node${done === all.length ? " is-done" : ""}" data-p="${esc(c.p)}"${open ? " open" : ""}>
     <summary><span class="ws-name">${esc(nm(c))}</span>
       <span class="ws-mini" aria-hidden="true"><i style="width:${pct}%"></i></span>
-      <span class="ws-count">${wt("count", done, all.length)}<b class="ws-pct">${pct}%</b></span></summary>
+      <span class="ws-count">${all.some(l => isDone(l) && ((PUB.get(l.p) || {}).q || 0) > 0) ? `<span class="ws-q ws-q-sm" title="${esc(wt("qBadge", all.reduce((a, l) => a + (isDone(l) ? ((PUB.get(l.p) || {}).q || 0) : 0), 0)))}">❓</span> ` : ""}${wt("count", done, all.length)}<b class="ws-pct">${pct}%</b></span></summary>
     <div class="ws-kids">${c.kids.map(k => nodeHtml(k, depth + 1)).join("")}</div></details>`;
 }
 
@@ -354,6 +357,7 @@ $("ws-form").addEventListener("submit", async e => {
     try { localStorage.setItem(WS_LAST_KEY, String(Date.now())); localStorage.setItem(WS_WHO_KEY, who); } catch {}
     wsFiles = []; renderFileList(); $("ws-note").value = ""; $("ws-names").value = ""; $("ws-consent").checked = false;
     $("ws-ok").textContent = wt("okSent"); $("ws-ok").hidden = false;
+    if (window.wsCelebrate) wsCelebrate(who);
   } catch { formError(wt("eFail")); }
   finally { btn.classList.remove("is-busy"); }
 });
@@ -460,7 +464,7 @@ async function openData(pfad) {
     const open = Array.isArray(p.offen) ? p.offen : [];
     const entries = Array.isArray(p.daten) ? p.daten : [];
     $("ws-data-body").innerHTML = `<p>${badge} ${p.stand ? `<small>${wt("dStand", esc(fmtDate(p.stand)))}</small>` : ""}</p>
-      <h3 class="wd-h">${wt("dOpenTitle")}</h3><p class="wd-hint">${wt("dOpenHint")}</p>
+      <h3 class="wd-h">${wt("dOpenTitle")}${open.length ? ` (${open.length})` : ""}</h3><p class="wd-hint">${wt("dOpenHint")}</p>
       ${open.length ? `<ul class="wd-open">${open.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="wd-nil">${wt("dNone")}</p>`}
       <h3 class="wd-h">${wt("dData")}</h3>
       ${entries.map(e => `<div class="wd-entry">${isObj(e.name) && (e.name[WL] || e.name.en) ? `<h4>${esc(e.name[WL] || e.name.en)}</h4>` : ""}${renderVal(e.daten, 0)}</div>`).join("")}

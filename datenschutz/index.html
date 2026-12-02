@@ -25,9 +25,9 @@ body { background:
 html[data-lang="de"] [lang="en"], html[data-lang="en"] [lang="de"] { display:none !important; }
 .wrap { max-width:46rem; margin:0 auto; padding:2rem 1.25rem 4rem; }
 .top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:2.5rem; }
-.back { display:inline-flex; align-items:center; gap:.45rem; padding:.5rem .9rem; border:1px solid var(--line); border-radius:10px;
-  color:var(--parch-300); text-decoration:none; font-size:.85rem; }
-.back:hover { color:var(--gold-200); border-color:var(--line-strong); background:rgb(212 162 76 / .07); }
+.back { display:inline-flex; align-items:center; gap:.35rem; font-size:.82rem; color:var(--parch-300); text-decoration:none; }
+.back svg { width:1rem; height:1rem; }
+.back:hover { color:var(--gold-200); }
 .lang { display:flex; gap:.25rem; padding:.2rem; border:1px solid var(--line); border-radius:999px; }
 .lang button { padding:.35rem .8rem; border:0; border-radius:999px; background:none; color:var(--parch-400);
   font:600 .78rem var(--font-body); letter-spacing:.06em; cursor:pointer; }
@@ -48,7 +48,7 @@ a { color:var(--gold-300); }
 <div class="wrap">
 
   <div class="top">
-    <a class="back" href="../">&larr; <span lang="de">Zurück zum Helper</span><span lang="en">Back to the helper</span></a>
+    <a class="back" href="../"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.7 4.3 7 10l5.7 5.7 1.4-1.4L9.8 10l4.3-4.3z"/></svg><span lang="de">Zur Website</span><span lang="en">Back to the website</span></a>
     <div class="lang"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button></div>
   </div>
 

@@ -137,7 +137,7 @@
 
 /* Erfasste Daten + Kommentare */
 .ws-view{margin-right:.4rem}
-.ws-dlg-wide{width:min(46rem,94vw);max-height:90vh;overflow:auto}
+.ws-dlg-wide{width:min(64rem,96vw);max-height:94vh;overflow:auto}
 .ws-dlg-head{display:flex;gap:.8rem;align-items:flex-start;justify-content:space-between}
 .wd-h{margin:1.2rem 0 .4rem;font-size:1.05rem;color:rgb(240 214 150)}
 .wd-hint,.wd-nil{color:rgb(214 200 170/.75);font-size:.9rem}
@@ -174,3 +174,30 @@
 .wi-skip:hover{border-color:#a55;color:#e9b}
 .wi-skip.is-on{background:rgba(160,60,60,.3);color:#fff;border-color:#a55}
 .wi-card.is-skip .wi-ico{opacity:.4}
+
+.ws-dlg{margin:auto;max-height:90vh;scrollbar-width:thin;scrollbar-color:#4a3d2a transparent}
+.ws-dlg-wide{scrollbar-gutter:stable}
+.ws-icons-hint{font-size:.82rem}
+.ws-icons-bar .btn-gold{white-space:nowrap}
+
+.ws-icons-bar .btn-gold,.ws-send-row .btn-gold{padding:.55rem 1.05rem}
+
+/* Handy-Feinschliff */
+@media (max-width: 639px) { .ws-icons-bar .btn-gold { width: 100%; justify-content: center; } }
+@media (max-width: 479px) {
+  .ws-mini { display: none; }
+  .ws-node > summary { gap: .5rem; padding: .7rem .75rem; }
+  .ws-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: .92rem; }
+  .ws-kids { padding: 0 .5rem .6rem .8rem; }
+  .ws-pct { min-width: 2.3rem; margin-left: .3rem; }
+  .ws-dlg { padding: 1rem; }
+  .wi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .wi-card { padding: .45rem; }
+  .wi-card input { padding-left: .5rem; padding-right: .5rem; font-size: .8rem; }
+}
+
+/* Offene Fragen: mehr Platz, auf breiten Fenstern zweispaltig; Vermerk bei erfassten Seiten mit Rueckfragen */
+.wd-open{padding-left:1.1rem}
+@media(min-width:900px){.wd-open{columns:2;column-gap:2rem}.wd-open li{break-inside:avoid}}
+.ws-q{display:inline-block;padding:.05rem .45rem;border-radius:6px;font-size:.72rem;font-weight:600;color:#f3d79a;background:rgb(200 140 255/.18);border:1px solid rgb(200 140 255/.35);white-space:nowrap}
+.ws-q-sm{padding:0 .3rem;margin-right:.2rem}

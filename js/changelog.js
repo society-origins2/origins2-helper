@@ -16,6 +16,8 @@ const CHANGELOG = [
                      en: "Wiki collection page: live package status (open / in progress / collected) – whoever takes a package is visible to everyone right away" },
       { type: "new", de: "Erfasste Wiki-Daten sind für Helfer einsehbar, mit offenen Fragen sowie der Möglichkeit für Korrekturen und Kommentare",
                      en: "Collected wiki data can be viewed by helpers, with open questions and the option to submit corrections and comments" },
+      { type: "new", de: "Wiki-Sammelstelle: Liste der unbenannten Icons – Helfer können zu Item-Bildern den Namen eintragen und direkt an unseren Discord schicken. Icons, die nur Teil einer Spieltextur sind, lassen sich als „Nicht benötigt“ markieren",
+                     en: "Wiki collection page: list of unnamed icons – helpers can add names to item pictures and send them straight to our Discord. Icons that are just part of a game texture can be marked as “Not needed”" },
       { type: "improved", de: "Weihnachtsmodus komplett überarbeitet: weicher Schneefall in mehreren Ebenen mit wechselndem Wind, dazu eine goldene Lichterkette unter der Kopfleiste mit schwingenden Christbaumkugeln im Look der Spiel-Items",
                      en: "Christmas mode completely reworked: soft snowfall in several layers with changing wind, plus a golden string of lights under the header with swinging baubles in the look of the game items" },
       { type: "fixed", de: "Der Schieberegler für den Weihnachtsmodus passt jetzt farblich zum Rest der Seite",
@@ -224,6 +226,7 @@ const CHANGELOG = [
 const ROADMAP = [
   { status: "progress", de: "Wiki-Daten sammeln: alle Bereiche per Screenshot erfassen (Helfer-Seite)", en: "Collect wiki data: capture every section via screenshots (helper page)" },
   { status: "progress", de: "Wiki-Datenbank (Supabase) als Grundlage für die Seite – inkl. Live-Status der Pakete", en: "Wiki database (Supabase) as the basis for the site – incl. live package status" },
+  { status: "progress", de: "Item-Icons im Wiki benennen: Helfer ergänzen die fehlenden Namen, damit die Item-Datenbank vollständig wird", en: "Name the item icons in the wiki: helpers add the missing names so the item database becomes complete" },
   { status: "progress", de: "Skilltree & Item-Namen: Bonus-Werte, Schlüssel, Yang und englische Namen mit dem Client abgleichen", en: "Skill tree & item names: bonus values, keys, Yang and English names checked against the client" },
   { status: "progress", de: "Fischpuzzle: Farben der Teile wie im Spiel", en: "Fish puzzle: piece colours like in the game" },
   { status: "progress", de: "Guides der Gilde Society",                                  en: "Guides from the guild Society" },
