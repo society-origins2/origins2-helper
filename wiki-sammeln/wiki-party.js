@@ -59,11 +59,14 @@
   const ALT = { de: "Die Ninja-Kriegerin bedankt sich", en: "The ninja warrior says thank you" };
   const IMG = { 1: "party/lvl1.webp?v=1", 2: "party/lvl2.webp?v=1", 3: "party/lvl3.webp?v=1", "3t": "party/lvl3t.webp?v=1" };
   css.textContent += `
-  .wp-card{position:fixed;right:1rem;bottom:1rem;z-index:80;width:min(19rem,78vw);transform:translateX(120%);transition:transform .5s cubic-bezier(.2,1.2,.4,1);cursor:pointer;border:2px solid var(--color-gold-300,#e6bd6c);border-radius:16px;overflow:hidden;background:#17130e;box-shadow:0 12px 40px rgb(0 0 0/.65),0 0 30px rgb(212 162 76/.35)}
+  .wp-card{position:fixed;right:1.25rem;bottom:1.25rem;z-index:80;width:min(27rem,92vw);transform:translateX(125%);transition:transform .55s cubic-bezier(.2,1.2,.4,1);cursor:pointer;border:2px solid var(--color-gold-300,#e6bd6c);border-radius:18px;overflow:hidden;background:#17130e;box-shadow:0 16px 54px rgb(0 0 0/.7),0 0 44px rgb(212 162 76/.45)}
   .wp-card.is-in{transform:translateX(0)}
-  .wp-card img{display:block;width:100%;height:auto;max-height:85vh;object-fit:cover}
-  .wp-card .wp-x{position:absolute;top:.35rem;right:.45rem;width:1.5rem;height:1.5rem;border-radius:50%;border:0;background:rgb(0 0 0/.55);color:#fff;font-size:1rem;line-height:1;cursor:pointer}
-  @media (max-width:520px){.wp-card{right:50%;margin-right:-39vw}}
+  .wp-card img{display:block;width:100%;height:auto;max-height:calc(92vh - 3.2rem);object-fit:cover}
+  .wp-card .wp-x{position:absolute;top:.4rem;right:.5rem;width:1.75rem;height:1.75rem;border-radius:50%;border:0;background:rgb(0 0 0/.6);color:#fff;font-size:1.1rem;line-height:1;cursor:pointer}
+  .wp-card .wp-bar{display:flex;justify-content:center;padding:.55rem .75rem;background:linear-gradient(#17130e,#241b0f);border-top:1px solid rgb(230 189 108/.35)}
+  .wp-card .wp-dl{display:inline-flex;align-items:center;gap:.45rem;padding:.45rem 1rem;border-radius:999px;border:1px solid var(--color-gold-300,#e6bd6c);background:rgb(230 189 108/.14);color:var(--color-gold-300,#e6bd6c);font-weight:600;font-size:.85rem;cursor:pointer}
+  .wp-card .wp-dl:hover{background:rgb(230 189 108/.28)}
+  @media (max-width:520px){.wp-card{right:50%;margin-right:-46vw;bottom:.75rem}}
   @media (prefers-reduced-motion:reduce){.wp-card{transition:none}}`;
 
   function confetti(isT, small) {
@@ -103,10 +106,25 @@
       img.onload = () => {
         card.appendChild(img);
         const x = document.createElement("button"); x.type = "button"; x.className = "wp-x"; x.setAttribute("aria-label", L === "de" ? "Schließen" : "Close"); x.textContent = "×"; card.appendChild(x);
+        const bar = document.createElement("div"); bar.className = "wp-bar";
+        const dl = document.createElement("button"); dl.type = "button"; dl.className = "wp-dl"; dl.textContent = L === "de" ? "⬇ Bild speichern" : "⬇ Save image"; bar.appendChild(dl); card.appendChild(bar);
         document.body.appendChild(card);
         requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("is-in")));
-        const close = () => { card.classList.remove("is-in"); setTimeout(() => card.remove(), 600); };
-        card.addEventListener("click", close); setTimeout(close, 7500);
+        let timer = 0, hover = false;
+        const close = () => { clearTimeout(timer); card.classList.remove("is-in"); setTimeout(() => card.remove(), 600); };
+        const arm = () => { clearTimeout(timer); timer = setTimeout(() => { if (hover) arm(); else close(); }, 15000); };
+        card.addEventListener("mouseenter", () => { hover = true; }); card.addEventListener("mouseleave", () => { hover = false; arm(); });
+        card.addEventListener("click", close); arm();
+        dl.addEventListener("click", ev => {
+          ev.stopPropagation(); clearTimeout(timer);
+          const name = "xTraube-Belohnung-" + (src.match(/party\/([a-z0-9]+)\./i) || [, "bild"])[1] + ".png";
+          const save = url => { const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
+          try {
+            const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0);
+            c.toBlob(b => { if (b) { const u = URL.createObjectURL(b); save(u); setTimeout(() => URL.revokeObjectURL(u), 4000); } else save(src); }, "image/png");
+          } catch { save(src); }
+          dl.textContent = L === "de" ? "✓ Gespeichert" : "✓ Saved"; arm();
+        });
         confetti(isT, small);
       };
       img.src = src;
