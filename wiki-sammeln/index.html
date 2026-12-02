@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../css/fonts.css?v=20261126-6">
   <link rel="stylesheet" href="../css/tailwind.css?v=20261126-6">
   <link rel="stylesheet" href="../css/theme.css?v=20261201-3">
-  <link rel="stylesheet" href="wiki-sammeln.css?v=20261202-2">
+  <link rel="stylesheet" href="wiki-sammeln.css?v=20261202-3">
 </head>
 <body class="min-h-screen bg-ink-950 text-parch-100 font-sans antialiased">
 
@@ -88,7 +88,8 @@
         </div>
         <p class="ws-lang-note" data-t="langShort">Nur Screenshots auf Englisch!</p>
         <label class="field"><span class="field-label" data-t="fFiles">Screenshots (bis zu 40, je max. 8 MB)</span>
-          <input id="ws-files" class="field-input text" type="file" accept="image/*" multiple></label>
+          <input id="ws-files" class="field-input text" type="file" accept="image/*" multiple>
+          <span class="field-hint" data-t="hPaste"></span></label>
         <ul class="ws-files" id="ws-filelist"></ul>
         <label class="field"><span class="field-label" data-t="fNote">Anmerkung (optional)</span>
           <textarea id="ws-note" class="field-input text" rows="3" maxlength="800"></textarea></label>
@@ -170,7 +171,7 @@
   <script src="../js/feedback.js?v=20261126-6"></script>   <!-- nur für FEEDBACK_WEBHOOK -->
   <script src="wiki-config.js?v=20261201-4"></script>
   <script src="wiki-baum.js?v=20261201-2"></script>
-  <script src="wiki-sammeln.js?v=20261202-2"></script>
+  <script src="wiki-sammeln.js?v=20261202-3"></script>
   <script src="wiki-icons.js?v=20261202-1"></script>
   <script src="wiki-party.js?v=20261202-3"></script>
 </body>

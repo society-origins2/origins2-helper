@@ -23,7 +23,7 @@ const WS_TEXT = {
     takeConsent: "Ich bin einverstanden, dass mein Name und das Paket an den Discord der Gilde geschickt und auf dieser Seite öffentlich als „In Arbeit von …“ angezeigt werden (siehe Datenschutz).",
     takeFail: "Melden hat nicht geklappt – schreib auf Discord einfach: „Ich übernehme: {a}“ an xZcRiTiCaLZz.", by: "Übernommen von {a}", empty: "Nichts gefunden.", emptyAll: "Noch keine Kategorien eingetragen.",
     sendTitle: "Screenshots direkt senden", sendIntro: "Du kannst deine Bilder hier direkt an unseren Discord schicken – ohne Umweg. Wähle das Paket, hänge die Screenshots an und sende.",
-    fWho: "Dein Name (Ingame oder Discord)", fPack: "Paket", fFiles: "Screenshots (bis zu {a}, je max. {b} MB)", fNote: "Anmerkung (optional)", fNames: "Namen von Items / Skills (optional)", hNames: "Wenn Symbole im Wiki keinen Namen zeigen: Namen hier eintippen, in der Reihenfolge wie im Wiki (z. B. „Level 40: Buch 1, …“). Dazu bitte den Bereich oder die Zeile angeben.",
+    hPaste: "Tipp: Screenshot mit Alt+Druck aufnehmen und hier mit Strg+V einfügen – oder Bilder einfach auf dieses Formular ziehen.", fWho: "Dein Name (Ingame oder Discord)", fPack: "Paket", fFiles: "Screenshots (bis zu {a}, je max. {b} MB)", fNote: "Anmerkung (optional)", fNames: "Namen von Items / Skills (optional)", hNames: "Wenn Symbole im Wiki keinen Namen zeigen: Namen hier eintippen, in der Reihenfolge wie im Wiki (z. B. „Level 40: Buch 1, …“). Dazu bitte den Bereich oder die Zeile angeben.",
     fConsent: "Ich bin einverstanden, dass meine Angaben und Bilder an den Discord der Gilde geschickt werden (siehe Datenschutz).", fSend: "Senden", privacy: "Datenschutz",
     eWho: "Bitte gib deinen Namen an.", ePack: "Bitte wähle ein Paket.", eFiles: "Bitte hänge mindestens einen Screenshot an.", eConsent: "Bitte stimme dem Senden zu.",
     eBad: "Nur Bilder sind erlaubt: {a}", eBig: "Zu groß (max. {b} MB): {a}", eMany: "Zu viele Bilder – höchstens {a}.", eWait: "Bitte warte noch {a} Sekunden.",
@@ -62,7 +62,7 @@ const WS_TEXT = {
     takeConsent: "I agree that my name and the package are sent to the guild's Discord and shown publicly on this page as “taken by …” (see privacy page).",
     takeFail: "Reporting failed – just write to xZcRiTiCaLZz on Discord: “I'll take: {a}”.", by: "Taken by {a}", empty: "Nothing found.", emptyAll: "No categories entered yet.",
     sendTitle: "Send screenshots directly", sendIntro: "You can send your pictures straight to our Discord from here. Pick the package, attach the screenshots and send.",
-    fWho: "Your name (in-game or Discord)", fPack: "Package", fFiles: "Screenshots (up to {a}, max. {b} MB each)", fNote: "Note (optional)", fNames: "Names of items / skills (optional)", hNames: "If icons in the wiki show no name: type the names here, in the same order as in the wiki (e.g. \"Level 40: Book 1, …\"). Please say which section or row they belong to.",
+    hPaste: "Tip: take a screenshot with Alt+PrintScreen and paste it here with Ctrl+V – or just drag images onto this form.", fWho: "Your name (in-game or Discord)", fPack: "Package", fFiles: "Screenshots (up to {a}, max. {b} MB each)", fNote: "Note (optional)", fNames: "Names of items / skills (optional)", hNames: "If icons in the wiki show no name: type the names here, in the same order as in the wiki (e.g. \"Level 40: Book 1, …\"). Please say which section or row they belong to.",
     fConsent: "I agree that my details and pictures are sent to the guild's Discord (see privacy page).", fSend: "Send", privacy: "Privacy",
     eWho: "Please enter your name.", ePack: "Please pick a package.", eFiles: "Please attach at least one screenshot.", eConsent: "Please agree to sending.",
     eBad: "Images only: {a}", eBig: "Too large (max. {b} MB): {a}", eMany: "Too many pictures – {a} at most.", eWait: "Please wait {a} more seconds.",
@@ -274,18 +274,35 @@ function renderFileList() {
 }
 function formError(text) { const el = $("ws-err"); el.textContent = text || ""; return !text; }
 
-$("ws-files").addEventListener("change", e => {
+function addFiles(list) {
   formError("");
-  const added = [...e.target.files];
-  e.target.value = "";                      // gleiche Datei darf erneut gewählt werden
-  for (const f of added) {
+  for (const f of list) {
     if (!/^image\//.test(f.type)) { formError(wt("eBad", f.name)); continue; }
     if (f.size > WS_MAX_MB * 1048576) { formError(wt("eBig", f.name, WS_MAX_MB)); continue; }
     if (wsFiles.length >= WS_MAX_FILES) { formError(wt("eMany", WS_MAX_FILES)); break; }
     wsFiles.push(f);
   }
   renderFileList();
+}
+$("ws-files").addEventListener("change", e => {
+  const added = [...e.target.files];
+  e.target.value = "";                      // gleiche Datei darf erneut gewählt werden
+  addFiles(added);
 });
+/* Bild aus der Zwischenablage einfuegen (Strg+V, z. B. nach Alt+Druck) und Drag & Drop */
+let wsPasteN = 0;
+document.addEventListener("paste", e => {
+  if (e.target && e.target.closest && e.target.closest("dialog")) return;
+  const imgs = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => /^image\//.test(f.type));
+  if (!imgs.length) return;                 // normaler Text darf weiter ueberall eingefuegt werden
+  e.preventDefault();
+  addFiles(imgs.map(f => new File([f], "einfuegen-" + (++wsPasteN) + "." + ((f.type.split("/")[1] || "png").replace("jpeg", "jpg")), { type: f.type })));
+  const fl = $("ws-filelist"); if (fl && fl.scrollIntoView) fl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+});
+const wsFrm = $("ws-form"), hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+["dragenter", "dragover"].forEach(t => wsFrm.addEventListener(t, e => { if (hasFiles(e)) { e.preventDefault(); wsFrm.classList.add("ws-drag"); } }));
+wsFrm.addEventListener("dragleave", e => { if (!wsFrm.contains(e.relatedTarget)) wsFrm.classList.remove("ws-drag"); });
+wsFrm.addEventListener("drop", e => { if (!hasFiles(e)) return; e.preventDefault(); wsFrm.classList.remove("ws-drag"); addFiles([...e.dataTransfer.files]); });
 $("ws-filelist").addEventListener("click", e => {
   const b = e.target.closest("[data-rmfile]"); if (!b) return;
   wsFiles.splice(+b.dataset.rmfile, 1); renderFileList();
