@@ -1844,3 +1844,13 @@ html.xmas body::before {
 /* Feinschliff 01.12.: Chat-Sprechblase nur auf grossen Bildschirmen (verdeckt sonst Inhalte); Tab-Leiste zeigt am Rand, dass es weitergeht */
 @media (max-width: 1099px) { .chat-float-tip { display: none; } }
 @media (max-width: 1099px) { .tabs-bar [role="tablist"] { padding-right: 2.5rem; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); } }
+
+/* ---------------- Figuren im Seitenhintergrund (Ninja links, Krieger rechts) ---------------- */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.34;
+  background:
+    url("../assets/bg-ninja.webp") left -1vw bottom / auto 56vh no-repeat,
+    url("../assets/bg-krieger.webp") right -1vw bottom / auto 56vh no-repeat;
+}
+@media (max-width: 899px) { body::after { opacity: 0.14; background-size: auto 48vh, auto 48vh; background-position: left -16vw bottom, right -16vw bottom; } }
+[class*="is-mini-"] body::after { display: none; }
