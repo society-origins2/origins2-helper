@@ -52,7 +52,7 @@ function cycleOccurrences(from, to) {
       }
       if (end >= from && start <= to) {
         const info = EVENT_TYPES[type] || { name: type, icon: "" };
-        out.push({ kind: "event", type, key: `${type}@${start}`, name: L(info), icon: info.icon, start, end, hour });
+        out.push({ kind: "event", type, key: `${type}@${start}`, name: L(info), icon: info.icon, note: L(info, "desc"), start, end, hour });
       }
     }
   }
@@ -63,7 +63,7 @@ function listOccurrences(list, kind, from, to) {
   return (list || []).map(e => {
     const s = calParse(e.from), en = calParse(e.to);
     const info = e.type && EVENT_TYPES[e.type] ? EVENT_TYPES[e.type] : e;
-    return { kind, type: e.type || e.id, key: `${e.id || e.type}@${s}`, name: L(info), icon: info.icon || "", note: L(e, "note"), start: s, end: en, hour: false };
+    return { kind, type: e.type || e.id, key: `${e.id || e.type}@${s}`, name: L(info), icon: info.icon || "", note: L(e, "note") || L(info, "desc"), start: s, end: en, hour: false };
   }).filter(o => o.end >= from && o.start <= to);
 }
 
@@ -199,7 +199,7 @@ function renderPermanent(now) {
     const info = EVENT_TYPES[p.type] || {};
     const s = calParse(p.from), e = calParse(p.to);
     if (now > e) return "";
-    return `<span class="perm-chip">${iconHtml({ icon: info.icon, name: L(info), kind: "event" }, "xs")}<span>${cEsc(L(info))}</span><span class="perm-until tabular-nums">${t("cal.until", ddmm(e))}</span></span>`;
+    return `<span class="perm-chip" title="${cEsc(L(info, "desc"))}">${iconHtml({ icon: info.icon, name: L(info), kind: "event" }, "xs")}<span>${cEsc(L(info))}</span><span class="perm-until tabular-nums">${t("cal.until", ddmm(e))}</span></span>`;
   }).join("");
   el.innerHTML = items ? `<span class="field-label">${t("cal.permanent")}</span>${items}` : "";
 }

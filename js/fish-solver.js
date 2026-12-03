@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    Brett 6×4 (24 Felder). Jede geöffnete Truhe = 1 Versuch (auch Wegwerfen).
    Teile können nicht gedreht werden. Luxus-Truhe = immer 2×3-Teil.
-   FISH_TIERS: Truhen-Grenzen – für Origins2 noch zu prüfen!
+   FISH_TIERS: Truhen-Grenzen – am 04.12. mit Origins2-Screenshot bestätigt.
    ===================================================================== */
 
 const FISH_TIERS = [
@@ -23,7 +23,7 @@ const FISH_SHAPES = {
   7: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]]  // Luxus 2×3
 };
 const FISH_NORMAL = [1, 2, 3, 4, 5, 6];
-/* Farben wie im Spiel; 3 (L) und 7 (Luxus) sind noch Platzhalter */
+/* Farben vom User bestaetigt (04.12.): 1,2,4,5,6 wie im Spiel, 3 (L) gruen und 7 (Luxus) lila */
 const FISH_COLORS = { 1: "#2f55d4", 2: "#ff8c1a", 3: "#5fc77f", 4: "#fde714", 5: "#14dff5", 6: "#f5203c", 7: "#b878e0" };
 
 

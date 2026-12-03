@@ -55,6 +55,57 @@ const EVENT_TYPES = {
 Object.keys(EVENT_TYPES).forEach(id => { EVENT_TYPES[id].icon = `assets/events/${id}.png`; });
 
 
+/* Kurze Erklärungen (aus dem Ingame-Wiki, eigene Formulierung, Stand 12/2026).
+   Erscheinen in der Tagesansicht unter dem Event. */
+const EVENT_DESCS = {
+  "abstimmung": ["Nach dem Voten bekommst du Vote-Tickets. Ein Klick darauf öffnet einen eigenen Shop mit exklusiven Belohnungen.",
+    "After voting you get Vote Tickets. Clicking one opens a special shop with exclusive rewards."],
+  "leg-fieber": ["Bestimmte Items droppen doppelt aus Metinsteinen, Monstern und Bossen. Gilt nicht für Legendäre Metinsteine.",
+    "Specific items drop twice from Metin Stones, monsters and bosses. Does not apply to Legendary Metin Stones."],
+  "alchemist": ["Bestimmte Items droppen doppelt aus Metinsteinen, Monstern und Bossen. Gilt nicht für Legendäre Metinsteine.",
+    "Specific items drop twice from Metin Stones, monsters and bosses. Does not apply to Legendary Metin Stones."],
+  "energiefragment": ["Bestimmte Items droppen doppelt aus Metinsteinen, Monstern und Bossen. Gilt nicht für Legendäre Metinsteine.",
+    "Specific items drop twice from Metin Stones, monsters and bosses. Does not apply to Legendary Metin Stones."],
+  "elementar-belohnung": ["Bestimmte Items droppen doppelt aus Metinsteinen, Monstern und Bossen.",
+    "Specific items drop twice from Metin Stones, monsters and bosses."],
+  "boss-cd": ["Bosse erscheinen deutlich schneller wieder. Gilt nicht für Weltbosse und den Daily Dungeon.",
+    "Bosses respawn much faster. Does not apply to world bosses and the Daily Dungeon."],
+  "wachstum": ["Chance auf eine zusätzliche Aufwertung – nur in bestimmten Dungeons (u. a. Azrael, Razador, Nemere, Meley).",
+    "Chance for one additional upgrade – only in certain dungeons (e.g. Azrael, Razador, Nemere, Meley)."],
+  "drop-yohara": ["Bestimmte Items für Yohara droppen doppelt.",
+    "Specific Yohara items drop twice."],
+  "metin-queue": ["Du kannst doppelt so viele Metinsteine in die Warteschlange legen. Mit Premium Metin Queue und Platinum-Mitgliedschaft zusammen höchstens 10.",
+    "You can queue twice as many Metin Stones. With both Premium Metin Queue and Platinum Membership active, the limit is 10."],
+  "bonuscode": ["Der Code wird im Discord angekündigt. Im Item-Shop eingeben und ein Geschenk erhalten – nur einmal nutzbar.",
+    "The code is announced on Discord. Enter it in the Item Shop for a gift – it can be used once."],
+  "dungeon-skip": ["Du wirst direkt zum Endboss des Dungeons teleportiert. Gilt nicht für Enigma- und Event-Dungeons.",
+    "You are teleported straight to the dungeon's final boss. Does not apply to Enigma and event dungeons."],
+  "dmg61": ["Auf Waffen sind +61 durchschnittlicher Schaden möglich.",
+    "You can obtain +61 Average Damage on weapons."],
+  "drop-tickets": ["Bestimmte Items (Tickets) droppen doppelt aus Metinsteinen. Gilt nicht für Legendäre Metinsteine.",
+    "Specific items (tickets) drop twice from Metin Stones. Does not apply to Legendary Metin Stones."],
+  "drop-bosse": ["Doppelte Drops von normalen Bossen und Dungeon-Bossen. Nicht bei Weltbossen, Daily und Enigma Dungeon. Lässt sich nicht pausieren.",
+    "Double drops from normal and dungeon bosses. Not for world bosses, Daily or Enigma Dungeon. Cannot be paused."],
+  "drop-metin": ["Doppelte Drops aus Metinsteinen. Gilt nicht für Legendäre Metinsteine.",
+    "Double drops from Metin Stones. Does not apply to Legendary Metin Stones."],
+  "drop-angeln": ["Gefangene Fische bekommst du in doppelter Menge.",
+    "Every fish you catch is received twice."],
+  "drop-bergbau": ["Jeder erfolgreiche Abbau bringt die doppelte Menge Erz.",
+    "Each successful mining action gives double the ore."],
+  "dungeon-cd": ["Die Abklingzeit der Dungeons ist deutlich kürzer (siehe Dungeon-Liste). Nach Eventstart einmal teleportieren. Gilt nicht für den Enigma Dungeon.",
+    "Dungeon cooldowns are much shorter (see the Dungeon List). Teleport once after the event starts. Does not apply to the Enigma Dungeon."],
+  "dungeon-limit": ["Höhere Eintrittslimits für Dungeons. Gilt nicht für den Enigma Dungeon.",
+    "Higher dungeon entry limits. Does not apply to the Enigma Dungeon."],
+  "aussenposten": ["Höheres Tageslimit für Marken aus den Außenposten der Yohara-Maps: insgesamt 10 Sung-Ma-Token.",
+    "Higher daily token limit for outposts on Yohara maps: 10 Sung Ma Tokens in total."],
+  "extra-boss": ["Chance, dass der Endboss nach dem Dungeon noch einmal erscheint. Nicht in Daily, Enigma und Yohara Dungeons sowie Elemental Realm.",
+    "Chance for the final boss to appear again after the dungeon. Not in Daily, Enigma and Yohara dungeons or the Elemental Realm."],
+  "rueckkehrer": ["Wer mindestens 14 Tage nicht eingeloggt war, bekommt ein Geschenk – nur der erste Charakter, mit dem du einloggst.",
+    "Players who haven't logged in for at least 14 days get a gift – only on the first character you log in with."],
+};
+Object.entries(EVENT_DESCS).forEach(([id, [de, en]]) => { if (EVENT_TYPES[id]) Object.assign(EVENT_TYPES[id], { desc: de, descEn: en }); });
+
+
 /* ---------- 2) 4-Wochen-Rhythmus ----------
    CYCLE_START = Montag, an dem Tag 0 beginnt.
    Eintrag: [Event, Starttag, Startzeit, Endtag, Endzeit]

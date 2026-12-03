@@ -63,8 +63,8 @@ const CHAT_KB = [
   {
     id: "event-helper",
     title: "Event-Helper: Fischpuzzle", titleEn: "Event Helper: fish puzzle",
-    text: "Im Event-Helper löst du das Fischpuzzle (Brett 6×4). Der Löser berechnet den besten nächsten Zug. Die Truhen-Grenzen stammen aus Metin2 und sind für Origins2 noch nicht geprüft.",
-    textEn: "In the Event Helper you solve the fish puzzle (6×4 board). The solver calculates the best next move. The chest limits come from Metin2 and have not yet been checked for Origins2.",
+    text: "Im Event-Helper löst du das Fischpuzzle (Brett 6×4). Der Löser berechnet den besten nächsten Zug. Truhen-Grenzen: bis 10 Versuche (L), 11–24 (M), ab 25 (S).",
+    textEn: "In the Event Helper you solve the fish puzzle (6×4 board). The solver calculates the best next move. Chest limits: up to 10 attempts (L), 11–24 (M), 25 or more (S).",
     kw: ["fisch", "fischpuzzle", "puzzle", "fish", "minispiel", "minigame", "truhe", "chest", "loeser", "solver"],
     source: "Seite · Event-Helper", sourceEn: "Site · Event Helper", link: "#event-helper"
   },
@@ -95,8 +95,8 @@ const CHAT_KB = [
   {
     id: "chat-about",
     title: "Dieser Chat", titleEn: "This chat",
-    text: "Ich durchsuche die Wissensbasis dieser Seite und zeige dir die passende Antwort samt Link zum richtigen Werkzeug. Was noch nicht in der Wissensbasis steht, weiß ich auch nicht – dann sage ich das lieber, statt zu raten. Echte Spielwerte wie Petskill-Kosten kommen dazu, sobald die Wiki-Daten da sind.",
-    textEn: "I search this site's knowledge base and show you the matching answer with a link to the right tool. Whatever is not in the knowledge base yet, I don't know either – I'd rather say so than guess. Real game values such as pet skill costs will follow as soon as the wiki data is here.",
+    text: "Ich durchsuche die Wissensbasis dieser Seite und zeige dir die passende Antwort samt Link zum richtigen Werkzeug. Was noch nicht in der Wissensbasis steht, weiß ich auch nicht – dann sage ich das lieber, statt zu raten. Erste Spielwerte aus dem Wiki kenne ich schon, zum Beispiel zu Biologen-Missionen und Casual Mode – mehr folgt.",
+    textEn: "I search this site's knowledge base and show you the matching answer with a link to the right tool. Whatever is not in the knowledge base yet, I don't know either – I'd rather say so than guess. I already know some game values from the wiki, for example biologist missions and Casual Mode – more will follow.",
     kw: ["chat", "chatbot", "bot", "ki", "ai", "frag", "fragen", "antwort", "antworten", "wissensbasis", "knowledge", "assistent", "assistant"],
     source: "Seite · Chat", sourceEn: "Site · Chat"
   },
@@ -125,24 +125,46 @@ const CHAT_KB = [
     source: "Seite · Sprache & Teilen", sourceEn: "Site · Language & sharing"
   },
 
-  /* ---------- TESTEINTRÄGE (keine echten Spielwerte!) ---------- */
+  /* ---------- Spielwissen aus dem Ingame-Wiki ---------- */
   {
-    id: "test-petskill",
-    isTest: true,
-    title: "Petskill freischalten (TESTEINTRAG)", titleEn: "Unlock a pet skill (TEST ENTRY)",
-    text: "TESTEINTRAG ohne echte Werte. Hier steht später, was das Freischalten eines Petskills kostet: [KOSTEN AUS DEN WIKI-DATEN]. Voraussetzungen: [VORAUSSETZUNGEN AUS DEN WIKI-DATEN].",
-    textEn: "TEST ENTRY without real values. Later this will say what unlocking a pet skill costs: [COST FROM WIKI DATA]. Requirements: [REQUIREMENTS FROM WIKI DATA].",
-    kw: ["petskill", "pet skill", "pet", "skill freischalten", "freischalten", "unlock", "haustier"],
-    source: "Test · Wiki", sourceEn: "Test · Wiki"
+    id: "wiki-biologist",
+    title: "Biologen-Missionen", titleEn: "Biologist missions",
+    text: "Öffnen mit F8. Level · Wartezeit · Belohnung:\n30 · 5 Min · Verteidigung +50\n40 · 10 Min · Max. TP +2000\n50 · 15 Min · EXP +10 %, 10 % Chance auf doppelte Items\n60 · 20 Min · Angriffswert +50\n70 · 25 Min · Monster-Widerstand +5 %\n80 · 30 Min · Stark gegen Bosse +5 %\n85 · 30 Min · Stark gegen Metinsteine +5 %\n90 · 30 Min · Stark gegen Monster +5 %\n92 · 1 Std · Widerstand Halbmenschen 5 %, Stark gegen Bosse +5 %\n94 · 1 Std · Stark gegen Halbmenschen +5 %, gegen Metinsteine +5 %\n100 · 2 Std · Abwehrchance gegen alle Rassen 5 %, Stark gegen Monster +5 %\n105 · 3 Std · Stark gegen alle Rassen +5 %, Durchschnittsschaden (PvM) 5 %",
+    textEn: "Open with F8. Level · waiting time · reward:\n30 · 5 min · Defence +50\n40 · 10 min · Max. HP +2000\n50 · 15 min · EXP +10%, 10% chance for double items\n60 · 20 min · Attack Value +50\n70 · 25 min · Monster Resistance +5%\n80 · 30 min · Strong against Bosses +5%\n85 · 30 min · Strong against Metin Stones +5%\n90 · 30 min · Strong against Monsters +5%\n92 · 1 h · Resistance to Half Humans 5%, Strong against Bosses +5%\n94 · 1 h · Strong against Half Humans +5%, Metin Stones +5%\n100 · 2 h · Defence chance against all races 5%, Strong against Monsters +5%\n105 · 3 h · Strong against All Races +5%, Average Damage (PvM) 5%",
+    kw: ["biologe", "biologen", "biologenmission", "biologist", "chaegirab", "bio", "f8"],
+    source: "Ingame-Wiki · Stand Dezember 2026, noch nicht gegengeprüft", sourceEn: "In-game wiki · as of December 2026, not double-checked yet"
   },
   {
-    id: "test-beginner",
-    isTest: true,
-    title: "Was tun als Einsteiger? (TESTEINTRAG)", titleEn: "What to do as a beginner? (TEST ENTRY)",
-    text: "TESTEINTRAG ohne echte Werte. Hier stehen später die ersten Schritte für neue Spieler: [EINSTEIGER-TIPPS AUS DEN WIKI-DATEN].",
-    textEn: "TEST ENTRY without real values. Later this lists the first steps for new players: [BEGINNER TIPS FROM WIKI DATA].",
-    kw: ["einsteiger", "anfaenger", "neu", "neuling", "beginner", "newbie", "new player", "erste schritte", "first steps", "tipps", "tips", "levelup", "leveln"],
-    source: "Test · Wiki", sourceEn: "Test · Wiki"
+    id: "wiki-biologist-high",
+    title: "Biologe: Elementar- und Yohara-Missionen", titleEn: "Biologist: elemental and Yohara missions",
+    text: "Elementar-Missionen (nach der Quest „Elemental Mission“, 3 Std Wartezeit):\nIce, Darkness, Earth, Wind, Lightning, Fire – jede gibt 5 % Kraft des Elements und den passenden Widerstand.\n\nYohara-Missionen (nach Freischalten des Champion-Levels, 3 Std Wartezeit):\nLv. 1 · Sung Ma Will +5, Stark gegen Yohara-Monster +10 %\nLv. 10 · Sung Ma Will +5, Stark gegen Yohara-Metinsteine +10 %\nLv. 20 · Sung Ma Will +5, Stark gegen Yohara-Bosse +10 %",
+    textEn: "Elemental missions (after the “Elemental Mission” quest, 3 h waiting time):\nIce, Darkness, Earth, Wind, Lightning, Fire – each gives 5% power of that element and the matching resistance.\n\nYohara missions (after unlocking your Champion level, 3 h waiting time):\nLv. 1 · Sung Ma Will +5, Strong against Yohara Monsters +10%\nLv. 10 · Sung Ma Will +5, Strong against Yohara Metin Stones +10%\nLv. 20 · Sung Ma Will +5, Strong against Yohara Bosses +10%",
+    kw: ["biologe", "biologist", "elementar mission", "elemental mission", "yohara mission", "champion", "sung ma"],
+    source: "Ingame-Wiki · Stand Dezember 2026, noch nicht gegengeprüft", sourceEn: "In-game wiki · as of December 2026, not double-checked yet"
+  },
+  {
+    id: "wiki-casual",
+    title: "Casual Mode", titleEn: "Casual Mode",
+    text: "Öffnen mit Alt+C. Vorteile u. a.: 60 % kürzere Dungeon-Abklingzeit, 2× pro Dungeon und Tag direkt zum Endboss, bis zu 5 gesparte Eintritte pro Woche, EXP +10 %, doppelte Drops bei den ersten Metinsteinen des Tages.\nEinschränkung – Metinsteine mit Drops pro Tag / Steinfragmente pro Tag:\nLv. 1–89: 1250 / 125\nLv. 90–104: 1000 / 150\nLv. 105–120: 1500 / 175\nElementar und Yohara: 1000 / 150\nNach dem Einschalten 3 Tage lang nicht abschaltbar (am Wochenende geht das Abschalten ohne Wartezeit).",
+    textEn: "Open with Alt+C. Benefits include: 60% shorter dungeon cooldown, skip to the final boss 2× per dungeon per day, up to 5 stored entries per week, EXP +10%, double drops on your first Metin Stones of the day.\nLimits – Metin Stones with drops per day / stone fragments per day:\nLv. 1–89: 1250 / 125\nLv. 90–104: 1000 / 150\nLv. 105–120: 1500 / 175\nElemental and Yohara: 1000 / 150\nOnce enabled it cannot be disabled for 3 days (at the weekend you can switch it off without cooldown).",
+    kw: ["casual", "casual mode", "casualmode", "gelegenheitsspieler"],
+    source: "Ingame-Wiki · Stand Dezember 2026, noch nicht gegengeprüft", sourceEn: "In-game wiki · as of December 2026, not double-checked yet"
+  },
+  {
+    id: "wiki-beginner",
+    title: "Einsteiger: Anfänger-Event", titleEn: "Beginners: the Beginners Event",
+    text: "Der Anfänger-Bonus gilt ab Level 1, bis du die Elemental Trial annimmst. Öffnen mit Alt+B.\n• Tägliche Missionen: Login-Serie (an dem Tag 100 Metinsteine zerstören) und Spielmissionen, je 3 Beginner's Token\n• Level 30 und 75: eine Waffe zur Wahl\n• Level 55: Beginner Dungeon, 7 Eintritte pro Woche\n• Level 90: volles PvP-Set, wenn 5 passive Skills auf P sind\nDie Token verfallen mit der Elemental Trial – vorher im Special Shop ausgeben.",
+    textEn: "The beginner bonus applies from level 1 until you accept the Elemental Trial. Open with Alt+B.\n• Daily missions: login streak (destroy 100 Metin Stones that day) and gameplay missions, 3 Beginner's Tokens each\n• Level 30 and 75: a weapon of your choice\n• Level 55: Beginner Dungeon, 7 entries per week\n• Level 90: full PvP set once 5 passive skills are on P\nTokens are removed with the Elemental Trial – spend them in the Special Shop first.",
+    kw: ["einsteiger", "anfaenger", "anfaenger event", "neu", "neuling", "beginner", "newbie", "new player", "erste schritte", "first steps", "tipps", "tips", "leveln", "beginner token"],
+    source: "Ingame-Wiki · Stand Dezember 2026, noch nicht gegengeprüft", sourceEn: "In-game wiki · as of December 2026, not double-checked yet"
+  },
+  {
+    id: "wiki-companion",
+    title: "Begleiter (Pet-System)", titleEn: "Companion (pet system)",
+    text: "Öffnen mit P. Der Begleiter nimmt dir keine EXP weg, bekommt bis zu deinem Level EXP und lässt sich nicht rufen, wenn er höher ist als du. Entwicklung bei Level 40, 60, 80 und 100.\nSkills: 1–3 Plätze ab dem Schlüpfen, 20 Bücher einer Art für den Maximalbonus. Elementar-Bücher brauchen den Elemental Pet Slot Unlocker, Yohara-Bücher den Yohara Pet Slot Unlocker (je 2 Plätze).\nWas das Freischalten kostet, weiß ich noch nicht.",
+    textEn: "Open with P. The companion doesn't take your EXP, gains EXP up to your level and can't be summoned if it is higher than you. Evolution at levels 40, 60, 80 and 100.\nSkills: 1–3 slots from hatching, 20 books of one type for the maximum bonus. Elemental books need the Elemental Pet Slot Unlocker, Yohara books the Yohara Pet Slot Unlocker (2 slots each).\nI don't know the unlock costs yet.",
+    kw: ["begleiter", "companion", "pet", "petskill", "petskills", "pet skill", "petskill kosten", "pet skill cost", "haustier", "pet system"],
+    source: "Ingame-Wiki · Stand Dezember 2026, noch nicht gegengeprüft", sourceEn: "In-game wiki · as of December 2026, not double-checked yet"
   }
 ];
 

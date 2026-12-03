@@ -8,6 +8,29 @@
 
 const CHANGELOG = [
   {
+    version: "0.9",
+    date: "2026-12-04",
+    title: "Ninja, Krieger & echte Puzzlefarben", titleEn: "Ninja, warrior & real puzzle colours",
+    items: [
+      { type: "new", de: "Neuer Seitenhintergrund: Ninja und Krieger als goldene Zeichnungen links und rechts",
+                     en: "New page background: a ninja and a warrior as golden sketches on the left and right" },
+      { type: "improved", de: "Fischpuzzle-Helfer: Die Teile haben jetzt die Farben wie im Spiel",
+                     en: "Fish puzzle helper: the pieces now use the colours from the game" },
+      { type: "improved", de: "Wiki-Sammelstelle: Helfer können jetzt beliebig viele Pakete übernehmen – die Grenze von 5 ist weg",
+                     en: "Wiki collection page: helpers can now claim as many packages as they like – the limit of 5 is gone" },
+      { type: "fixed", de: "Wiki-Sammelstelle: Tabellen in den erfassten Daten werden jetzt als richtige Tabellen angezeigt",
+                     en: "Wiki collection page: tables in the collected data are now shown as real tables" },
+      { type: "new", de: "Eventkalender: kurze Erklärung zu vielen Events in der Tagesansicht",
+                     en: "Event calendar: short explanations for many events in the day view" },
+      { type: "new", de: "Der Chat beantwortet jetzt Fragen zu Biologen-Missionen, Casual Mode, Anfänger-Event und Begleiter",
+                     en: "The chat now answers questions about biologist missions, Casual Mode, the Beginners Event and companions" },
+      { type: "improved", de: "Fischpuzzle: Die Truhen-Grenzen (10 / 24 Versuche) sind für Origins2 bestätigt",
+                     en: "Fish puzzle: the chest limits (10 / 24 attempts) are confirmed for Origins2" },
+      { type: "improved", de: "Boss-Timer: englische Weltboss-Namen wie im Ingame-Wiki",
+                     en: "Boss timer: English world boss names now match the in-game wiki" }
+    ]
+  },
+  {
     version: "0.8",
     date: "2026-12-02",
     title: "Neuer Winterlook", titleEn: "New winter look",
@@ -228,7 +251,6 @@ const ROADMAP = [
   { status: "progress", de: "Wiki-Datenbank (Supabase) als Grundlage für die Seite – inkl. Live-Status der Pakete", en: "Wiki database (Supabase) as the basis for the site – incl. live package status" },
   { status: "progress", de: "Item-Icons im Wiki benennen: Helfer ergänzen die fehlenden Namen, damit die Item-Datenbank vollständig wird", en: "Name the item icons in the wiki: helpers add the missing names so the item database becomes complete" },
   { status: "progress", de: "Skilltree & Item-Namen: Bonus-Werte, Schlüssel, Yang und englische Namen mit dem Client abgleichen", en: "Skill tree & item names: bonus values, keys, Yang and English names checked against the client" },
-  { status: "progress", de: "Fischpuzzle: Farben der Teile wie im Spiel", en: "Fish puzzle: piece colours like in the game" },
   { status: "progress", de: "Guides der Gilde Society",                                  en: "Guides from the guild Society" },
   { status: "progress", de: "Upp-Reihen für Helme, Schmuck & PvM",                        en: "Upgrade lines for helmets, jewellery & PvM" },
   { status: "progress", de: "Chat: echte Spieldaten aus dem Wiki einpflegen (z. B. Petskills, Einsteiger-Fragen)", en: "Chat: add real game data from the wiki (e.g. pet skills, beginner questions)" },

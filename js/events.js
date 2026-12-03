@@ -24,9 +24,9 @@ const BOSS_SCHEDULES = [
     id: "wb-3h",
     type: "world",
     bosses: ["Große Eishexe", "König Wobba", "Entai-Herrscher"],
-    bossesEn: ["Great Ice Witch", "King Wobba", "Entai Ruler"],
+    bossesEn: ["Ice Witch", "King Wubba", "En-Tai Sovereign"],
     short: "Eishexe · Wobba · Entai",
-    shortEn: "Ice Witch · Wobba · Entai",
+    shortEn: "Ice Witch · Wubba · En-Tai",
     every: 180,
     start: "00:00"
   },
@@ -43,9 +43,9 @@ const BOSS_SCHEDULES = [
     id: "wb-elementar",
     type: "world",
     bosses: ["Elementar-Herrscher"],
-    bossesEn: ["Elemental Ruler"],
+    bossesEn: ["Elemental Lord"],
     short: "Elementar-Herrscher",
-    shortEn: "Elemental Ruler",
+    shortEn: "Elemental Lord",
     every: 360,
     start: "00:00"
   },
