@@ -19,7 +19,7 @@ const WS_TEXT = {
     langTitle: "Wichtig: nur englische Screenshots!", langText: "Stell das Wiki und das Spiel auf Englisch, bevor du Screenshots machst. Nur so passen die Namen zu unseren Originalnamen – Screenshots in anderer Sprache können wir nicht verwenden.", langShort: "Nur Screenshots auf Englisch!",
     overview: "Fortschritt je Bereich", jump: "Zum Bereich",
     count: "{a} von {b}", take: "Paket übernehmen", takeTitle: "Paket übernehmen", takeFor: "Du übernimmst:", takeGo: "Übernehmen", takeCancel: "Abbrechen",
-    takeOk: "Gemeldet! „{a}“ ist für dich reserviert, sobald wir es eintragen. Bilder kannst du unten direkt senden.", takeMine: "Von dir gemeldet", takeTaken: "Dieses Paket hat gerade jemand anderes übernommen – bitte such dir ein anderes.", takeLimit: "Du hast schon 5 Pakete in Arbeit – schick erst Screenshots, dann nimm das nächste.", takeName: "Bitte gib einen Namen mit 2 bis 40 Zeichen an.",
+    takeOk: "Gemeldet! „{a}“ ist für dich reserviert, sobald wir es eintragen. Bilder kannst du unten direkt senden.", takeMine: "Von dir gemeldet", release: "Freigeben", releaseSure: "Wirklich freigeben?", releaseOk: "Freigegeben – das Paket ist wieder offen.", releaseFail: "Freigeben hat nicht geklappt – schreib uns kurz auf Discord.", takeTaken: "Dieses Paket hat gerade jemand anderes übernommen – bitte such dir ein anderes.", takeLimit: "Du hast schon 5 Pakete in Arbeit – schick erst Screenshots, dann nimm das nächste.", takeName: "Bitte gib einen Namen mit 2 bis 40 Zeichen an.",
     takeConsent: "Ich bin einverstanden, dass mein Name und das Paket an den Discord der Gilde geschickt und auf dieser Seite öffentlich als „In Arbeit von …“ angezeigt werden (siehe Datenschutz).",
     takeFail: "Melden hat nicht geklappt – schreib auf Discord einfach: „Ich übernehme: {a}“ an xZcRiTiCaLZz.", by: "Übernommen von {a}", empty: "Nichts gefunden.", emptyAll: "Noch keine Kategorien eingetragen.",
     sendTitle: "Screenshots direkt senden", sendIntro: "Du kannst deine Bilder hier direkt an unseren Discord schicken – ohne Umweg. Wähle das Paket, hänge die Screenshots an und sende.",
@@ -58,7 +58,7 @@ const WS_TEXT = {
     langTitle: "Important: English screenshots only!", langText: "Set the wiki and the game to English before you take screenshots. Only then do the names match our original names – we cannot use screenshots in any other language.", langShort: "English screenshots only!",
     overview: "Progress by section", jump: "Go to section",
     count: "{a} of {b}", take: "Take this package", takeTitle: "Take this package", takeFor: "You are taking:", takeGo: "Take it", takeCancel: "Cancel",
-    takeOk: "Reported! “{a}” is reserved for you as soon as we enter it. You can send your pictures below.", takeMine: "Reported by you", takeTaken: "Someone else just took this package – please pick another one.", takeLimit: "You already have 5 packages in progress – send screenshots first, then take the next.", takeName: "Please enter a name with 2 to 40 characters.",
+    takeOk: "Reported! “{a}” is reserved for you as soon as we enter it. You can send your pictures below.", takeMine: "Reported by you", release: "Release", releaseSure: "Really release?", releaseOk: "Released – the package is open again.", releaseFail: "Releasing did not work – please tell us on Discord.", takeTaken: "Someone else just took this package – please pick another one.", takeLimit: "You already have 5 packages in progress – send screenshots first, then take the next.", takeName: "Please enter a name with 2 to 40 characters.",
     takeConsent: "I agree that my name and the package are sent to the guild's Discord and shown publicly on this page as “taken by …” (see privacy page).",
     takeFail: "Reporting failed – just write to xZcRiTiCaLZz on Discord: “I'll take: {a}”.", by: "Taken by {a}", empty: "Nothing found.", emptyAll: "No categories entered yet.",
     sendTitle: "Send screenshots directly", sendIntro: "You can send your pictures straight to our Discord from here. Pick the package, attach the screenshots and send.",
@@ -147,6 +147,12 @@ async function claimLive(pfad, name) {
   return res.json();
 }
 
+async function releaseLive(pfad, name) {
+  const res = await fetch(SB_URL + "/rest/v1/rpc/release_paket", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" }, body: JSON.stringify({ p_pfad: pfad, p_name: name }) });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
 let show = "all", query = "", openAll = null;   // openAll: null = Standard, true/false = erzwungen
 
 function matchesFilter(leaf) {
@@ -183,7 +189,9 @@ function nodeHtml(c, depth) {
     if (!matchesFilter(c)) return "";
     const who = c.w ? `<span class="ws-leaf-who">${wt("by", esc(c.w))}</span>` : "";
     const mine = c.s === "offen" && WS_CLAIMS[c.p];
-    const take = mine ? `<span class="ws-leaf-who">${wt("takeMine")}: ${esc(mine)}</span>` : c.s === "offen" ? `<button type="button" class="btn-ghost-sq ws-take" data-take="${esc(c.p)}">${wt("take")}</button>` : "";
+    const own = c.s === "arbeit" && SB_ON && WS_CLAIMS[c.p] && c.w && String(c.w).toLowerCase() === String(WS_CLAIMS[c.p]).toLowerCase();   // von diesem Browser uebernommen
+    const take = mine ? `<span class="ws-leaf-who">${wt("takeMine")}: ${esc(mine)}</span>` : c.s === "offen" ? `<button type="button" class="btn-ghost-sq ws-take" data-take="${esc(c.p)}">${wt("take")}</button>`
+      : own ? `<button type="button" class="btn-ghost-sq ws-take ws-release" data-release="${esc(c.p)}">${wt("release")}</button>` : "";
     const qn = (PUB.get(c.p) || {}).q || 0;
     const qb = qn && isDone(c) ? `<span class="ws-q" title="${esc(wt("qBadge", qn))}">❓ ${esc(wt("qBadge", qn))}</span>` : "";
     const view = PUB.has(c.p) ? `<button type="button" class="btn-ghost-sq ws-view" data-view="${esc(c.p)}">${wt("dView")}</button>` : "";
@@ -252,7 +260,23 @@ document.addEventListener("click", async e => {
   const sh = e.target.closest("[data-show]");
   if (sh) { show = sh.dataset.show; openAll = null; renderAll(); return; }
   const tk = e.target.closest("[data-take]");
-  if (tk) { const c = BY_P.get(tk.dataset.take); if (c) openTake(c); }
+  if (tk) { const c = BY_P.get(tk.dataset.take); if (c) openTake(c); return; }
+  const rl = e.target.closest("[data-release]");
+  if (rl) {
+    const c = BY_P.get(rl.dataset.release), who = c && WS_CLAIMS[c.p]; if (!c || !who) return;
+    if (!rl.classList.contains("is-sure")) {                         // erster Klick: nachfragen, zweiter Klick: freigeben
+      rl.classList.add("is-sure"); rl.textContent = wt("releaseSure"); setTimeout(() => { if (rl.isConnected) { rl.classList.remove("is-sure"); rl.textContent = wt("release"); } }, 5000); return;
+    }
+    rl.disabled = true;
+    try {
+      const r = await releaseLive(c.p, who);
+      if (r !== "ok") throw new Error(r);
+      c.s = "offen"; c.w = ""; delete WS_CLAIMS[c.p];
+      try { localStorage.setItem(WS_CLAIMS_KEY, JSON.stringify(WS_CLAIMS)); } catch {}
+      say(wt("releaseOk"), false); renderTotal(); renderTree();
+      if (WS_WEBHOOK) fetch(WS_WEBHOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "Origins2 Helper", allowed_mentions: { parse: [] }, embeds: [{ title: "↩️ Paket freigegeben", color: 0xe6a23c, fields: [{ name: "Paket", value: pathNames(c).join(" › ").slice(0, 300) }, { name: "Von", value: String(who).slice(0, 100), inline: true }], timestamp: new Date().toISOString() }] }) }).catch(() => {});
+    } catch { rl.disabled = false; say(wt("releaseFail"), true); }
+  }
 });
 $("ws-search").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); openAll = null; renderTree(); });
 $("ws-open").addEventListener("click", () => { openAll = true; renderTree(); });
