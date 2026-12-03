@@ -23,7 +23,8 @@ const FISH_SHAPES = {
   7: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]]  // Luxus 2×3
 };
 const FISH_NORMAL = [1, 2, 3, 4, 5, 6];
-const FISH_COLORS = { 1: "#5fb3e6", 2: "#e6c35f", 3: "#e68a5f", 4: "#c07be6", 5: "#6fd08c", 6: "#e6677a", 7: "#f1cf87" };
+/* Farben wie im Spiel; 3 (L) und 7 (Luxus) sind noch Platzhalter */
+const FISH_COLORS = { 1: "#2f55d4", 2: "#ff8c1a", 3: "#5fc77f", 4: "#fde714", 5: "#14dff5", 6: "#f5203c", 7: "#b878e0" };
 
 
 /* =====================================================================
