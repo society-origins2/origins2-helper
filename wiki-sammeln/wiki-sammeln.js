@@ -470,6 +470,11 @@ function renderVal(v, depth) {
     }
     return `<ul class="wd-list">${v.map(x => `<li>${renderVal(x, depth + 1)}</li>`).join("")}</ul>`;
   }
+  // Tabellen im Format { spalten: [...], zeilen: [[...]] } als echte Tabelle zeigen
+  if (isObj(v) && Array.isArray(v.spalten) && Array.isArray(v.zeilen) && v.zeilen.every(Array.isArray)) {
+    return `<div class="wd-scroll"><table class="wd-table"><thead><tr>${v.spalten.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>` +
+      v.zeilen.map(z => `<tr>${z.map(x => `<td>${renderVal(x, depth + 1)}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>`;
+  }
   if (isObj(v)) {
     return `<dl class="wd-dl">${Object.entries(v).filter(([k]) => !k.startsWith("_")).map(([k, x]) =>
       `<dt>${esc(prettyKey(k))}</dt><dd>${renderVal(x, depth + 1)}</dd>`).join("")}</dl>`;
