@@ -111,8 +111,8 @@ const CHAT_KB = [
   {
     id: "xmas-mode",
     title: "Weihnachtsmodus", titleEn: "Christmas mode",
-    text: "Von Anfang Dezember bis Mitte Januar schaltet sich der Weihnachtsmodus automatisch ein: Schneefall, Mistelzweige und ein geschmückter Baum. Mit dem kleinen Schieberegler oben in der Kopfleiste kannst du ihn jederzeit an- und ausschalten.",
-    textEn: "From early December to mid-January Christmas mode switches on automatically: snowfall, mistletoe and a decorated tree. Use the small slider in the header to turn it on or off whenever you like.",
+    text: "Von Anfang Dezember bis Mitte Januar schaltet sich der Weihnachtsmodus automatisch ein: Schneefall, eine Lichterkette mit Anhängern und unter dem Logo ein Weihnachtsbaum mit Geschenken. Mit dem kleinen Schieberegler oben in der Kopfleiste kannst du ihn jederzeit an- und ausschalten.",
+    textEn: "From early December to mid-January Christmas mode switches on automatically: snowfall, a string of lights with ornaments, and a Christmas tree with presents below the logo. Use the small slider in the header to turn it on or off whenever you like.",
     kw: ["weihnachten", "weihnachtsmodus", "christmas", "schnee", "schneefall", "snow", "winter", "deko", "dekoration", "baum", "tree", "schieberegler", "slider"],
     source: "Seite · Weihnachtsmodus", sourceEn: "Site · Christmas mode"
   },
@@ -123,6 +123,15 @@ const CHAT_KB = [
     textEn: "Use the DE/EN switch at the top to change the language. “Share” passes the link on, and the upgrade calculator also has “Share link” with your current selection.",
     kw: ["sprache", "language", "deutsch", "englisch", "english", "german", "umschalter", "teilen", "share", "link", "weitergeben"],
     source: "Seite · Sprache & Teilen", sourceEn: "Site · Language & sharing"
+  },
+
+  {
+    id: "sketch-look",
+    title: "Skizzen-Look", titleEn: "Sketch look",
+    text: "Oben in der Kopfleiste kannst du zwischen „Klassisch“ und „Skizze“ umschalten (am Handy ◆ und ✎). Die Seite merkt sich deine Wahl in deinem Browser.",
+    textEn: "At the top you can switch between “Classic” and “Sketch” (◆ and ✎ on phones). The site remembers your choice in your browser.",
+    kw: ["skizze", "skizzen", "skizzenlook", "sketch", "look", "design", "klassisch", "classic", "aussehen", "optik", "theme"],
+    source: "Seite · Design", sourceEn: "Site · Design"
   },
 
   /* ---------- Spielwissen aus dem Ingame-Wiki ---------- */

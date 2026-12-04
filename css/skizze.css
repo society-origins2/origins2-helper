@@ -1,0 +1,53 @@
+/* Skizzen-Look – alles unter html.skizze, „Klassisch“ bleibt unverändert und ist Standard.
+   Rahmen/Hintergrund/Banner in assets/sketch/ (aus der Design-Vorschau des Nutzers). */
+.sk-banner { display: none; }
+.look-switch button { white-space: nowrap; }
+@media (max-width: 639px) { .look-switch .lk-long { display: none; } .hero-top { flex-wrap: wrap; row-gap: 0.5rem; } }
+@media (min-width: 640px) { .look-switch .lk-short { display: none; } }
+[class*="is-mini-"] .look-switch { display: none; }
+
+html.skizze body { background: #17130e url("../assets/sketch/tile.webp") repeat; background-size: 512px 512px; }
+
+/* Banner oben auf Home */
+html.skizze .sk-banner { display: block; position: relative; margin: 0 0 1.5rem; container-type: inline-size; }
+.sk-banner img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.sk-banner span { position: absolute; left: 50%; top: 57%; transform: translateX(-50%); white-space: nowrap;
+  font-family: var(--font-display); font-weight: 600; font-size: 3.1cqw; letter-spacing: .42em; padding-left: .42em; text-transform: uppercase; color: #e0a04a; }
+
+/* Karten */
+html.skizze .panel:not(.modal-card) { border-color: transparent; border-radius: 0; background: rgb(24 20 14 / .82); box-shadow: none; }
+html.skizze .panel:not(.modal-card)::before { display: none; }
+html.skizze .panel:not(.modal-card)::after { content: ""; position: absolute; inset: -8px; border: 24px solid transparent;
+  border-image: url("../assets/sketch/frame-card.png") 60 / 24px stretch; pointer-events: none; }
+html.skizze .modal-card.panel { border: 14px solid transparent; border-image: url("../assets/sketch/frame-card.png") 60 / 18px / 2px stretch; border-radius: 0; }
+html.skizze .today-card, html.skizze .ref-mini, html.skizze .promoter-strip > * {
+  border: 8px solid transparent; border-image: url("../assets/sketch/frame-card.png") 60 / 9px / 3px stretch;
+  border-radius: 0; background: rgb(24 20 14 / .7); background-clip: padding-box; box-shadow: none; }
+html.skizze .today-card, html.skizze .ref-mini { padding: 0.2rem 0.35rem; }
+html.skizze .promoter-strip > * { padding: 0.1rem 0.3rem; }
+html.skizze .promoter-strip > * > * { border-color: transparent; background: transparent; box-shadow: none; }
+
+/* Knöpfe */
+html.skizze .btn-gold, html.skizze .btn-ghost, html.skizze .btn-ghost-sq {
+  border: 8px solid transparent; border-image: url("../assets/sketch/frame-btn.png") 55 fill / 10px / 2px stretch;
+  border-radius: 0; background: none; box-shadow: none; color: #e9dfcc; font-family: var(--font-display); letter-spacing: .05em;
+  padding-top: 0; padding-bottom: 0; }
+html.skizze .btn-gold { border-image-source: url("../assets/sketch/frame-btn-l.png"); border-image-slice: 60 fill; color: #f3c777;
+  background: rgb(224 170 80 / .16); background-clip: padding-box; }
+html.skizze .btn-ghost:hover, html.skizze .btn-gold:hover, html.skizze .btn-ghost-sq:hover { color: #ffdc9a; filter: brightness(1.15); }
+html.skizze .btn-gold.is-done, html.skizze .btn-ghost-sq.is-done { color: #b9e2a4; }
+
+/* Eingabefelder */
+html.skizze .field-input { border: 7px solid transparent; border-image: url("../assets/sketch/frame-btn.png") 55 / 9px / 1px stretch;
+  border-radius: 0; background-color: rgb(24 20 14 / .85); background-clip: padding-box; }
+
+/* Reiter, Überschriften, Trennlinie */
+html.skizze .tab { font-family: var(--font-display); letter-spacing: .05em; }
+html.skizze .tab.is-active::after { left: 0; right: 0; top: 6px; bottom: 6px; height: auto; background: none;
+  border: 10px solid transparent; border-image: url("../assets/sketch/frame-btn.png") 55 / 11px stretch; pointer-events: none; }
+html.skizze .section-title { color: #e0aa50; }
+html.skizze body > footer { border-top: 0; background: url("../assets/sketch/divider.png") top center / min(760px, 94%) auto no-repeat; padding-top: 1.5rem; }
+
+@media (max-width: 639px) {
+  html.skizze .panel:not(.modal-card)::after { inset: -6px; border-width: 18px; border-image-width: 18px; }
+}

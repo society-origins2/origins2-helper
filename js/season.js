@@ -1,5 +1,5 @@
 /* =====================================================================
-   WEIHNACHTSMODUS  –  Schneefall (weich, in Tiefenebenen) + Lichterkette, per Schalter
+   WEIHNACHTSMODUS  –  Schneefall (weich, in Tiefenebenen) + Lichterkette mit Anhängern + Baum unter dem Logo, per Schalter
    ---------------------------------------------------------------------
    Schalter oben in der Kopfleiste (Schieberegler). Zustand bleibt in
    localStorage o2h.xmas = "on" | "off". Ohne eigene Wahl ist er im
@@ -114,6 +114,9 @@ function xmasStopSnow() {
 
 /* Lichterkette unter der Kopfleiste: warmes Gold, durchhängend, ruhig flackernd – passt zur Pergament/Gold-Optik.
    Keine Clipart-Deko mehr. Wird bei Größenänderung neu berechnet. */
+/* Anhänger der Lichterkette: Datei, Seitenverhältnis (Breite/Höhe), Höhe in px am PC */
+const XMAS_PENDANTS = [["kugel-rot", .82, 46], ["schneeflocke", .88, 44], ["strumpf", .605, 52], ["zuckerstange", .86, 48]];
+
 function xmasBuildLights() {
   if (document.querySelector(".xmas-lights") || xmasIsMini()) return;
   const el = document.createElement("div");
@@ -121,6 +124,8 @@ function xmasBuildLights() {
   document.body.appendChild(el);
   xmasLayoutLights();
   addEventListener("resize", xmasLayoutLights);
+  const hero = document.querySelector(".hero");   // Kopfbereich ändert seine Höhe (Schrift, Karten) → Kette nachziehen
+  if (hero && window.ResizeObserver) { xmasHeroWatch = new ResizeObserver(xmasLayoutLights); xmasHeroWatch.observe(hero); }
 }
 function xmasLayoutLights() {
   const el = document.querySelector(".xmas-lights"); if (!el) return;
@@ -133,23 +138,39 @@ function xmasLayoutLights() {
     d += ` Q${(x0 + x1) / 2} ${1 + sag * 2} ${x1} 1`;
     for (let j = 1; j <= (w < 700 ? 3 : 4); j++) {
       const t = j / ((w < 700 ? 3 : 4) + 1), x = x0 + sw * t, y = 1 + 2 * sag * 2 * t * (1 - t) / 1;   // y der Quadratkurve
-      if (j === 2 && i % 2 === 0) {   // jede zweite Girlande: Kugel als Anhänger
-        const iw = w < 700 ? 26 : 40, ih = Math.round(iw * 1.22);
-        bulbs += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="xl-sway xl-s${i % 3}"><line x1="0" y1="0" x2="0" y2="9" class="xl-wire"/><image href="assets/xmas/kugel-rot.webp" x="${-iw / 2}" y="7" width="${iw}" height="${ih}" style="filter:drop-shadow(0 3px 5px rgb(0 0 0 / .55))"/></g></g>`;
+      if (j === 2 && i % 2 === 0) {   // jede zweite Girlande: Anhänger, die Motive wechseln sich ab
+        const [file, bw, bh] = XMAS_PENDANTS[(i / 2) % XMAS_PENDANTS.length];
+        const ih = Math.round(bh * (w < 700 ? .68 : 1)), iw = Math.round(ih * bw);
+        bulbs += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="xl-sway xl-s${(i / 2) % 3}"><line x1="0" y1="0" x2="0" y2="9" class="xl-wire"/><image href="assets/xmas/${file}.webp" x="${-iw / 2}" y="7" width="${iw}" height="${ih}" class="xl-img xl-${file}"/></g></g>`;
         continue;
       }
       bulbs += `<g class="xl xl${k++ % 5}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="9" class="xl-halo"/><circle r="2.6" class="xl-core"/></g>`;
     }
   }
   el.style.top = top + "px";
-  el.innerHTML = `<svg width="${w}" height="${sag * 2 + 62}" viewBox="0 0 ${w} ${sag * 2 + 62}"><path d="${d}" class="xl-wire"/>${bulbs}</svg>`;
+  el.innerHTML = `<svg width="${w}" height="${sag * 2 + 74}" viewBox="0 0 ${w} ${sag * 2 + 74}"><path d="${d}" class="xl-wire"/>${bulbs}</svg>`;
 }
-function xmasRemoveLights() { document.querySelector(".xmas-lights")?.remove(); removeEventListener("resize", xmasLayoutLights); }
+let xmasHeroWatch = null;
+function xmasRemoveLights() { xmasHeroWatch?.disconnect(); document.querySelector(".xmas-lights")?.remove(); removeEventListener("resize", xmasLayoutLights); }
+
+/* Baum mit Geschenken direkt unter dem Origins2-Logo; die Baumspitze überlappt das Logo etwas */
+function xmasBuildScene() {
+  const wrap = document.querySelector(".hero-logo-wrap");
+  if (!wrap || document.querySelector(".xmas-scene") || xmasIsMini()) return;
+  const el = document.createElement("div");
+  el.className = "xmas-scene"; el.setAttribute("aria-hidden", "true");
+  el.innerHTML = ["geschenk xs-gift-l", "baum xs-tree", "geschenk xs-gift-r"].map(s => {
+    const [file, cls] = s.split(" ");
+    return `<img src="assets/xmas/${file}.webp" alt="" class="${cls}">`;
+  }).join("");
+  wrap.append(el);
+}
+function xmasRemoveScene() { document.querySelector(".xmas-scene")?.remove(); }
 
 function xmasApply(on) {
   document.documentElement.classList.toggle("xmas", on);
   document.querySelectorAll("[data-xmas-toggle]").forEach(b => b.setAttribute("aria-checked", on ? "true" : "false"));
-  if (on) { xmasStartSnow(); xmasBuildLights(); } else { xmasStopSnow(); xmasRemoveLights(); }
+  if (on) { xmasStartSnow(); xmasBuildScene(); xmasBuildLights(); } else { xmasStopSnow(); xmasRemoveLights(); xmasRemoveScene(); }
 }
 function xmasState() {
   let saved = null;

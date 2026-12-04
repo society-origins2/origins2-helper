@@ -1744,6 +1744,18 @@ html.xmas body::before {
 }
 .xmas-lights { position: absolute; left: 0; right: 0; z-index: 45; pointer-events: none; height: 0; }
 .xmas-lights svg { display: block; overflow: visible; }
+/* Baum + Geschenke unter dem Origins2-Logo (Bilder aus Gemini, assets/xmas); Baumspitze überlappt das Logo etwas */
+html.xmas .hero-logo-wrap { flex-direction: column; align-items: center; }
+.xmas-scene { position: relative; z-index: 3; display: flex; justify-content: center; align-items: flex-end; margin-top: -76px; pointer-events: none;
+  background: radial-gradient(50% 55% at 50% 62%, rgb(224 170 80 / .18), transparent 72%), radial-gradient(40% 9% at 50% 98%, rgb(200 220 255 / .22), transparent 75%); }
+.xmas-scene img { display: block; width: auto; max-width: none; filter: drop-shadow(0 8px 10px rgb(0 0 0 / .6)); }
+.xmas-scene .xs-tree { height: 180px; }
+.xmas-scene .xs-gift-l { height: 48px; margin-right: -20px; position: relative; z-index: 1; }
+.xmas-scene .xs-gift-r { height: 68px; margin-left: -30px; position: relative; z-index: 1; }
+@media (max-width: 639px) { .xmas-scene { margin-top: -52px; } .xmas-scene .xs-tree { height: 140px; } .xmas-scene .xs-gift-l { height: 38px; margin-right: -16px; } .xmas-scene .xs-gift-r { height: 54px; margin-left: -24px; } }
+[class*="is-mini-"] .xmas-scene { display: none; }
+.xl-img { filter: drop-shadow(0 3px 5px rgb(0 0 0 / .55)); }
+.xl-schneeflocke { filter: brightness(1.45) drop-shadow(0 0 5px rgb(170 205 255 / .45)); }
 .xl-wire { fill: none; stroke: rgb(120 92 52 / .75); stroke-width: 1.2; }
 .xl-core { fill: #ffd98a; }
 .xl-halo { fill: rgb(255 196 90 / .28); }
