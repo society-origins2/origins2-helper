@@ -1,12 +1,10 @@
 /* =====================================================================
    Wiki-Sammelstelle – Einstellungen
    ---------------------------------------------------------------------
-   WIKI_WEBHOOK: Discord-Webhook für die Screenshots der Helfer.
-   Leer lassen = es wird derselbe Kanal wie bei „Bugs & Ideen“ benutzt
-   (FEEDBACK_WEBHOOK aus js/feedback.js). Für einen eigenen Kanal hier die
-   Webhook-URL eintragen. Bei Spam in Discord neuen Webhook anlegen und ersetzen.
+   Screenshots, Paket-Meldungen, Kommentare und Icon-Namen gehen über den
+   Formular-Worker (../js/forms-api.js → FORMS_API_URL). Die Discord-Webhooks
+   liegen nur noch als Secret im Worker (WEBHOOK_WIKI, sonst WEBHOOK_FEEDBACK).
    ===================================================================== */
-const WIKI_WEBHOOK = "";
 const WIKI_COOLDOWN_SEC = 60;      // Pause zwischen zwei Sendungen
 const WIKI_MAX_FILES = 40;         // wird automatisch auf mehrere Discord-Nachrichten verteilt (max. 10 Bilder / ca. 10 MB je Nachricht)
 const WIKI_MAX_FILE_MB = 8;        // pro Bild

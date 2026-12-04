@@ -113,13 +113,7 @@
       if (r === "limit") return say(msg, wt("cLimit"));
       if (r !== "ok") return say(msg, wt("cBad"));
       try { localStorage.setItem(WS_LAST_KEY + "Answer", String(Date.now())); localStorage.setItem(WS_WHO_KEY, who); } catch {}
-      if (WS_WEBHOOK) {
-        const cut = (x, m) => (x.length > m ? x.slice(0, m - 1) + "…" : x) || "–";
-        fetch(WS_WEBHOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "Origins2 Helper", allowed_mentions: { parse: [] }, embeds: [{
-          title: "❓ Antwort auf offene Frage", color: 0x6aa9ff,
-          fields: [{ name: "Paket", value: cut(title, 300) }, { name: "Von", value: cut(who, 100), inline: true }, { name: "Pfad", value: "`" + p.slice(0, 200) + "`", inline: true },
-            { name: "Frage", value: cut(q, 600) }, { name: "Antwort", value: cut(text, 1000) }], timestamp: new Date().toISOString() }] }) }).catch(() => {});
-      }
+      if (WS_SEND_ON) formsSend("wiki-event", { kind: "answer", who, pack: String(title).slice(0, 300), pfad: p.slice(0, 200), frage: String(q).slice(0, 600), text });
       area.value = ""; card.querySelector(".wq-form").hidden = true; toggleLabel(card);
       say(msg, t("ok"), true);
       const cm = await sbGet("wiki_kommentare?pfad=eq." + encodeURIComponent(p) + "&select=*&order=erstellt.asc&limit=200").catch(() => null);
@@ -154,7 +148,7 @@
       });
       try { localStorage.setItem(KEY_SENT, JSON.stringify(sent)); } catch {}
       say(msg, t("iok"), true);
-    } catch { say(msg, window.wsIconApi.failText); }
+    } catch (e) { say(msg, (e && e.userText) || window.wsIconApi.failText); }
     finally { btn.classList.remove("is-busy"); }
   }
   function zoom(src, alt) {

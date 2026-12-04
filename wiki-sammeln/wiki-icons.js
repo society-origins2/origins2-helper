@@ -80,20 +80,11 @@
   // Namen an den Discord schicken (auch von wiki-fragen.js benutzt). Die Zeilen liest icon-namen.ps1,
   // deshalb steht "nicht benoetigt" dort immer auf Deutsch.
   async function send(rows, who) {
-    const hook = (typeof WS_WEBHOOK !== "undefined") ? WS_WEBHOOK : "";
-    if (!hook) throw new Error("kein Webhook");
+    if (!(typeof WS_SEND_ON !== "undefined" && WS_SEND_ON)) throw new Error("kein Formular-Worker");
     const byId = Object.fromEntries(ICONS.map(i => [i.id, i]));
-    const lines = rows.map(r => { const s = byId[r.id] && byId[r.id].q && byId[r.id].q[0]; return `\`${r.id}\` → ${r.skip ? "🚫 **" + T.de.skipTxt + "**" : "**" + r.name.replace(/[*_`~|>]/g, "") + "**"}${s ? ` (${s.p}, #${s.b})` : ""}`; });
-    const chunks = []; let cur = "";
-    lines.forEach(l => { if ((cur + "\n" + l).length > 3800) { chunks.push(cur); cur = l; } else cur = cur ? cur + "\n" + l : l; });
-    if (cur) chunks.push(cur);
-    for (let i = 0; i < Math.min(chunks.length, 5); i++) {
-      const res = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-        username: "Origins2 Helper", allowed_mentions: { parse: [] },
-        embeds: [{ title: "🖼️ Icon-Namen" + (chunks.length > 1 ? ` (${i + 1}/${chunks.length})` : ""), color: 0xe0b852, description: chunks[i],
-          fields: [{ name: "Von", value: who.slice(0, 100), inline: true }, { name: "Anzahl", value: String(rows.length), inline: true }], timestamp: new Date().toISOString() }] }) });
-      if (!res.ok) throw new Error(res.status);
-    }
+    const list = rows.map(r => { const s = byId[r.id] && byId[r.id].q && byId[r.id].q[0]; return { id: r.id, skip: !!r.skip, name: r.skip ? "" : r.name, src: s ? `${s.p}, #${s.b}` : "" }; });
+    const res = await formsSend("wiki-icons", { who, rows: JSON.stringify(list) });
+    if (!res.ok) { const e = new Error(res.status); e.userText = res.message; throw e; }
     try { localStorage.setItem(KEY_LAST, String(Date.now())); localStorage.setItem(KEY_WHO, who); } catch {}
   }
 
@@ -107,8 +98,7 @@
       .concat([...SKIP].map(id => ({ id, skip: true })));
     if (who.length < 2 || who.length > 40 || !rows.length) return err(t("bad"));
     if (!q("wi-consent").checked) return err(t("noc"));
-    const hook = (typeof WS_WEBHOOK !== "undefined") ? WS_WEBHOOK : "";
-    if (!hook) return err(t("fail"));
+    if (!(typeof WS_SEND_ON !== "undefined" && WS_SEND_ON)) return err(t("fail"));
     let last = 0; try { last = +localStorage.getItem(KEY_LAST) || 0; } catch {}
     const wait = Math.ceil((last + 30000 - Date.now()) / 1000);
     if (wait > 0) return err(t("wait", wait));
@@ -117,7 +107,7 @@
       await send(rows, who);
       q("wi-grid").querySelectorAll("input[data-id]").forEach(i => { i.value = ""; }); SKIP.clear(); render();
        q("wi-ok").textContent = t("ok"); q("wi-ok").hidden = false; if (window.wsCelebrate) wsCelebrate(who, true);
-    } catch { err(t("fail")); }
+    } catch (e) { err((e && e.userText) || t("fail")); }
     finally { btn.classList.remove("is-busy"); }
   });
 
