@@ -29,8 +29,8 @@ const WS_TEXT = {
     eBad: "Nur Bilder sind erlaubt: {a}", eBig: "Zu groß (max. {b} MB): {a}", eMany: "Zu viele Bilder – höchstens {a}.", eWait: "Bitte warte noch {a} Sekunden.",
     eFail: "Senden hat nicht geklappt – schick die Bilder bitte direkt auf Discord an xZcRiTiCaLZz.", eOff: "Senden ist gerade nicht möglich – schick die Bilder bitte direkt auf Discord an xZcRiTiCaLZz.",
     okSent: "Gesendet – vielen Dank! Wir melden uns, wenn etwas unklar ist.", pickPack: "– Paket wählen –", remove: "Entfernen",
-    dView: "Erfasste Daten ansehen", qBadge: "{a} offene Fragen", dTitle: "Erfasste Daten", dDraft: "Entwurf – noch nicht geprüft", dChecked: "Geprüft", dStand: "Stand: {a}", dOpenTitle: "Offene Fragen", dOpenHint: "Hier sind wir unsicher oder es fehlt etwas. Weißt du die Antwort? Schreib sie unten als Korrektur oder Kommentar.", dNone: "Keine offenen Fragen.", dData: "Daten", dLoading: "Lade …", dLoadFail: "Daten konnten nicht geladen werden.", dClose: "Schließen",
-    cTitle: "Korrekturen & Kommentare", cNone: "Noch keine Einträge.", cAdd: "Korrektur oder Kommentar abgeben", cArt: "Art", cKorrektur: "Korrektur", cKommentar: "Kommentar", cFrage: "Frage", cStelle: "Worauf bezieht es sich? (optional)", cText: "Dein Text", cSend: "Absenden", cDone: "Erledigt", cOk: "Danke! Dein Eintrag ist da und der Admin wurde informiert.", cFail: "Senden hat nicht geklappt – schreib es bitte auf Discord an xZcRiTiCaLZz.", cLimit: "Heute hast du schon sehr viele Einträge geschickt – bitte morgen wieder.", cBad: "Bitte Name (2–40 Zeichen) und Text (3–1000 Zeichen) angeben.",
+    dView: "Erfasste Daten ansehen", qBadge: "{a} offene Fragen", dTitle: "Erfasste Daten", dDraft: "Entwurf – noch nicht geprüft", dChecked: "Geprüft", dStand: "Stand: {a}", dOpenTitle: "Offene Fragen", dNone: "Keine offenen Fragen.", dData: "Daten", dLoading: "Lade …", dLoadFail: "Daten konnten nicht geladen werden.", dClose: "Schließen",
+    cTitle: "Korrekturen & Kommentare", cNone: "Noch keine Einträge.", cAdd: "Allgemeine Korrektur oder Kommentar (nicht zu einer Frage oben)", cArt: "Art", cKorrektur: "Korrektur", cKommentar: "Kommentar", cFrage: "Frage", cStelle: "Worauf bezieht es sich? (optional)", cText: "Dein Text", cSend: "Absenden", cDone: "Erledigt", cOk: "Danke! Dein Eintrag ist da und der Admin wurde informiert.", cFail: "Senden hat nicht geklappt – schreib es bitte auf Discord an xZcRiTiCaLZz.", cLimit: "Heute hast du schon sehr viele Einträge geschickt – bitte morgen wieder.", cBad: "Bitte Name (2–40 Zeichen) und Text (3–1000 Zeichen) angeben.",
     cConsent: "Ich bin einverstanden, dass mein Name und Text hier öffentlich angezeigt und an den Discord der Gilde geschickt werden (siehe Datenschutz).",
     tipsTitle: "So fotografierst du richtig",
     tips: [
@@ -68,8 +68,8 @@ const WS_TEXT = {
     eBad: "Images only: {a}", eBig: "Too large (max. {b} MB): {a}", eMany: "Too many pictures – {a} at most.", eWait: "Please wait {a} more seconds.",
     eFail: "Sending failed – please send the pictures to xZcRiTiCaLZz on Discord directly.", eOff: "Sending is not possible right now – please send the pictures to xZcRiTiCaLZz on Discord directly.",
     okSent: "Sent – thank you! We'll get back to you if something is unclear.", pickPack: "– pick a package –", remove: "Remove",
-    dView: "View collected data", qBadge: "{a} open questions", dTitle: "Collected data", dDraft: "Draft – not checked yet", dChecked: "Checked", dStand: "As of: {a}", dOpenTitle: "Open questions", dOpenHint: "We are unsure here or something is missing. Do you know the answer? Write it below as a correction or comment.", dNone: "No open questions.", dData: "Data", dLoading: "Loading …", dLoadFail: "Could not load the data.", dClose: "Close",
-    cTitle: "Corrections & comments", cNone: "No entries yet.", cAdd: "Submit a correction or comment", cArt: "Type", cKorrektur: "Correction", cKommentar: "Comment", cFrage: "Question", cStelle: "What does it refer to? (optional)", cText: "Your text", cSend: "Submit", cDone: "Done", cOk: "Thanks! Your entry is there and the admin has been notified.", cFail: "Sending failed – please write it to xZcRiTiCaLZz on Discord.", cLimit: "You have sent a lot of entries today – please come back tomorrow.", cBad: "Please enter a name (2–40 characters) and text (3–1000 characters).",
+    dView: "View collected data", qBadge: "{a} open questions", dTitle: "Collected data", dDraft: "Draft – not checked yet", dChecked: "Checked", dStand: "As of: {a}", dOpenTitle: "Open questions", dNone: "No open questions.", dData: "Data", dLoading: "Loading …", dLoadFail: "Could not load the data.", dClose: "Close",
+    cTitle: "Corrections & comments", cNone: "No entries yet.", cAdd: "General correction or comment (not about a question above)", cArt: "Type", cKorrektur: "Correction", cKommentar: "Comment", cFrage: "Question", cStelle: "What does it refer to? (optional)", cText: "Your text", cSend: "Submit", cDone: "Done", cOk: "Thanks! Your entry is there and the admin has been notified.", cFail: "Sending failed – please write it to xZcRiTiCaLZz on Discord.", cLimit: "You have sent a lot of entries today – please come back tomorrow.", cBad: "Please enter a name (2–40 characters) and text (3–1000 characters).",
     cConsent: "I agree that my name and text are shown publicly here and sent to the guild's Discord (see privacy page).",
     tipsTitle: "How to take good screenshots",
     tips: [
@@ -494,6 +494,9 @@ function commentsHtml(rows) {
     <b>${esc(r.name)}</b> <small>${esc(fmtDate(r.erstellt))}</small>${r.erledigt ? ` <small class="wd-done">✓ ${wt("cDone")}</small>` : ""}
     ${r.stelle ? `<div class="wd-stelle">${esc(r.stelle)}</div>` : ""}<p>${esc(r.text)}</p></li>`).join("")}</ul>`;
 }
+// Antworten auf offene Fragen stehen direkt bei der Frage und nicht nochmal unten in der Liste
+let dataOpen = [];
+const otherComments = (rows, open) => { const k = wsQuestions.keys(open); return rows.filter(r => !k.has(r.stelle)); };
 async function openData(pfad) {
   const c = BY_P.get(pfad); if (!c) return;
   dataPfad = pfad; dataTitle = pathLabels(c).join(" › ");
@@ -510,11 +513,11 @@ async function openData(pfad) {
     const open = Array.isArray(p.offen) ? p.offen : [];
     const entries = Array.isArray(p.daten) ? p.daten : [];
     $("ws-data-body").innerHTML = `<p>${badge} ${p.stand ? `<small>${wt("dStand", esc(fmtDate(p.stand)))}</small>` : ""}</p>
-      <h3 class="wd-h">${wt("dOpenTitle")}${open.length ? ` (${open.length})` : ""}</h3><p class="wd-hint">${wt("dOpenHint")}</p>
-      ${open.length ? `<ul class="wd-open">${open.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="wd-nil">${wt("dNone")}</p>`}
+      <h3 class="wd-h">${wt("dOpenTitle")}${open.length ? ` (${open.length})` : ""}</h3><div id="wq-box"></div>
       <h3 class="wd-h">${wt("dData")}</h3>
       ${entries.map(e => `<div class="wd-entry">${isObj(e.name) && (e.name[WL] || e.name.en) ? `<h4>${esc(e.name[WL] || e.name.en)}</h4>` : ""}${renderVal(e.daten, 0)}</div>`).join("")}
-      <h3 class="wd-h">${wt("cTitle")}</h3><div id="ws-c-list">${commentsHtml(cm)}</div>`;
+      <h3 class="wd-h">${wt("cTitle")}</h3><div id="ws-c-list">${commentsHtml(otherComments(cm, open))}</div>`;
+    dataOpen = open; wsQuestions.render($("wq-box"), pfad, open, cm);
   } catch { $("ws-data-body").innerHTML = `<p class="ws-err">${wt("dLoadFail")}</p>`; }
 }
 function closeData() { if (dataDlg.close) dataDlg.close(); else dataDlg.removeAttribute("open"); dataPfad = null; }
@@ -551,7 +554,7 @@ $("ws-c-form").addEventListener("submit", async e => {
     $("ws-c-text").value = ""; $("ws-c-stelle").value = "";
     $("ws-c-ok").textContent = wt("cOk"); $("ws-c-ok").hidden = false;
     const cm = await sbGet("wiki_kommentare?pfad=eq." + encodeURIComponent(dataPfad) + "&select=*&order=erstellt.asc&limit=200").catch(() => null);
-    if (cm && $("ws-c-list")) $("ws-c-list").innerHTML = commentsHtml(cm);
+    if (cm && $("ws-c-list")) $("ws-c-list").innerHTML = commentsHtml(otherComments(cm, dataOpen));
   } catch { err(wt("cFail")); }
   finally { btn.classList.remove("is-busy"); }
 });

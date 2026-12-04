@@ -12,6 +12,10 @@ const CHANGELOG = [
     date: "2026-12-04",
     title: "Ninja, Krieger & echte Puzzlefarben", titleEn: "Ninja, warrior & real puzzle colours",
     items: [
+      { type: "improved", de: "Wiki-Sammelstelle: Jede offene Frage hat jetzt ihre eigene Karte mit Bildausschnitt und eigenem Antwortfeld",
+                     en: "Wiki collection page: every open question now has its own card with an image crop and its own answer field" },
+      { type: "new", de: "Wiki-Sammelstelle: Fehlende Icons kannst du direkt bei den offenen Fragen benennen",
+                     en: "Wiki collection page: you can name missing icons right inside the open questions" },
       { type: "new", de: "Wiki-Sammelstelle: Schnee und Lichterkette im Weihnachtsmodus",
                      en: "Wiki collection page: snow and string of lights in Christmas mode" },
       { type: "improved", de: "Weihnachtsmodus: ist jetzt bis zum 27. Dezember automatisch an – per Schieberegler jederzeit an- und ausschaltbar",

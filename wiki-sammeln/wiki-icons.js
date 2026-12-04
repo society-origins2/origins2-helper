@@ -77,6 +77,26 @@
     render();
   });
 
+  // Namen an den Discord schicken (auch von wiki-fragen.js benutzt). Die Zeilen liest icon-namen.ps1,
+  // deshalb steht "nicht benoetigt" dort immer auf Deutsch.
+  async function send(rows, who) {
+    const hook = (typeof WS_WEBHOOK !== "undefined") ? WS_WEBHOOK : "";
+    if (!hook) throw new Error("kein Webhook");
+    const byId = Object.fromEntries(ICONS.map(i => [i.id, i]));
+    const lines = rows.map(r => { const s = byId[r.id] && byId[r.id].q && byId[r.id].q[0]; return `\`${r.id}\` → ${r.skip ? "🚫 **" + T.de.skipTxt + "**" : "**" + r.name.replace(/[*_`~|>]/g, "") + "**"}${s ? ` (${s.p}, #${s.b})` : ""}`; });
+    const chunks = []; let cur = "";
+    lines.forEach(l => { if ((cur + "\n" + l).length > 3800) { chunks.push(cur); cur = l; } else cur = cur ? cur + "\n" + l : l; });
+    if (cur) chunks.push(cur);
+    for (let i = 0; i < Math.min(chunks.length, 5); i++) {
+      const res = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        username: "Origins2 Helper", allowed_mentions: { parse: [] },
+        embeds: [{ title: "🖼️ Icon-Namen" + (chunks.length > 1 ? ` (${i + 1}/${chunks.length})` : ""), color: 0xe0b852, description: chunks[i],
+          fields: [{ name: "Von", value: who.slice(0, 100), inline: true }, { name: "Anzahl", value: String(rows.length), inline: true }], timestamp: new Date().toISOString() }] }) });
+      if (!res.ok) throw new Error(res.status);
+    }
+    try { localStorage.setItem(KEY_LAST, String(Date.now())); localStorage.setItem(KEY_WHO, who); } catch {}
+  }
+
   q("wi-form").addEventListener("submit", async e => {
     e.preventDefault();
     const err = x => { q("wi-err").textContent = x || ""; };
@@ -92,31 +112,20 @@
     let last = 0; try { last = +localStorage.getItem(KEY_LAST) || 0; } catch {}
     const wait = Math.ceil((last + 30000 - Date.now()) / 1000);
     if (wait > 0) return err(t("wait", wait));
-    const byId = Object.fromEntries(ICONS.map(i => [i.id, i]));
-    const lines = rows.map(r => { const s = byId[r.id] && byId[r.id].q && byId[r.id].q[0]; return `\`${r.id}\` → ${r.skip ? "🚫 **" + t("skipTxt") + "**" : "**" + r.name.replace(/[*_`~|>]/g, "") + "**"}${s ? ` (${s.p}, #${s.b})` : ""}`; });
-    const chunks = []; let cur = "";
-    lines.forEach(l => { if ((cur + "\n" + l).length > 3800) { chunks.push(cur); cur = l; } else cur = cur ? cur + "\n" + l : l; });
-    if (cur) chunks.push(cur);
     const btn = q("wi-go"); btn.classList.add("is-busy");
     try {
-      for (let i = 0; i < Math.min(chunks.length, 5); i++) {
-        const res = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-          username: "Origins2 Helper", allowed_mentions: { parse: [] },
-          embeds: [{ title: "🖼️ Icon-Namen" + (chunks.length > 1 ? ` (${i + 1}/${chunks.length})` : ""), color: 0xe0b852, description: chunks[i],
-            fields: [{ name: "Von", value: who.slice(0, 100), inline: true }, { name: "Anzahl", value: String(rows.length), inline: true }], timestamp: new Date().toISOString() }] }) });
-        if (!res.ok) throw new Error(res.status);
-      }
-      try { localStorage.setItem(KEY_LAST, String(Date.now())); localStorage.setItem(KEY_WHO, who); } catch {}
+      await send(rows, who);
       q("wi-grid").querySelectorAll("input[data-id]").forEach(i => { i.value = ""; }); SKIP.clear(); render();
        q("wi-ok").textContent = t("ok"); q("wi-ok").hidden = false; if (window.wsCelebrate) wsCelebrate(who, true);
     } catch { err(t("fail")); }
     finally { btn.classList.remove("is-busy"); }
   });
 
-  fetch("icons.json?v=20261201-2").then(r => r.ok ? r.json() : null).then(d => {
+  const ready = fetch("icons.json?v=20261204-1").then(r => r.ok ? r.json() : null).then(d => {
     if (!d || !Array.isArray(d.icons)) { q("wi-open").hidden = true; return; }
     ICONS = d.icons; COLS = d.cols || 20; setStatic();
     const n = todo().length; q("wi-count").textContent = n ? "(" + t("cnt", n) + ")" : "";
   }).catch(() => { q("wi-open").hidden = true; });
+  window.wsIconApi = { ready, send, failText: t("fail"), cols: () => COLS, unnamed: p => todo().filter(i => (i.q || []).some(x => x.p === p)) };
   setStatic();
 })();
