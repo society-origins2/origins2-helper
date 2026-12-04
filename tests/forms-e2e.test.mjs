@@ -26,10 +26,20 @@ const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A
 const png = name => ({ name, mimeType: "image/png", buffer: PNG });
 
 /* Ersatz für Cloudflares Turnstile-Skript: liefert nach kurzer Zeit ein Test-Token */
-const FAKE_TURNSTILE = token => `window.turnstile = {
-  render(el, o) { this.o = o; return "w1"; },
-  execute() { setTimeout(() => this.o.callback(${JSON.stringify(token)}), 30); },
-  reset() {}
+/* Ersatz für Cloudflares Turnstile-Skript. Streng wie das Original:
+   execute() ohne vorheriges reset() nach einem Token → Fehler; jedes Token ist anders.
+   mode: "ok" | "bad" (Token wird abgelehnt) | "throw" (render wirft) | "silent" (antwortet nie) */
+const FAKE_TURNSTILE = mode => `window.turnstile = {
+  n: 0, busy: false, used: false,
+  render(el, o) { if (${JSON.stringify(mode)} === "throw") throw new Error("render kaputt"); this.o = o; return "w1"; },
+  reset() { this.used = false; this.busy = false; },
+  execute() {
+    if (this.busy || this.used) { setTimeout(() => this.o["error-callback"]("already-executed"), 0); return; }
+    if (${JSON.stringify(mode)} === "silent") return;
+    this.busy = true;
+    const tok = ${JSON.stringify(mode)} === "bad" ? "gefaelschtes-token" : "${TURNSTILE_OK}-" + (++this.n) + "-" + Math.random().toString(36).slice(2);
+    setTimeout(() => { this.busy = false; this.used = true; this.o.callback(tok); }, 40);
+  }
 };`;
 /* Simuliertes Supabase (nur im Browser, es geht nichts an den echten Dienst) */
 const PFAD_ROW = pfad => [{ pfad, geprueft: false, offen: ["Wie heißt der Boss?"], daten: [] }];
@@ -41,17 +51,18 @@ async function fakeSupabase(r) {
   await r.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
 }
 
-async function page({ configured = true, turnstile = false, noLocalWait = false } = {}) {
+async function page({ configured = true, turnstile = false, noLocalWait = false, fastTimeouts = false } = {}) {
   const ctx = await browser.newContext({ locale: "de-DE" });
   // Alles außer der lokalen Seite und dem Test-Worker blockieren (kein Discord, kein Zähler)
   await ctx.route(url => !url.href.startsWith(base) && !url.href.startsWith(API), r => r.abort());
   await ctx.route(url => url.hostname.endsWith(".supabase.co"), fakeSupabase);
-  if (turnstile) await ctx.route(url => url.href.startsWith("https://challenges.cloudflare.com/turnstile/v0/api.js"), r => r.fulfill({ contentType: "text/javascript", body: FAKE_TURNSTILE(turnstile === "bad" ? "gefaelschtes-token" : TURNSTILE_OK) }));
+  if (turnstile && turnstile !== "abort") await ctx.route(url => url.href.startsWith("https://challenges.cloudflare.com/turnstile/v0/api.js"), r => r.fulfill({ contentType: "text/javascript", body: FAKE_TURNSTILE(turnstile === true ? "ok" : turnstile) }));
   if (configured) {
     await ctx.route(url => url.href.startsWith(base + "/js/forms-api.js"), async r => {
       let src = (await readFile(join(ROOT, "js/forms-api.js"), "utf8")).replace('const FORMS_API_URL = "";', `const FORMS_API_URL = "${API}";`);
       if (turnstile) src = src.replace('const FORMS_TURNSTILE_SITEKEY = "";', 'const FORMS_TURNSTILE_SITEKEY = "1x00000000000000000000AA";');
       if (noLocalWait) src = src.replace(/const FORMS_MIN_FILL_MS = \{[^}]*\};/, "const FORMS_MIN_FILL_MS = {};");
+      if (fastTimeouts) src = src.replace("FORMS_TS_LOAD_MS = 15000, FORMS_TS_TOKEN_MS = 60000", "FORMS_TS_LOAD_MS = 1500, FORMS_TS_TOKEN_MS = 1500");
       await r.fulfill({ contentType: "text/javascript", body: src });
     });
   }
@@ -71,6 +82,11 @@ async function page({ configured = true, turnstile = false, noLocalWait = false 
   return p;
 }
 
+/* Wartet auf Erfolg ODER Fehlermeldung – bei Fehler sofort mit dem Text abbrechen */
+async function waitDone(p, form) {
+  await p.waitForFunction(f => !document.getElementById(f + "-done").hidden || document.getElementById(f + "-error").textContent.trim(), form, { timeout: 20000 });
+  assert.equal((await p.textContent(`#${form}-error`)).trim(), "", "Formular meldet Fehler (Anfragen: " + p.ctx.requests.length + ")");
+}
 const FOOTER = "Angabe aus dem Formular – nicht mit der Datenbank abgeglichen";
 const waitCalls = async n => { for (let i = 0; i < 100 && discord.calls.length < n; i++) await new Promise(r => setTimeout(r, 50)); };
 
@@ -88,7 +104,12 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
     await new Promise(r => server.listen(0, "127.0.0.1", r));
     base = `http://127.0.0.1:${server.address().port}`;
     browser = await chromium.launch();
-    discord = mockDiscord();
+    // simulierte siteverify-Prüfung: nur echte Test-Tokens, jedes nur einmal, hostname der Testseite
+    const seen = new Set();
+    discord = mockDiscord(undefined, { hostname: "127.0.0.1", turnstile: v => {
+      const ok = String(v.response).startsWith(TURNSTILE_OK + "-") && !seen.has(v.response);
+      seen.add(v.response); return ok;
+    } });
   });
   after(async () => { discord && discord.restore(); await browser?.close(); server?.close(); });
 
@@ -134,6 +155,39 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
     await p.ctx.close();
   });
 
+  test("Turnstile: parallele Sendungen bekommen je ein eigenes Token, keine hängt", async () => {
+    const before = discord.calls.length, checks = discord.verifications.length;
+    const p = await page({ turnstile: true });
+    await p.goto(base + "/wiki-sammeln/index.html");
+    const results = await p.evaluate(() => Promise.all([1, 2, 3, 4].map(n =>
+      formsSend("wiki-event", { kind: "release", who: "Akrios", pack: "Paket " + n }))));
+    assert.deepEqual(results.map(r => r.ok), [true, true, true, true]);
+    assert.equal(discord.calls.length, before + 4);
+    const tokens = discord.verifications.slice(checks).map(v => v.response);
+    assert.equal(new Set(tokens).size, 4);
+    assert.deepEqual(discord.calls.slice(before).map(c => c.payload.embeds[0].fields[0].value).sort(), ["Paket 1", "Paket 2", "Paket 3", "Paket 4"]);
+    assert.deepEqual(p.errors, []);
+    await p.ctx.close();
+  });
+
+  for (const [mode, what] of [["abort", "Skript lädt nicht"], ["throw", "Widget lässt sich nicht anlegen"], ["silent", "Widget antwortet nie"]]) {
+    test(`Turnstile-Fehler (${what}): Meldung statt Hängen, nichts gesendet, nächster Versuch läuft wieder`, async () => {
+      const before = discord.calls.length;
+      const p = await page({ turnstile: mode, fastTimeouts: true });
+      await p.goto(base + "/wiki-sammeln/index.html");
+      const t0 = Date.now();
+      const r = await p.evaluate(() => Promise.all([formsSend("wiki-event", { kind: "release", who: "A", pack: "P1" }),
+                                                    formsSend("wiki-event", { kind: "release", who: "A", pack: "P2" })]));
+      assert.ok(Date.now() - t0 < 8000, "zu langsam: " + (Date.now() - t0));
+      assert.deepEqual(r.map(x => x.error), ["captcha", "captcha"]);
+      assert.match(r[0].message, /Sicherheitsprüfung/);
+      assert.equal(p.ctx.requests.length, 0);                         // nichts an den Worker
+      assert.equal(discord.calls.length, before);
+      assert.deepEqual(p.errors, []);
+      await p.ctx.close();
+    });
+  }
+
   for (const turnstile of [false, true]) describe(turnstile ? "mit Turnstile" : "ohne Turnstile", () => {
     let checks = 0;
     before(() => { checks = discord.verifications.length; });
@@ -151,7 +205,7 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       await p.setInputFiles("#fb-shot", png("bildschirm.png"));
       await p.waitForTimeout(3100);                       // Mindest-Ausfüllzeit
       await p.click("#feedback-submit");
-      await p.waitForSelector("#feedback-done:not([hidden])");
+      await waitDone(p, "feedback");
       const c = discord.calls.at(-1);
       assert.equal(discord.calls.length, before + 1);
       assert.equal(c.url, HOOKS.WEBHOOK_FEEDBACK);
@@ -173,7 +227,7 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       await p.setInputFiles("#ap-shot", png("ich.png"));
       await p.waitForTimeout(3100);
       await p.click("#apply-submit");
-      await p.waitForSelector("#apply-done:not([hidden])");
+      await waitDone(p, "apply");
       const c = discord.calls.at(-1);
       assert.equal(c.url, HOOKS.WEBHOOK_PROMOTER);
       assert.equal(c.payload.embeds[0].fields[2].value, "KRIEGER1");
@@ -195,7 +249,7 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       await p.check("#hp-consent");
       await p.waitForTimeout(5100);
       await p.click("#helper-submit");
-      await p.waitForSelector("#helper-done:not([hidden])");
+      await waitDone(p, "helper");
       const c = discord.calls.at(-1);
       assert.equal(c.url, HOOKS.WEBHOOK_HELPER);
       const byName = Object.fromEntries(c.payload.embeds[0].fields.map(f => [f.name, f.value]));

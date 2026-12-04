@@ -122,4 +122,36 @@ describe("Turnstile-Bot-Schutz (Review-Punkt 2)", () => {
     await run(makeRequest("feedback", VALID.feedback, [], { elapsed: 10 }), TS_ENV);
     assert.equal(discord.verifications.length, 0);
   });
+
+  describe("siteverify-Ergebnis muss zu unserer Seite passen (2. Review)", () => {
+    const ok = extra => () => ({ success: true, hostname: "society-origins2.github.io", action: "forms", ...extra });
+    const send = () => run(makeRequest("feedback", { ...VALID.feedback, _token: TURNSTILE_OK }), TS_ENV);
+    for (const [name, result] of [
+      ["fremder hostname", ok({ hostname: "evil.example" })],
+      ["hostname fehlt", ok({ hostname: undefined })],
+      ["falsche action", ok({ action: "login" })],
+      ["action fehlt", ok({ action: undefined })],
+      ["success fehlt", () => ({ hostname: "society-origins2.github.io", action: "forms" })]
+    ]) {
+      test(name + " → 403, nichts gesendet", async () => {
+        discord = mockDiscord(undefined, { turnstile: result });
+        const res = await send();
+        assert.equal(res.status, 403);
+        assert.equal((await body(res)).error, "captcha");
+        assert.equal(discord.calls.length, 0);
+      });
+    }
+    test("hostname wird ohne Groß-/Kleinschreibung verglichen; passt → 200", async () => {
+      discord = mockDiscord(undefined, { turnstile: ok({ hostname: "Society-Origins2.GitHub.io" }) });
+      assert.equal((await send()).status, 200);
+    });
+    test("weiterer erlaubter Origin (z. B. lokal) liefert weiteren gültigen hostname", async () => {
+      discord = mockDiscord(undefined, { turnstile: ok({ hostname: "localhost" }) });
+      const env = { ...TS_ENV, ALLOWED_ORIGINS: ORIGIN + ",http://localhost:8080" };
+      assert.equal((await run(makeRequest("feedback", { ...VALID.feedback, _token: TURNSTILE_OK }), env)).status, 200);
+      discord.restore();
+      discord = mockDiscord(undefined, { turnstile: ok({ hostname: "localhost" }) });
+      assert.equal((await send()).status, 403);              // ohne diesen Origin nicht erlaubt
+    });
+  });
 });

@@ -14,7 +14,10 @@ export const ENV = { ...HOOKS, ALLOWED_ORIGINS: ORIGIN };
 
 /* Simulierter Discord-Webhook */
 export const TURNSTILE_OK = "gueltiges-test-token";
-export function mockDiscord(respond = () => new Response(null, { status: 204 }), { turnstile } = {}) {
+export const TURNSTILE_HOST = "society-origins2.github.io";
+/* turnstile: undefined = Standard (gültig nur für TURNSTILE_OK), "down" = Cloudflare nicht erreichbar,
+   oder Funktion(v) → true/false bzw. ein eigenes siteverify-Ergebnis */
+export function mockDiscord(respond = () => new Response(null, { status: 204 }), { turnstile, hostname = TURNSTILE_HOST } = {}) {
   const calls = [];
   const verifications = [];
   const original = globalThis.fetch;
@@ -24,8 +27,11 @@ export function mockDiscord(respond = () => new Response(null, { status: 204 }),
       const v = { secret: init.body.get("secret"), response: init.body.get("response"), remoteip: init.body.get("remoteip") };
       verifications.push(v);
       if (turnstile === "down") throw new Error("down");
-      const ok = turnstile ? turnstile(v) : v.response === TURNSTILE_OK;
-      return new Response(JSON.stringify({ success: ok }), { status: 200 });
+      const r = turnstile ? turnstile(v) : v.response === TURNSTILE_OK;
+      const result = typeof r === "object" ? r
+        : r ? { success: true, hostname, action: "forms", challenge_ts: new Date().toISOString() }
+        : { success: false, "error-codes": ["invalid-input-response"] };
+      return new Response(JSON.stringify(result), { status: 200 });
     }
     const call = { url: String(url), payload: null, files: [] };
     if (init.body instanceof FormData) {
