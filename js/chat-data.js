@@ -125,15 +125,6 @@ const CHAT_KB = [
     source: "Seite · Sprache & Teilen", sourceEn: "Site · Language & sharing"
   },
 
-  {
-    id: "sketch-look",
-    title: "Skizzen-Look", titleEn: "Sketch look",
-    text: "Oben in der Kopfleiste kannst du zwischen „Klassisch“ und „Skizze“ umschalten (am Handy ◆ und ✎). Die Seite merkt sich deine Wahl in deinem Browser.",
-    textEn: "At the top you can switch between “Classic” and “Sketch” (◆ and ✎ on phones). The site remembers your choice in your browser.",
-    kw: ["skizze", "skizzen", "skizzenlook", "sketch", "look", "design", "klassisch", "classic", "aussehen", "optik", "theme"],
-    source: "Seite · Design", sourceEn: "Site · Design"
-  },
-
   /* ---------- Spielwissen aus dem Ingame-Wiki ---------- */
   {
     id: "wiki-biologist",

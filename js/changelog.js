@@ -12,8 +12,6 @@ const CHANGELOG = [
     date: "2026-12-04",
     title: "Ninja, Krieger & echte Puzzlefarben", titleEn: "Ninja, warrior & real puzzle colours",
     items: [
-      { type: "new", de: "Neuer Skizzen-Look zum Umschalten: oben zwischen „Klassisch“ und „Skizze“ wählen – mit gezeichnetem Banner als Kopfbereich",
-                     en: "New sketch look: switch between “Classic” and “Sketch” at the top – with a hand-drawn banner as the header" },
       { type: "new", de: "Weihnachtsmodus: neuer Baum mit Geschenken unter dem Origins2-Logo, dazu Schneeflocke, Strumpf und Zuckerstange an der Lichterkette",
                      en: "Christmas mode: a new tree with presents below the Origins2 logo, plus snowflake, stocking and candy cane on the string of lights" },
       { type: "new", de: "Neuer Seitenhintergrund: Ninja und Krieger als goldene Zeichnungen links und rechts",
@@ -258,6 +256,7 @@ const ROADMAP = [
   { status: "progress", de: "Guides der Gilde Society – auf Basis der gesammelten Wiki-Daten", en: "Guides from the guild Society – built on the collected wiki data" },
   { status: "progress", de: "Upp-Reihen für Helme, Schmuck & PvM – sobald die Wiki-Daten dazu erfasst sind", en: "Upgrade lines for helmets, jewellery & PvM – once the wiki data for them is collected" },
   { status: "progress", de: "Chat: mehr Themen aus dem Wiki (z. B. Systeme, Petskill-Kosten)", en: "Chat: more topics from the wiki (e.g. systems, pet skill costs)" },
+  { status: "progress", de: "Neuer Skizzen-Look: wird noch überarbeitet, danach zum Umschalten neben dem klassischen Design", en: "New sketch look: still being polished, then switchable alongside the classic design" },
   { status: "planned", de: "Boss-Timer: Maps der Bosse anzeigen", en: "Boss timer: show which maps the bosses are on" },
   { status: "planned", de: "Kalender: Event-Namen wie im Spiel und Erklärungen für die übrigen Events", en: "Calendar: event names as in the game and explanations for the remaining events" },
   { status: "planned",  de: "Chat: KI-Antworten statt reiner Stichwortsuche",            en: "Chat: AI answers instead of plain keyword search" },
