@@ -9,6 +9,8 @@
    ===================================================================== */
 
 const XMAS_KEY = "o2h.xmas";
+// Wurzel der Seite, damit die Bilder auch von Unterseiten (z. B. wiki-sammeln/) gefunden werden
+const XMAS_BASE = (document.currentScript?.src || "").replace(/js\/season\.js.*$/, "");
 const XMAS_WINDOW = [[12, 1], [12, 27]];   // 1. bis 27. Dez (beide inkl.)
 
 function xmasInWindow(d = new Date()) {
@@ -128,7 +130,7 @@ function xmasBuildLights() {
 }
 function xmasLayoutLights() {
   const el = document.querySelector(".xmas-lights"); if (!el) return;
-  const bar = document.querySelector(".topbar");
+  const bar = document.querySelector(".topbar, .ws-top");
   const top = bar ? Math.round(bar.getBoundingClientRect().bottom + scrollY) : 0;
   const w = innerWidth, seg = w < 700 ? 150 : 210, n = Math.max(2, Math.round(w / seg)), sw = w / n, sag = w < 700 ? 9 : 13;
   let d = `M0 1`, bulbs = "", k = 0;
@@ -140,7 +142,7 @@ function xmasLayoutLights() {
       if (j === 2 && i % 2 === 0) {   // jede zweite Girlande: Anhänger, die Motive wechseln sich ab
         const [file, bw, bh] = XMAS_PENDANTS[(i / 2) % XMAS_PENDANTS.length];
         const ih = Math.round(bh * (w < 700 ? .68 : 1)), iw = Math.round(ih * bw);
-        bulbs += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="xl-sway xl-s${(i / 2) % 3}"><line x1="0" y1="0" x2="0" y2="9" class="xl-wire"/><image href="assets/xmas/${file}.webp" x="${-iw / 2}" y="7" width="${iw}" height="${ih}" class="xl-img xl-${file}"/></g></g>`;
+        bulbs += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="xl-sway xl-s${(i / 2) % 3}"><line x1="0" y1="0" x2="0" y2="9" class="xl-wire"/><image href="${XMAS_BASE}assets/xmas/${file}.webp" x="${-iw / 2}" y="7" width="${iw}" height="${ih}" class="xl-img xl-${file}"/></g></g>`;
         continue;
       }
       bulbs += `<g class="xl xl${k++ % 5}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="9" class="xl-halo"/><circle r="2.6" class="xl-core"/></g>`;

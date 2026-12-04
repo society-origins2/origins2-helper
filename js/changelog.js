@@ -12,6 +12,8 @@ const CHANGELOG = [
     date: "2026-12-04",
     title: "Ninja, Krieger & echte Puzzlefarben", titleEn: "Ninja, warrior & real puzzle colours",
     items: [
+      { type: "new", de: "Wiki-Sammelstelle: Schnee und Lichterkette im Weihnachtsmodus",
+                     en: "Wiki collection page: snow and string of lights in Christmas mode" },
       { type: "improved", de: "Weihnachtsmodus: ist jetzt bis zum 27. Dezember automatisch an – per Schieberegler jederzeit an- und ausschaltbar",
                      en: "Christmas mode: now switches on automatically until 27 December – turn it on or off any time with the slider" },
       { type: "new", de: "Weihnachtsmodus: neuer Baum mit Geschenken unter dem Origins2-Logo, dazu Schneeflocke, Strumpf und Zuckerstange an der Lichterkette",

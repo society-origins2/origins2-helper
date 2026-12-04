@@ -11,8 +11,8 @@
   <link rel="icon" href="../assets/favicon.png">
   <link rel="stylesheet" href="../css/fonts.css?v=20261126-6">
   <link rel="stylesheet" href="../css/tailwind.css?v=20261126-6">
-  <link rel="stylesheet" href="../css/theme.css?v=20261201-3">
-  <link rel="stylesheet" href="wiki-sammeln.css?v=20261202-4">
+  <link rel="stylesheet" href="../css/theme.css?v=20261204-12">
+  <link rel="stylesheet" href="wiki-sammeln.css?v=20261204-12">
 </head>
 <body class="min-h-screen bg-ink-950 text-parch-100 font-sans antialiased">
 
@@ -21,9 +21,16 @@
       <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.7 4.3 7 10l5.7 5.7 1.4-1.4L9.8 10l4.3-4.3z"/></svg>
       <span data-t="back">Zur Website</span>
     </a>
-    <div class="lang-switch" role="group" aria-label="Sprache / Language">
-      <button type="button" data-lang="de">DE</button>
-      <button type="button" data-lang="en">EN</button>
+    <div class="flex items-center gap-2">
+        <button type="button" class="xmas-toggle" role="switch" aria-checked="false" data-xmas-toggle title="Weihnachtsmodus · Christmas mode" aria-label="Weihnachtsmodus · Christmas mode">
+          <span class="xmas-track"><span class="xmas-knob">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M12 2 9 5M12 2l3 3M12 22l-3-3M12 22l3-3M2 12h20M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3M4.9 4.9l14.2 14.2M4.9 4.9l4.1.3M4.9 4.9l.3 4.1M19.1 19.1l-4.1-.3M19.1 19.1l-.3-4.1M19.1 4.9L4.9 19.1M19.1 4.9l-4.1.3M19.1 4.9l-.3 4.1M4.9 19.1l4.1-.3M4.9 19.1l.3-4.1"/></svg>
+          </span></span>
+        </button>
+      <div class="lang-switch" role="group" aria-label="Sprache / Language">
+        <button type="button" data-lang="de">DE</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
     </div>
   </header>
 
@@ -173,6 +180,7 @@
   <script src="wiki-baum.js?v=20261201-2"></script>
   <script src="wiki-sammeln.js?v=20261204-1"></script>
   <script src="wiki-icons.js?v=20261202-1"></script>
+  <script src="../js/season.js?v=20261204-12"></script>   <!-- Weihnachtsmodus: Schnee + Lichterkette (ohne Baum) -->
   <script src="wiki-party.js?v=20261202-5"></script>
 </body>
 </html>

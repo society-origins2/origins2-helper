@@ -204,3 +204,6 @@
 
 #ws-form.ws-drag{outline:2px dashed var(--color-gold-300,#e6bd6c);outline-offset:6px;border-radius:12px}
 .ws-release{opacity:.85}.ws-release.is-sure{opacity:1;border-color:#e6a23c;color:#e6a23c}
+
+/* Weihnachtsmodus: Platz unter der Lichterkette */
+html.xmas .ws-main { padding-top: 3.75rem; }
