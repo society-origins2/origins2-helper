@@ -1,11 +1,10 @@
 /* =====================================================================
    PROMOTER-BEWERBUNG  –  schickt Bewerbungen in einen Discord-Kanal
    ---------------------------------------------------------------------
-   APPLY_WEBHOOK: Webhook-URL des privaten Discord-Kanals.
-   Bei Spam in Discord einen neuen Webhook anlegen und hier ersetzen.
+   Gesendet wird über den Formular-Worker (js/forms-api.js → FORMS_API_URL).
+   Der Discord-Webhook liegt nur noch als Secret im Worker.
    ===================================================================== */
 
-const APPLY_WEBHOOK = "https://discord.com/api/webhooks/1573426103224373309/Kjkjfpw7V811Uc_yF_nmyqn09HdVWRyI3ZSMRVII45S2zQJnIWPV8jcVfFklgTzPHWDi";
 const APPLY_COOLDOWN_SEC = 60;
 
 
@@ -22,6 +21,7 @@ function openApply() {
   document.getElementById("apply-form").hidden = false;
   document.getElementById("apply-done").hidden = true;
   document.getElementById("apply-error").textContent = "";
+  formsOpened("promoter");
   d.hidden = false;
   document.body.classList.add("modal-open");
   setTimeout(() => document.getElementById("ap-ingame")?.focus(), 50);
@@ -42,6 +42,8 @@ async function submitApply(e) {
   // Bot-Falle: unsichtbares Feld muss leer bleiben
   if (applyField("ap-website")) { showApplyDone(); return; }
 
+  if (!formsReady()) { err.textContent = t("fb.notReady"); return; }
+
   // Bremse
   let last = 0; try { last = +localStorage.getItem(APPLY_KEY) || 0; } catch {}
   const wait = Math.ceil((last + APPLY_COOLDOWN_SEC * 1000 - Date.now()) / 1000);
@@ -58,42 +60,16 @@ async function submitApply(e) {
   if (!/^image\//.test(file.type)) { err.textContent = t("apply.badFile"); return; }
   if (file.size > 8 * 1024 * 1024) { err.textContent = t("apply.tooBig"); return; }
 
-  const host = (() => { try { return new URL(v.url).hostname.replace(/^www\./, ""); } catch { return ""; } })();
-  const platform = /kick\.com/.test(host) ? "Kick" : /twitch\.tv/.test(host) ? "Twitch" : /youtu/.test(host) ? "YouTube" : (host || "–");
-  const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s) || "–";
-  const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-  const fname = `charakter.${ext}`;
-  const payload = {
-    username: "Origins2 Helper",
-    allowed_mentions: { parse: [] },
-    embeds: [{
-      title: "📝 Neue Promoter-Bewerbung",
-      color: 0xd4a24c,
-      fields: [
-        { name: "Ingame-Name", value: cut(v.ingame, 100), inline: true },
-        { name: "Discord", value: cut(v.discord, 100), inline: true },
-        { name: "Referral-Code", value: cut(v.code, 30), inline: true },
-        { name: `Kanal (${platform})`, value: cut(v.url, 300), inline: false }
-      ],
-      image: { url: `attachment://${fname}` },
-      footer: { text: `Seite: ${LANG.toUpperCase()}` },
-      timestamp: new Date().toISOString()
-    }]
-  };
-  const body = new FormData();
-  body.append("payload_json", JSON.stringify(payload));
-  body.append("files[0]", file, fname);
+  const fields = { ingame: v.ingame, discord: v.discord, url: v.url, code: v.code, lang: LANG, website: applyField("ap-website") };
 
   btn.disabled = true; btn.classList.add("is-busy");
   try {
-    const res = await fetch(APPLY_WEBHOOK, { method: "POST", body });
-    if (!res.ok) throw new Error(res.status);
+    const r = await formsSend("promoter", fields, [file]);
+    if (!r.ok) { err.textContent = formsErrorText(r, "fb.notReady"); return; }
     try { localStorage.setItem(APPLY_KEY, String(Date.now())); } catch {}
     document.getElementById("apply-form").reset();
     updateShotPreview();
     showApplyDone();
-  } catch {
-    err.textContent = t("apply.failed");
   } finally {
     btn.disabled = false; btn.classList.remove("is-busy");
   }

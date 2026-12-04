@@ -274,7 +274,7 @@ document.addEventListener("click", async e => {
       c.s = "offen"; c.w = ""; delete WS_CLAIMS[c.p];
       try { localStorage.setItem(WS_CLAIMS_KEY, JSON.stringify(WS_CLAIMS)); } catch {}
       say(wt("releaseOk"), false); renderTotal(); renderTree();
-      if (WS_WEBHOOK) fetch(WS_WEBHOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "Origins2 Helper", allowed_mentions: { parse: [] }, embeds: [{ title: "↩️ Paket freigegeben", color: 0xe6a23c, fields: [{ name: "Paket", value: pathNames(c).join(" › ").slice(0, 300) }, { name: "Von", value: String(who).slice(0, 100), inline: true }], timestamp: new Date().toISOString() }] }) }).catch(() => {});
+      if (WS_SEND_ON) formsSend("wiki-event", { kind: "release", who: String(who), pack: pathNames(c).join(" › ").slice(0, 300) });
     } catch { rl.disabled = false; say(wt("releaseFail"), true); }
   }
 });
@@ -284,7 +284,8 @@ $("ws-close").addEventListener("click", () => { openAll = false; renderTree(); }
 
 
 /* ---------- Senden an Discord ---------- */
-const WS_WEBHOOK = (typeof WIKI_WEBHOOK !== "undefined" && WIKI_WEBHOOK) || (typeof FEEDBACK_WEBHOOK !== "undefined" ? FEEDBACK_WEBHOOK : "");
+/* Gesendet wird über den Formular-Worker (../js/forms-api.js); Webhooks liegen nur dort als Secret */
+const WS_SEND_ON = typeof formsReady === "function" && formsReady();
 const WS_MAX_FILES = typeof WIKI_MAX_FILES !== "undefined" ? WIKI_MAX_FILES : 10;
 const WS_MAX_MB = typeof WIKI_MAX_FILE_MB !== "undefined" ? WIKI_MAX_FILE_MB : 8;
 const WS_COOLDOWN = typeof WIKI_COOLDOWN_SEC !== "undefined" ? WIKI_COOLDOWN_SEC : 60;
@@ -337,7 +338,7 @@ $("ws-form").addEventListener("submit", async e => {
   e.preventDefault();
   $("ws-ok").hidden = true;
   if ($("ws-website").value.trim()) { $("ws-ok").textContent = wt("okSent"); $("ws-ok").hidden = false; return; }   // Bot-Falle
-  if (!WS_WEBHOOK) return formError(wt("eOff"));
+  if (!WS_SEND_ON) return formError(wt("eOff"));
   let last = 0; try { last = +localStorage.getItem(WS_LAST_KEY) || 0; } catch {}
   const wait = Math.ceil((last + WS_COOLDOWN * 1000 - Date.now()) / 1000);
   if (wait > 0) return formError(wt("eWait", wait));
@@ -348,21 +349,7 @@ $("ws-form").addEventListener("submit", async e => {
   if (!$("ws-consent").checked) return formError(wt("eConsent"));
   formError("");
 
-  const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s) || "–";
-  const names = wsFiles.map((f, i) => `bild-${i + 1}.${((f.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "")) || "png"}`);
-  const embed = {
-    title: "🧩 Wiki-Screenshots",
-    color: 0xd4a24c,
-    description: (note || itemNames) ? cut([note, itemNames ? "**Item/Skill names:**\n" + itemNames : ""].filter(Boolean).join("\n\n"), 3500) : undefined,
-    fields: [
-      { name: "Paket", value: cut(pathNames(pack).join(" › "), 300), inline: false },
-      { name: "Von", value: cut(who, 100), inline: true },
-      { name: "Bilder", value: String(wsFiles.length), inline: true },
-      { name: "Sprache", value: WL.toUpperCase(), inline: true }
-    ],
-    image: { url: `attachment://${names[0]}` },
-    timestamp: new Date().toISOString()
-  };
+  const packName = pathNames(pack).join(" › ").slice(0, 300);
   // Aufteilen: je Nachricht höchstens 10 Anhänge und ca. 10 MB (Discord-Limit)
   const chunks = []; let cur = [], curSize = 0;
   wsFiles.forEach((f, i) => {
@@ -371,19 +358,11 @@ $("ws-form").addEventListener("submit", async e => {
   });
   if (cur.length) chunks.push(cur);
   const postChunk = async (idxs, n) => {
-    const body = new FormData();
-    const payload = { username: "Origins2 Helper", allowed_mentions: { parse: [] } };
-    if (n === 0) payload.embeds = [embed];
-    else payload.content = `↳ Teil ${n + 1}/${chunks.length} – ${cut(who, 60)} – ${cut(pathNames(pack).join(" › "), 150)}`;
-    body.append("payload_json", JSON.stringify(payload));
-    idxs.forEach((fi, k) => body.append(`files[${k}]`, wsFiles[fi], names[fi]));
+    const fields = { who, pack: packName, note, names: itemNames, lang: WL, consent: "1", part: n + 1, parts: chunks.length, total: wsFiles.length, offset: idxs[0], website: $("ws-website").value.trim() };
     for (let tryNo = 0; tryNo < 3; tryNo++) {
-      const res = await fetch(WS_WEBHOOK, { method: "POST", body });
-      if (res.status === 429) {
-        let wait = 2; try { wait = Math.min(15, Math.max(1, (await res.json()).retry_after || 2)); } catch {}
-        await new Promise(r => setTimeout(r, wait * 1000)); continue;
-      }
-      if (!res.ok) throw new Error(res.status);
+      const r = await formsSend("wiki-upload", fields, idxs.map(fi => wsFiles[fi]));
+      if (r.status === 429) { await new Promise(res => setTimeout(res, Math.min(15, Math.max(1, r.retryAfter || 2)) * 1000)); continue; }
+      if (!r.ok) throw new Error(r.status);
       return;
     }
     throw new Error("rate");
@@ -421,19 +400,14 @@ $("ws-take-form").addEventListener("submit", async e => {
   const err = t => { $("ws-take-err").textContent = t || ""; };
   if ($("ws-take-website").value.trim()) { closeTake(); return; }              // Bot-Falle
   if (!takeCat) return;
-  if (!WS_WEBHOOK) return err(wt("eOff"));
+  if (!WS_SEND_ON) return err(wt("eOff"));
   const who = $("ws-take-who").value.trim();
   if (!who) return err(wt("eWho"));
   if (!$("ws-take-consent").checked) return err(wt("eConsent"));
   let last = 0; try { last = +localStorage.getItem(WS_LAST_KEY + "Take") || 0; } catch {}
   const wait = Math.ceil((last + 15000 - Date.now()) / 1000);
   if (wait > 0) return err(wt("eWait", wait));
-  const cut = (x, n) => (x.length > n ? x.slice(0, n - 1) + "…" : x) || "–";
   const full = pathNames(takeCat).join(" › ");
-  const payload = { username: "Origins2 Helper", allowed_mentions: { parse: [] }, embeds: [{
-    title: "🙋 Paket übernommen", color: 0x7fd99a,
-    fields: [{ name: "Paket", value: cut(full, 300) }, { name: "Von", value: cut(who, 100), inline: true }, { name: "Pfad", value: "`" + takeCat.p.slice(0, 200) + "`", inline: true }],
-    timestamp: new Date().toISOString() }] };
   const btn = $("ws-take-go"); btn.classList.add("is-busy");
   try {
     if (SB_ON) {
@@ -444,8 +418,8 @@ $("ws-take-form").addEventListener("submit", async e => {
       if (r === "ok") { takeCat.s = "arbeit"; takeCat.w = who; }
       else if (r !== "fehler") throw new Error(r);
     }
-    const res = await fetch(WS_WEBHOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    if (!res.ok) throw new Error(res.status);
+    const sent = await formsSend("wiki-event", { kind: "take", who, pack: full.slice(0, 300), pfad: takeCat.p.slice(0, 200), website: $("ws-take-website").value.trim() });
+    if (!sent.ok) throw new Error(sent.status);
     WS_CLAIMS[takeCat.p] = who;
     try { localStorage.setItem(WS_LAST_KEY + "Take", String(Date.now())); localStorage.setItem(WS_WHO_KEY, who); localStorage.setItem(WS_CLAIMS_KEY, JSON.stringify(WS_CLAIMS)); } catch {}
     $("ws-pack").value = takeCat.p; if (!$("ws-who").value.trim()) $("ws-who").value = who;
@@ -543,14 +517,7 @@ $("ws-c-form").addEventListener("submit", async e => {
     if (r === "limit") return err(wt("cLimit"));
     if (r !== "ok") return err(wt("cBad"));
     try { localStorage.setItem(WS_LAST_KEY + "Comment", String(Date.now())); localStorage.setItem(WS_WHO_KEY, who); } catch {}
-    const hook = WS_WEBHOOK;
-    if (hook) {
-      const cut = (x, n) => (x.length > n ? x.slice(0, n - 1) + "…" : x) || "–";
-      fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "Origins2 Helper", allowed_mentions: { parse: [] }, embeds: [{
-        title: "💬 Wiki-Daten: " + art, color: 0x6aa9ff,
-        fields: [{ name: "Paket", value: cut(dataTitle, 300) }, { name: "Von", value: cut(who, 100), inline: true }, { name: "Pfad", value: "`" + dataPfad.slice(0, 200) + "`", inline: true },
-          ...(stelle ? [{ name: "Bezug", value: cut(stelle, 200) }] : []), { name: "Text", value: cut(text, 1000) }], timestamp: new Date().toISOString() }] }) }).catch(() => {});
-    }
+    if (WS_SEND_ON) formsSend("wiki-event", { kind: "comment", art, who, pack: String(dataTitle).slice(0, 300), pfad: dataPfad.slice(0, 200), stelle, text });
     $("ws-c-text").value = ""; $("ws-c-stelle").value = "";
     $("ws-c-ok").textContent = wt("cOk"); $("ws-c-ok").hidden = false;
     const cm = await sbGet("wiki_kommentare?pfad=eq." + encodeURIComponent(dataPfad) + "&select=*&order=erstellt.asc&limit=200").catch(() => null);

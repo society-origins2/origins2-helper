@@ -3,10 +3,9 @@
    ---------------------------------------------------------------------
    TEAM_MEMBERS: Name, Aufgabe (de/en), Charakterbild in assets/team/
                  (freigestellt, PNG mit Transparenz), optional discordId
-   HELPER_WEBHOOK: Webhook-URL des Kanals für Helfer-Bewerbungen
+   Helfer-Bewerbungen gehen über den Formular-Worker (js/forms-api.js);
+   der Discord-Webhook liegt nur noch als Secret im Worker.
    ===================================================================== */
-
-const HELPER_WEBHOOK = "https://discord.com/api/webhooks/1573428209868079114/LcKyd_Yox6cuWcnlmLcdTp9BXOHaCwiLvCmPk3_FWD-b1EjC-U4h76hxkJ3sbKZDOUNK";
 
 /* Ränge: admin = leitet die Seite · creator = macht Content (Stream/Video)
    helper = wirkt mit (Daten, Übersetzen, Testen …), macht aber keinen Content
@@ -82,6 +81,7 @@ function openHelper() {
   document.getElementById("helper-form").hidden = false;
   document.getElementById("helper-done").hidden = true;
   document.getElementById("helper-error").textContent = "";
+  formsOpened("helper");
   d.hidden = false; document.body.classList.add("modal-open");
   setTimeout(() => document.getElementById("hp-ingame")?.focus(), 50);
 }
@@ -108,12 +108,12 @@ async function submitHelper(e) {
   const err = document.getElementById("helper-error"), btn = document.getElementById("helper-submit");
   err.textContent = "";
   if (hpVal("hp-website")) { document.getElementById("helper-form").hidden = true; document.getElementById("helper-done").hidden = false; return; }
-  if (!HELPER_WEBHOOK) { err.textContent = t("helper.notReady"); return; }
+  if (!formsReady()) { err.textContent = t("helper.notReady"); return; }
   let last = 0; try { last = +localStorage.getItem(HELPER_KEY) || 0; } catch {}
   const wait = Math.ceil((last + 60000 - Date.now()) / 1000);
   if (wait > 0) { err.textContent = t("apply.wait", wait); return; }
 
-  const tasks = [...document.querySelectorAll("#hp-tasks input:checked")].map(i => HELPER_TASKS[i.value].de);
+  const tasks = [...document.querySelectorAll("#hp-tasks input:checked")].map(i => i.value).filter(k => HELPER_TASKS[k]);
   const langs = [...document.querySelectorAll("#hp-langs input:checked")].map(i => i.value);
   const v = {
     ingame: hpVal("hp-ingame"), discord: hpVal("hp-discord"), age: hpVal("hp-age"),
@@ -127,42 +127,18 @@ async function submitHelper(e) {
   if (!/^image\//.test(file.type)) { err.textContent = t("apply.badFile"); return; }
   if (file.size > 8 * 1024 * 1024) { err.textContent = t("apply.tooBig"); return; }
 
-  const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s) || "–";
-  const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-  const fname = `charakter.${ext}`;
-  const payload = {
-    username: "Origins2 Helper", allowed_mentions: { parse: [] },
-    embeds: [{
-      title: "🛠️ Neue Helfer-Bewerbung", color: 0x7fb466,
-      fields: [
-        { name: "Charakter", value: cut(v.ingame, 100), inline: true },
-        { name: "Discord", value: cut(v.discord, 100), inline: true },
-        { name: "Alter", value: cut(v.age, 20), inline: true },
-        { name: "Spielt Origins2 seit", value: cut(v.since, 60), inline: true },
-        { name: "Höchstes Level", value: cut(v.level, 20), inline: true },
-        { name: "Gilde", value: v.guild === "society" ? "Society" : v.guild === "other" ? "Andere Gilde" : "Keine Gilde", inline: true },
-        { name: "Möchte helfen bei", value: cut(tasks.join(", "), 300), inline: false },
-        { name: "Sprachen", value: cut(langs.join(", "), 200), inline: true },
-        { name: "Zeit pro Woche", value: cut(v.time, 40), inline: true },
-        { name: "Über mich / Motivation", value: cut(v.about, 1000), inline: false }
-      ],
-      image: { url: `attachment://${fname}` },
-      footer: { text: `Einwilligung erteilt · Seite: ${LANG.toUpperCase()}` },
-      timestamp: new Date().toISOString()
-    }]
+  const fields = {
+    ingame: v.ingame, discord: v.discord, age: v.age, since: v.since, level: v.level, time: v.time,
+    guild: v.guild || "none", about: v.about, tasks, langs, consent: "1", lang: LANG, website: hpVal("hp-website")
   };
-  const body = new FormData();
-  body.append("payload_json", JSON.stringify(payload));
-  body.append("files[0]", file, fname);
   btn.disabled = true; btn.classList.add("is-busy");
   try {
-    const res = await fetch(HELPER_WEBHOOK, { method: "POST", body });
-    if (!res.ok) throw new Error(res.status);
+    const r = await formsSend("helper", fields, [file]);
+    if (!r.ok) { err.textContent = formsErrorText(r, "helper.notReady"); return; }
     try { localStorage.setItem(HELPER_KEY, String(Date.now())); } catch {}
     document.getElementById("helper-form").reset(); updateHelperShot();
     document.getElementById("helper-form").hidden = true; document.getElementById("helper-done").hidden = false;
-  } catch { err.textContent = t("apply.failed"); }
-  finally { btn.disabled = false; btn.classList.remove("is-busy"); }
+  } finally { btn.disabled = false; btn.classList.remove("is-busy"); }
 }
 
 function initTeam() {

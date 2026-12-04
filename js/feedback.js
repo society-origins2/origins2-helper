@@ -1,12 +1,11 @@
 /* =====================================================================
    BUGS & VORSCHLÄGE  –  schickt Meldungen in einen Discord-Kanal
    ---------------------------------------------------------------------
-   FEEDBACK_WEBHOOK: Webhook-URL des Discord-Kanals für Bugs & Ideen.
-   Leer lassen = Formular zeigt „gleich startklar“.
-   Bei Spam in Discord einen neuen Webhook anlegen und hier ersetzen.
+   Gesendet wird über den Formular-Worker (js/forms-api.js → FORMS_API_URL).
+   Der Discord-Webhook liegt nur noch als Secret im Worker.
+   Kein Worker eingetragen = Formular zeigt „gleich startklar“.
    ===================================================================== */
 
-const FEEDBACK_WEBHOOK = "https://discord.com/api/webhooks/1574058373563809912/E4iX8fGME4vHqtru46zID-HTABZyZ9qmyM7pt8v9b5qs6dEQzlHJTRS2IpAXWVGHNQNv";
 const FEEDBACK_COOLDOWN_SEC = 60;
 
 
@@ -38,6 +37,7 @@ function openFeedback(e) {
   fbEl("feedback-form").hidden = false;
   fbEl("feedback-done").hidden = true;
   fbEl("feedback-error").textContent = "";
+  formsOpened("feedback");
   fillFeedbackAreas(fbCurrentView());   // Bereich = Reiter, auf dem man gerade ist
   updateFbShot();
   d.hidden = false;
@@ -65,7 +65,7 @@ async function submitFeedback(e) {
   err.textContent = "";
 
   if (fbVal("fb-website")) { showFeedbackDone(); return; }          // Bot-Falle
-  if (!FEEDBACK_WEBHOOK) { err.textContent = t("fb.notReady"); return; }
+  if (!formsReady()) { err.textContent = t("fb.notReady"); return; }
 
   let last = 0; try { last = +localStorage.getItem(FEEDBACK_KEY) || 0; } catch {}
   const wait = Math.ceil((last + FEEDBACK_COOLDOWN_SEC * 1000 - Date.now()) / 1000);
@@ -78,36 +78,20 @@ async function submitFeedback(e) {
   if (file && !/^image\//.test(file.type)) { err.textContent = t("apply.badFile"); return; }
   if (file && file.size > 8 * 1024 * 1024) { err.textContent = t("apply.tooBig"); return; }
 
-  const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s) || "–";
-  const isBug = type === "bug";
-  const ext = file ? ((file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png") : "";
-  const fname = `screenshot.${ext}`;
-  const embed = {
-    title: isBug ? "🐞 Bug-Meldung" : "💡 Verbesserungsvorschlag",
-    color: isBug ? 0xe5484d : 0xd4a24c,
-    description: cut(text, 3500),
-    fields: [
-      { name: "Bereich", value: I18N.de["fb.area." + area] || area, inline: true },
-      { name: "Discord", value: cut(discord, 100), inline: true },
-      { name: "Seite", value: cut(location.href.replace(/^https?:\/\//, ""), 300), inline: false },
-      { name: "Gerät", value: fbClientInfo() + " · " + LANG.toUpperCase(), inline: false }
-    ],
-    timestamp: new Date().toISOString()
+  const fields = {
+    type, area, text, discord, lang: LANG,
+    page: location.href.replace(/^https?:\/\//, "").slice(0, 300),
+    device: fbClientInfo(),
+    website: fbVal("fb-website")
   };
-  if (file) embed.image = { url: `attachment://${fname}` };
-  const body = new FormData();
-  body.append("payload_json", JSON.stringify({ username: "Origins2 Helper", allowed_mentions: { parse: [] }, embeds: [embed] }));
-  if (file) body.append("files[0]", file, fname);
 
   btn.disabled = true; btn.classList.add("is-busy");
   try {
-    const res = await fetch(FEEDBACK_WEBHOOK, { method: "POST", body });
-    if (!res.ok) throw new Error(res.status);
+    const r = await formsSend("feedback", fields, file ? [file] : []);
+    if (!r.ok) { err.textContent = formsErrorText(r, "fb.notReady"); return; }
     try { localStorage.setItem(FEEDBACK_KEY, String(Date.now())); } catch {}
     fbEl("feedback-form").reset();
     showFeedbackDone();
-  } catch {
-    err.textContent = t("apply.failed");
   } finally {
     btn.disabled = false; btn.classList.remove("is-busy");
   }

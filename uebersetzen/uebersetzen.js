@@ -250,41 +250,19 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   msg(tt("fileOk", name));
 }
-/* Direkt in den Discord-Kanal für Bugs & Ideen schicken (Webhook aus ../js/feedback.js) */
+/* Direkt in den Discord-Kanal schicken – über den Formular-Worker (../js/forms-api.js).
+   Der Worker prüft die Datei, schreibt sie neu und hängt sie an die Discord-Nachricht. */
 async function sendDirect() {
-  const hook = typeof FEEDBACK_WEBHOOK !== "undefined" ? FEEDBACK_WEBHOOK : "";
-  if (!hook) { msg(tt("sendOff"), true); return; }
+  if (!(typeof formsReady === "function" && formsReady())) { msg(tt("sendOff"), true); return; }
   let last = 0; try { last = +localStorage.getItem(TR_SEND_KEY) || 0; } catch {}
   const wait = Math.ceil((last + TR_COOLDOWN_SEC * 1000 - Date.now()) / 1000);
   if (wait > 0) { msg(tt("wait", wait), true); return; }
   const f = buildFile(); if (!f) return;
-  const its = f.data.items, cnt = (l, k) => its.filter(x => x[l] && x[l][k]).length;
-  const cut = (x, n) => (x.length > n ? x.slice(0, n - 1) + "…" : x);
-  const preview = its.filter(x => NAME_LANGS.some(l => x[l] && x[l].neu)).slice(0, 12).map(x =>
-    NAME_LANGS.filter(l => x[l] && x[l].neu).map(l => `\`${x.id}\` ${l.toUpperCase()}: ${x[l].alt || "–"} → **${x[l].neu}**`).join("\n")).join("\n");
-  const payload = {
-    username: "Origins2 Helper", allowed_mentions: { parse: [] },
-    embeds: [{
-      title: "🌐 Item-Namen-Übersetzung", color: 0x4f9dde,
-      description: cut(preview || "Nur Bestätigungen (siehe Datei).", 3800),
-      fields: [
-        { name: "Von", value: cut(f.who, 100), inline: true },
-        { name: "Einträge", value: String(its.length), inline: true },
-        { name: "Sprachen", value: myLangs().map(l => l.toUpperCase()).join(", ") || "–", inline: true },
-        { name: "Neu", value: NAME_LANGS.map(l => `${l.toUpperCase()} ${cnt(l, "neu")}`).join(" · "), inline: false },
-        { name: "Bestätigt", value: NAME_LANGS.map(l => `${l.toUpperCase()} ${cnt(l, "bestaetigt")}`).join(" · "), inline: false }
-      ],
-      footer: { text: "Datei im Anhang – zum Übernehmen an Claude geben" },
-      timestamp: new Date().toISOString()
-    }]
-  };
-  const body = new FormData();
-  body.append("payload_json", JSON.stringify(payload));
-  body.append("files[0]", f.blob, f.name);
   const btn = $("tr-send"); btn.disabled = true; btn.classList.add("is-busy");
   try {
-    const res = await fetch(hook, { method: "POST", body });
-    if (!res.ok) throw new Error(res.status);
+    const r = await formsSend("translation", { who: f.who }, [new File([f.blob], f.name, { type: "application/json" })]);
+    if (r.status === 429) { msg(tt("wait", r.retryAfter || 60), true); return; }
+    if (!r.ok) throw new Error(r.status);
     try { localStorage.setItem(TR_SEND_KEY, String(Date.now())); } catch {}
     msg(tt("sendOk"));
   } catch { msg(tt("sendFail"), true); }
