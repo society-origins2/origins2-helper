@@ -12,7 +12,7 @@
    Hier stehen KEINE Discord-Webhooks – die liegen nur als Secret im Worker.
    ===================================================================== */
 
-const FORMS_API_URL = "";
+const FORMS_API_URL = "https://origins2-forms.origins-helper.workers.dev";
 const FORMS_TURNSTILE_SITEKEY = "";
 
 

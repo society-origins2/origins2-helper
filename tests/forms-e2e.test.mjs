@@ -57,9 +57,12 @@ async function page({ configured = true, turnstile = false, noLocalWait = false,
   await ctx.route(url => !url.href.startsWith(base) && !url.href.startsWith(API), r => r.abort());
   await ctx.route(url => url.hostname.endsWith(".supabase.co"), fakeSupabase);
   if (turnstile && turnstile !== "abort") await ctx.route(url => url.href.startsWith("https://challenges.cloudflare.com/turnstile/v0/api.js"), r => r.fulfill({ contentType: "text/javascript", body: FAKE_TURNSTILE(turnstile === true ? "ok" : turnstile) }));
-  if (configured) {
+  {
+    // echte Worker-Adresse und Site-Key aus der Datei werden im Test immer ersetzt
     await ctx.route(url => url.href.startsWith(base + "/js/forms-api.js"), async r => {
-      let src = (await readFile(join(ROOT, "js/forms-api.js"), "utf8")).replace('const FORMS_API_URL = "";', `const FORMS_API_URL = "${API}";`);
+      let src = (await readFile(join(ROOT, "js/forms-api.js"), "utf8"))
+        .replace(/const FORMS_API_URL = "[^"]*";/, `const FORMS_API_URL = "${configured ? API : ""}";`)
+        .replace(/const FORMS_TURNSTILE_SITEKEY = "[^"]*";/, 'const FORMS_TURNSTILE_SITEKEY = "";');
       if (turnstile) src = src.replace('const FORMS_TURNSTILE_SITEKEY = "";', 'const FORMS_TURNSTILE_SITEKEY = "1x00000000000000000000AA";');
       if (noLocalWait) src = src.replace(/const FORMS_MIN_FILL_MS = \{[^}]*\};/, "const FORMS_MIN_FILL_MS = {};");
       if (fastTimeouts) src = src.replace("FORMS_TS_LOAD_MS = 15000, FORMS_TS_TOKEN_MS = 60000", "FORMS_TS_LOAD_MS = 1500, FORMS_TS_TOKEN_MS = 1500");
@@ -226,6 +229,9 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       await p.fill("#ap-code", "krieger1");
       await p.setInputFiles("#ap-shot", png("ich.png"));
       await p.waitForTimeout(3100);
+      const empty = await p.evaluate(() => ["ap-ingame", "ap-discord", "ap-url", "ap-code"].filter(id => !document.getElementById(id).value)
+        .concat(document.getElementById("ap-shot").files.length ? [] : ["ap-shot"]));
+      assert.deepEqual(empty, [], "leere Felder vor dem Absenden");
       await p.click("#apply-submit");
       await waitDone(p, "apply");
       const c = discord.calls.at(-1);
