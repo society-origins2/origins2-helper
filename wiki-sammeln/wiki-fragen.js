@@ -148,7 +148,7 @@
       });
       try { localStorage.setItem(KEY_SENT, JSON.stringify(sent)); } catch {}
       say(msg, t("iok"), true);
-    } catch { say(msg, window.wsIconApi.failText); }
+    } catch (e) { say(msg, (e && e.userText) || window.wsIconApi.failText); }
     finally { btn.classList.remove("is-busy"); }
   }
   function zoom(src, alt) {

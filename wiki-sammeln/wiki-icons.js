@@ -84,7 +84,7 @@
     const byId = Object.fromEntries(ICONS.map(i => [i.id, i]));
     const list = rows.map(r => { const s = byId[r.id] && byId[r.id].q && byId[r.id].q[0]; return { id: r.id, skip: !!r.skip, name: r.skip ? "" : r.name, src: s ? `${s.p}, #${s.b}` : "" }; });
     const res = await formsSend("wiki-icons", { who, rows: JSON.stringify(list) });
-    if (!res.ok) throw new Error(res.status);
+    if (!res.ok) { const e = new Error(res.status); e.userText = res.message; throw e; }
     try { localStorage.setItem(KEY_LAST, String(Date.now())); localStorage.setItem(KEY_WHO, who); } catch {}
   }
 
@@ -107,7 +107,7 @@
       await send(rows, who);
       q("wi-grid").querySelectorAll("input[data-id]").forEach(i => { i.value = ""; }); SKIP.clear(); render();
        q("wi-ok").textContent = t("ok"); q("wi-ok").hidden = false; if (window.wsCelebrate) wsCelebrate(who, true);
-    } catch { err(t("fail")); }
+    } catch (e) { err((e && e.userText) || t("fail")); }
     finally { btn.classList.remove("is-busy"); }
   });
 

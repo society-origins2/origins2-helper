@@ -262,7 +262,7 @@ async function sendDirect() {
   try {
     const r = await formsSend("translation", { who: f.who }, [new File([f.blob], f.name, { type: "application/json" })]);
     if (r.status === 429) { msg(tt("wait", r.retryAfter || 60), true); return; }
-    if (!r.ok) throw new Error(r.status);
+    if (!r.ok) { msg(r.message || tt("sendFail"), true); return; }
     try { localStorage.setItem(TR_SEND_KEY, String(Date.now())); } catch {}
     msg(tt("sendOk"));
   } catch { msg(tt("sendFail"), true); }

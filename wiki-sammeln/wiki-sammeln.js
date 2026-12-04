@@ -362,7 +362,7 @@ $("ws-form").addEventListener("submit", async e => {
     for (let tryNo = 0; tryNo < 3; tryNo++) {
       const r = await formsSend("wiki-upload", fields, idxs.map(fi => wsFiles[fi]));
       if (r.status === 429) { await new Promise(res => setTimeout(res, Math.min(15, Math.max(1, r.retryAfter || 2)) * 1000)); continue; }
-      if (!r.ok) throw new Error(r.status);
+      if (!r.ok) { const e = new Error(r.status); e.userText = r.message; throw e; }
       return;
     }
     throw new Error("rate");
@@ -378,7 +378,7 @@ $("ws-form").addEventListener("submit", async e => {
     wsFiles = []; renderFileList(); $("ws-note").value = ""; $("ws-names").value = ""; $("ws-consent").checked = false;
     $("ws-ok").textContent = wt("okSent"); $("ws-ok").hidden = false;
     if (window.wsCelebrate) wsCelebrate(who);
-  } catch { formError(wt("eFail")); }
+  } catch (e) { formError((e && e.userText) || wt("eFail")); }
   finally { btn.classList.remove("is-busy"); }
 });
 
@@ -419,12 +419,12 @@ $("ws-take-form").addEventListener("submit", async e => {
       else if (r !== "fehler") throw new Error(r);
     }
     const sent = await formsSend("wiki-event", { kind: "take", who, pack: full.slice(0, 300), pfad: takeCat.p.slice(0, 200), website: $("ws-take-website").value.trim() });
-    if (!sent.ok) throw new Error(sent.status);
+    if (!sent.ok) { const e = new Error(sent.status); e.userText = sent.message; throw e; }
     WS_CLAIMS[takeCat.p] = who;
     try { localStorage.setItem(WS_LAST_KEY + "Take", String(Date.now())); localStorage.setItem(WS_WHO_KEY, who); localStorage.setItem(WS_CLAIMS_KEY, JSON.stringify(WS_CLAIMS)); } catch {}
     $("ws-pack").value = takeCat.p; if (!$("ws-who").value.trim()) $("ws-who").value = who;
     say(wt("takeOk", pathLabels(takeCat).join(" › ")), false); closeTake(); renderTree();
-  } catch { err(wt("takeFail", full)); }
+  } catch (e) { err((e && e.userText) || wt("takeFail", full)); }
   finally { btn.classList.remove("is-busy"); }
 });
 

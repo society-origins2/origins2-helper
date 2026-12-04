@@ -13,10 +13,17 @@
      WEBHOOK_PROMOTER     Promoter-Bewerbungen                (optional)
      WEBHOOK_WIKI         Wiki-Sammelstelle                   (optional, sonst WEBHOOK_FEEDBACK)
      WEBHOOK_TRANSLATION  Übersetzer-Tool                     (optional, sonst WEBHOOK_FEEDBACK)
+     TURNSTILE_SECRET     Cloudflare Turnstile (Bot-Schutz)    (empfohlen; gesetzt = für ALLE Formulare Pflicht)
    Text-Variablen:
      ALLOWED_ORIGINS      z. B. https://society-origins2.github.io
    Optionale Bindung:
      RATE_LIMITER         Workers Rate Limiting (siehe Anleitung)
+
+   Wichtig: Origin-Prüfung und Mindest-Ausfüllzeit sind KEINE Authentifizierung –
+   beides lässt sich von Skripten fälschen. Wirksamen Bot-Schutz bietet erst
+   Turnstile (serverseitige Token-Prüfung). Die Rate-Limits sind eine Bremse
+   „nach bestem Bemühen“ (je Worker-Instanz bzw. je Cloudflare-Standort),
+   keine weltweit garantierte Grenze.
 
    Endpunkte:
      POST /submit/<formular>   multipart/form-data
@@ -25,7 +32,11 @@
 
 const DEFAULT_ORIGINS = "https://society-origins2.github.io";
 const MB = 1024 * 1024;
-const MAX_BODY = 11 * MB;                 // grobe Obergrenze vor dem Einlesen
+const MAX_BODY = 11 * MB;                 // harte Obergrenze für den gesamten Anfrage-Körper (wird beim Einlesen gezählt)
+const MAX_PARTS = 80;                     // höchstens so viele Multipart-Teile je Anfrage
+const MAX_FIELD_CHARS = 5000;             // Obergrenze je Textfeld vor der eigentlichen Prüfung
+const TURNSTILE_VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const COMMON_FIELDS = ["website", "_elapsed", "_token"];
 const MAX_IMAGE = 8 * MB;                 // wie bisher im Frontend
 const MAX_MESSAGE_FILES = 10 * MB;        // Discord: Anhänge je Nachricht
 const DISCORD_TIMEOUT_MS = 15000;
@@ -54,15 +65,24 @@ const ICON_SKIP_TEXT = "nicht benötigt (Teil einer Ingame-Textur o. Ä.)";   //
    rate      = [Anzahl, Sekunden] je Besucher (IP) und Formular
    global    = [Anzahl, Sekunden] für alle Besucher zusammen (je Worker-Instanz)
    minFillMs = Mindestzeit zwischen Öffnen und Absenden (Schutz vor Bots)
-   files     = erlaubte Dateien */
+   files     = erlaubte Dateien
+   fields    = erlaubte Textfelder (alles andere → 400); multi = darf mehrfach vorkommen
+   long      = Felder mit größerer Obergrenze (Zeichen) */
 const FORMS = {
-  feedback:      { secrets: ["WEBHOOK_FEEDBACK"], rate: [3, 600], global: [30, 60], minFillMs: 3000, files: { min: 0, max: 1, kind: "image" }, build: buildFeedback },
-  promoter:      { secrets: ["WEBHOOK_PROMOTER"], rate: [2, 600], global: [20, 60], minFillMs: 3000, files: { min: 1, max: 1, kind: "image" }, build: buildPromoter },
-  helper:        { secrets: ["WEBHOOK_HELPER"],   rate: [2, 600], global: [20, 60], minFillMs: 5000, files: { min: 1, max: 1, kind: "image" }, build: buildHelper },
-  "wiki-upload": { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 2000, files: { min: 1, max: 10, kind: "image", total: MAX_MESSAGE_FILES }, build: buildWikiUpload },
-  "wiki-event":  { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiEvent },
-  "wiki-icons":  { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [6, 600],  global: [30, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiIcons },
-  translation:   { secrets: ["WEBHOOK_TRANSLATION", "WEBHOOK_FEEDBACK"], rate: [3, 600], global: [20, 60], minFillMs: 0, files: { min: 1, max: 1, kind: "json", maxSize: 1 * MB }, build: buildTranslation }
+  feedback:      { secrets: ["WEBHOOK_FEEDBACK"], rate: [3, 600], global: [30, 60], minFillMs: 3000, files: { min: 0, max: 1, kind: "image" }, build: buildFeedback,
+                   fields: ["type", "area", "text", "discord", "page", "device", "lang"] },
+  promoter:      { secrets: ["WEBHOOK_PROMOTER"], rate: [2, 600], global: [20, 60], minFillMs: 3000, files: { min: 1, max: 1, kind: "image" }, build: buildPromoter,
+                   fields: ["ingame", "discord", "url", "code", "lang"] },
+  helper:        { secrets: ["WEBHOOK_HELPER"],   rate: [2, 600], global: [20, 60], minFillMs: 5000, files: { min: 1, max: 1, kind: "image" }, build: buildHelper,
+                   fields: ["ingame", "discord", "age", "since", "level", "time", "guild", "about", "tasks", "langs", "consent", "lang"], multi: ["tasks", "langs"] },
+  "wiki-upload": { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 2000, files: { min: 1, max: 10, kind: "image", total: MAX_MESSAGE_FILES }, build: buildWikiUpload,
+                   fields: ["who", "pack", "note", "names", "lang", "consent", "part", "parts", "total", "offset"] },
+  "wiki-event":  { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiEvent,
+                   fields: ["kind", "who", "pack", "pfad", "art", "stelle", "text", "frage"] },
+  "wiki-icons":  { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [6, 600],  global: [30, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiIcons,
+                   fields: ["who", "rows"], long: { rows: 120000 } },
+  translation:   { secrets: ["WEBHOOK_TRANSLATION", "WEBHOOK_FEEDBACK"], rate: [3, 600], global: [20, 60], minFillMs: 0, files: { min: 1, max: 1, kind: "json", maxSize: 1 * MB }, build: buildTranslation,
+                   fields: ["who"] }
 };
 
 
@@ -113,16 +133,36 @@ async function handle(request, env) {
   const limited = await rateLimited(env, m[1], ip, form);
   if (limited) return json({ error: "rate_limited", retry_after: limited }, 429, cors);
 
+  // Körper mit harter Größengrenze einlesen – auch ohne oder mit falschem Content-Length
+  let raw;
+  try { raw = await readLimited(request, MAX_BODY); }
+  catch (e) { return e === TOO_LARGE ? json({ error: "too_large" }, 413, cors) : json({ error: "bad_request" }, 400, cors); }
   let fd;
-  try { fd = await request.formData(); } catch { return json({ error: "bad_request" }, 400, cors); }
+  try { fd = await new Response(raw, { headers: { "Content-Type": ctype } }).formData(); }
+  catch { return json({ error: "bad_request" }, 400, cors); }
 
-  // Bot-Fallen: still „Erfolg“ melden, aber nichts senden
+  // Nur erwartete Felder und Dateien
+  const shapeErr = checkShape(fd, form);
+  if (shapeErr) return json({ error: shapeErr }, 400, cors);
+
+  // Bot-Falle (unsichtbares Feld): still „Erfolg“ melden, nichts senden
   if (str(fd, "website")) return json({ ok: true }, 200, cors);
+
+  // Zu schnell abgeschickt: ehrliche, wiederholbare Antwort (nichts geht still verloren)
   const elapsed = +str(fd, "_elapsed");
-  if (form.minFillMs && !(elapsed >= form.minFillMs)) return json({ ok: true }, 200, cors);
+  if (form.minFillMs && !(elapsed >= form.minFillMs)) {
+    const wait = Math.min(Math.ceil((form.minFillMs - (elapsed > 0 ? elapsed : 0)) / 1000), Math.ceil(form.minFillMs / 1000)) || 1;
+    return json({ error: "too_fast", retry_after: wait }, 400, cors);
+  }
+
+  // Bot-Schutz mit Cloudflare Turnstile (Pflicht, sobald TURNSTILE_SECRET gesetzt ist)
+  if (env.TURNSTILE_SECRET) {
+    const ok = await verifyTurnstile(env.TURNSTILE_SECRET, str(fd, "_token"), ip);
+    if (!ok) return json({ error: "captcha" }, 403, cors);
+  }
 
   // Dateien prüfen
-  const files = fd.getAll("files").filter(f => f && typeof f === "object" && typeof f.arrayBuffer === "function");
+  const files = fd.getAll("files");
   const fileErr = await checkFiles(files, form.files);
   if (fileErr) return json({ error: fileErr }, 400, cors);
 
@@ -142,8 +182,10 @@ async function handle(request, env) {
 
 /* =====================================================================
    Spam-Bremse
-   1) optional: Cloudflare-Bindung RATE_LIMITER (über alle Instanzen)
-   2) immer: Zähler im Speicher je Worker-Instanz (je IP + global)
+   1) optional: Cloudflare-Bindung RATE_LIMITER (je Cloudflare-Standort,
+      nicht weltweit exakt)
+   2) immer: Zähler im Speicher je Worker-Instanz (je IP + „global“ je Instanz)
+   Beides ist eine Bremse nach bestem Bemühen, keine garantierte Obergrenze.
    ===================================================================== */
 const HITS = new Map();
 function countHit(key, max, sec, now) {
@@ -160,6 +202,55 @@ async function rateLimited(env, name, ip, form) {
   const now = Date.now();
   return countHit("ip:" + name + ":" + ip, form.rate[0], form.rate[1], now)
       || countHit("all:" + name, form.global[0], form.global[1], now);
+}
+
+
+/* =====================================================================
+   Einlesen mit Größengrenze, Form der Anfrage, Turnstile
+   ===================================================================== */
+const TOO_LARGE = new Error("too_large");
+async function readLimited(request, max) {
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const parts = []; let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) { try { await reader.cancel(); } catch {} throw TOO_LARGE; }
+    parts.push(value);
+  }
+  const out = new Uint8Array(total); let off = 0;
+  for (const p of parts) { out.set(p, off); off += p.byteLength; }
+  return out;
+}
+
+function checkShape(fd, form) {
+  const allowed = new Set([...form.fields, ...COMMON_FIELDS]);
+  const multi = new Set(form.multi || []);
+  const seen = new Map(); let n = 0;
+  for (const [key, value] of fd.entries()) {
+    if (++n > MAX_PARTS) return "too_many_fields";
+    if (key === "files") { if (typeof value === "string") return "unexpected_field"; continue; }
+    if (!allowed.has(key) || typeof value !== "string") return "unexpected_field";
+    const c = (seen.get(key) || 0) + 1; seen.set(key, c);
+    if (c > 1 && !multi.has(key)) return "unexpected_field";
+    if (value.length > ((form.long && form.long[key]) || MAX_FIELD_CHARS)) return "invalid_" + key;
+  }
+  return "";
+}
+
+async function verifyTurnstile(secret, token, ip) {
+  if (!token || token.length > 2048) return false;
+  const body = new FormData();
+  body.append("secret", secret); body.append("response", token);
+  if (ip && ip !== "unknown") body.append("remoteip", ip);
+  try {
+    const res = await fetch(TURNSTILE_VERIFY, { method: "POST", body, signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS) });
+    if (!res.ok) return false;
+    const data = await res.json();
+    return data && data.success === true;
+  } catch { return false; }       // im Zweifel ablehnen
 }
 
 
@@ -360,26 +451,27 @@ async function buildWikiUpload(fd, files) {
   return [message(embed, imgs)];
 }
 
+const UNVERIFIED = { text: "Angabe aus dem Formular – nicht mit der Datenbank abgeglichen" };
 async function buildWikiEvent(fd) {
   const kind = pick(fd, "kind", ["take", "release", "comment", "answer"]);
   const who = field(fd, "who", { min: 1, max: 40 });
   const pack = field(fd, "pack", { min: 1, max: 300 });
   const pfad = kind === "release" ? "" : noTicks(field(fd, "pfad", { min: 1, max: 200 }));
   const ts = new Date().toISOString();
-  if (kind === "take") return [message({ title: "🙋 Paket übernommen", color: 0x7fd99a, timestamp: ts,
+  if (kind === "take") return [message({ title: "🙋 Paket übernommen", color: 0x7fd99a, timestamp: ts, footer: UNVERIFIED,
     fields: [{ name: "Paket", value: cut(pack, 300) }, { name: "Von", value: cut(who, 100), inline: true }, { name: "Pfad", value: "`" + pfad + "`", inline: true }] })];
-  if (kind === "release") return [message({ title: "↩️ Paket freigegeben", color: 0xe6a23c, timestamp: ts,
+  if (kind === "release") return [message({ title: "↩️ Paket freigegeben", color: 0xe6a23c, timestamp: ts, footer: UNVERIFIED,
     fields: [{ name: "Paket", value: cut(pack, 300) }, { name: "Von", value: cut(who, 100), inline: true }] })];
   const text = field(fd, "text", { min: 3, max: 1000, line: false });
   if (kind === "comment") {
     const art = pick(fd, "art", WIKI_COMMENT_KINDS);
     const stelle = field(fd, "stelle", { max: 200 });
-    return [message({ title: "💬 Wiki-Daten: " + art, color: 0x6aa9ff, timestamp: ts,
+    return [message({ title: "💬 Wiki-Daten: " + art, color: 0x6aa9ff, timestamp: ts, footer: UNVERIFIED,
       fields: [{ name: "Paket", value: cut(pack, 300) }, { name: "Von", value: cut(who, 100), inline: true }, { name: "Pfad", value: "`" + pfad + "`", inline: true },
         ...(stelle ? [{ name: "Bezug", value: cut(stelle, 200) }] : []), { name: "Text", value: cut(text, 1000) }] })];
   }
   const frage = field(fd, "frage", { min: 1, max: 600, line: false });
-  return [message({ title: "❓ Antwort auf offene Frage", color: 0x6aa9ff, timestamp: ts,
+  return [message({ title: "❓ Antwort auf offene Frage", color: 0x6aa9ff, timestamp: ts, footer: UNVERIFIED,
     fields: [{ name: "Paket", value: cut(pack, 300) }, { name: "Von", value: cut(who, 100), inline: true }, { name: "Pfad", value: "`" + pfad + "`", inline: true },
       { name: "Frage", value: cut(frage, 600) }, { name: "Antwort", value: cut(text, 1000) }] })];
 }
