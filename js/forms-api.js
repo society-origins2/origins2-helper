@@ -48,47 +48,76 @@ function formsOpened(form) { FORMS_OPENED[form] = Date.now(); }
 function formsLang() { return /^de/i.test(document.documentElement.lang || "de") ? "de" : "en"; }
 function formsText(code) { const T = FORMS_TEXT[formsLang()]; return (T && T[code]) || ""; }
 
-/* ---------- Cloudflare Turnstile (nur wenn ein Site-Key eingetragen ist) ---------- */
-let formsTsLoad = null, formsTsWidget = null, formsTsWaiting = null, formsTsUsed = false;
+/* ---------- Cloudflare Turnstile (nur wenn ein Site-Key eingetragen ist) ----------
+   Es gibt ein einziges unsichtbares Widget. Tokens werden darum strikt
+   nacheinander geholt (Warteschlange): Parallele Sendungen warten aufeinander,
+   jede bekommt ihr eigenes Token, und jeder Schritt hat ein Zeitlimit. */
+const FORMS_TS_ACTION = "forms";             // muss zu TURNSTILE_ACTION im Worker passen
+const FORMS_TS_LOAD_MS = 15000, FORMS_TS_TOKEN_MS = 60000;
+let formsTsLoad = null, formsTsWidget = null, formsTsWaiting = null, formsTsUsed = false, formsTsQueue = Promise.resolve();
+
+function formsTsFail() { return new Error("captcha"); }
 function formsTurnstile() {
-  if (!FORMS_TURNSTILE_SITEKEY) return Promise.resolve(null);
   if (formsTsLoad) return formsTsLoad;
   formsTsLoad = new Promise((resolve, reject) => {
+    let settled = false;
+    const fail = () => { if (settled) return; settled = true; clearTimeout(timer); formsTsLoad = null; s.remove(); reject(formsTsFail()); };
+    const timer = setTimeout(fail, FORMS_TS_LOAD_MS);
     const s = document.createElement("script");
     s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     s.async = true;
+    s.onerror = fail;
     s.onload = () => {
-      const box = document.createElement("div");
-      box.id = "forms-turnstile";
-      // erscheint nur, wenn Cloudflare wirklich eine Interaktion braucht
-      box.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000";
-      document.body.appendChild(box);
-      const done = (fn, v) => { const w = formsTsWaiting; formsTsWaiting = null; if (w) w[fn](v); };
-      formsTsWidget = window.turnstile.render(box, {
-        sitekey: FORMS_TURNSTILE_SITEKEY, execution: "execute", appearance: "interaction-only",
-        language: formsLang(),
-        callback: token => done("resolve", token),
-        "error-callback": () => done("reject", new Error("captcha")),
-        "expired-callback": () => done("reject", new Error("captcha"))
-      });
-      resolve(window.turnstile);
+      if (settled) return;
+      try {
+        if (!window.turnstile) throw formsTsFail();
+        let box = document.getElementById("forms-turnstile");
+        if (!box) {
+          box = document.createElement("div");
+          box.id = "forms-turnstile";
+          // erscheint nur, wenn Cloudflare wirklich eine Interaktion braucht
+          box.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000";
+          document.body.appendChild(box);
+        }
+        const done = (ok, v) => { const w = formsTsWaiting; formsTsWaiting = null; if (w) ok ? w.resolve(v) : w.reject(formsTsFail()); };
+        formsTsWidget = window.turnstile.render(box, {
+          sitekey: FORMS_TURNSTILE_SITEKEY, action: FORMS_TS_ACTION,
+          execution: "execute", appearance: "interaction-only", language: formsLang(),
+          callback: token => done(true, token),
+          "error-callback": () => done(false),
+          "expired-callback": () => done(false),
+          "timeout-callback": () => done(false)
+        });
+        if (formsTsWidget === undefined || formsTsWidget === null) throw formsTsFail();
+        settled = true; clearTimeout(timer);
+        resolve(window.turnstile);
+      } catch { fail(); }
     };
-    s.onerror = () => { formsTsLoad = null; reject(new Error("captcha")); };
     document.head.appendChild(s);
   });
   return formsTsLoad;
 }
-/* Holt für jede Sendung ein frisches Token (Tokens gelten nur einmal) */
-async function formsToken() {
-  const ts = await formsTurnstile();
-  if (!ts) return "";
+/* Ein Token holen – genau eines gleichzeitig */
+function formsTokenOnce(ts) {
   return new Promise((resolve, reject) => {
-    formsTsWaiting = { resolve, reject };
-    if (formsTsUsed) ts.reset(formsTsWidget);
-    formsTsUsed = true;
-    ts.execute(formsTsWidget);
-    setTimeout(() => { if (formsTsWaiting && formsTsWaiting.resolve === resolve) { formsTsWaiting = null; reject(new Error("captcha")); } }, 60000);
+    const timer = setTimeout(() => { formsTsWaiting = null; reject(formsTsFail()); }, FORMS_TS_TOKEN_MS);
+    formsTsWaiting = {
+      resolve: v => { clearTimeout(timer); resolve(v); },
+      reject: e => { clearTimeout(timer); reject(e); }
+    };
+    try {
+      if (formsTsUsed) ts.reset(formsTsWidget);   // Tokens gelten nur einmal
+      formsTsUsed = true;
+      ts.execute(formsTsWidget);
+    } catch { formsTsWaiting.reject(formsTsFail()); formsTsWaiting = null; }
   });
+}
+/* Holt für jede Sendung ein frisches Token; Aufrufe werden hintereinander abgearbeitet */
+function formsToken() {
+  if (!FORMS_TURNSTILE_SITEKEY) return Promise.resolve("");
+  const job = formsTsQueue.then(() => formsTurnstile()).then(ts => formsTokenOnce(ts));
+  formsTsQueue = job.catch(() => {});            // ein Fehler blockiert die nächsten nicht
+  return job;
 }
 
 const formsSleep = ms => new Promise(r => setTimeout(r, ms));

@@ -36,6 +36,7 @@ const MAX_BODY = 11 * MB;                 // harte Obergrenze für den gesamten 
 const MAX_PARTS = 80;                     // höchstens so viele Multipart-Teile je Anfrage
 const MAX_FIELD_CHARS = 5000;             // Obergrenze je Textfeld vor der eigentlichen Prüfung
 const TURNSTILE_VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const TURNSTILE_ACTION = "forms";         // muss zu action in js/forms-api.js passen
 const COMMON_FIELDS = ["website", "_elapsed", "_token"];
 const MAX_IMAGE = 8 * MB;                 // wie bisher im Frontend
 const MAX_MESSAGE_FILES = 10 * MB;        // Discord: Anhänge je Nachricht
@@ -157,7 +158,8 @@ async function handle(request, env) {
 
   // Bot-Schutz mit Cloudflare Turnstile (Pflicht, sobald TURNSTILE_SECRET gesetzt ist)
   if (env.TURNSTILE_SECRET) {
-    const ok = await verifyTurnstile(env.TURNSTILE_SECRET, str(fd, "_token"), ip);
+    const hosts = allowed.map(o => { try { return new URL(o).hostname; } catch { return ""; } }).filter(Boolean);
+    const ok = await verifyTurnstile(env.TURNSTILE_SECRET, str(fd, "_token"), ip, hosts);
     if (!ok) return json({ error: "captcha" }, 403, cors);
   }
 
@@ -240,7 +242,10 @@ function checkShape(fd, form) {
   return "";
 }
 
-async function verifyTurnstile(secret, token, ip) {
+/* Token bei Cloudflare prüfen. Gültig nur, wenn es für eine unserer Seiten
+   (hostname aus ALLOWED_ORIGINS) und für unsere action ausgestellt wurde –
+   sonst ließe sich ein Token einer fremden Seite mit eigenem Widget verwenden. */
+async function verifyTurnstile(secret, token, ip, hosts) {
   if (!token || token.length > 2048) return false;
   const body = new FormData();
   body.append("secret", secret); body.append("response", token);
@@ -249,7 +254,9 @@ async function verifyTurnstile(secret, token, ip) {
     const res = await fetch(TURNSTILE_VERIFY, { method: "POST", body, signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS) });
     if (!res.ok) return false;
     const data = await res.json();
-    return data && data.success === true;
+    return !!data && data.success === true
+      && typeof data.hostname === "string" && hosts.includes(data.hostname.toLowerCase())
+      && data.action === TURNSTILE_ACTION;
   } catch { return false; }       // im Zweifel ablehnen
 }
 

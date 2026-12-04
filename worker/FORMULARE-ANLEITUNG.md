@@ -60,6 +60,8 @@ Im Browser `https://origins2-forms.<dein-name>.workers.dev/health` öffnen → e
 
 ## 5. Worker mit der Seite verbinden
 
+> **Erst wenn der Schutz steht:** Die Worker-Adresse erst eintragen, wenn Turnstile eingerichtet ist (Schritt 7) **und** die Datenschutzerklärung Turnstile und den Worker erwähnt (Aufgabe LEG-01). Bis dahin bleiben die Formulare bewusst bei „gleich startklar“. Am einfachsten kommen Worker-Adresse und Turnstile-Site-Key im **selben** kleinen PR.
+
 1. Die Worker-Adresse (endet auf `.workers.dev`) in **`js/forms-api.js`** bei `FORMS_API_URL` eintragen (in Anführungszeichen, ohne `/` am Ende).
 2. In `index.html`, `wiki-sammeln/index.html` und `uebersetzen/index.html` die `?v=`-Nummer von `forms-api.js` hochzählen.
 3. Wie gewohnt über Branch und Pull Request hochladen; nach dem Merge ist es live.
@@ -72,7 +74,7 @@ Je Formular eine Testsendung schicken und im Discord-Kanal prüfen. Wer direkt n
 
 Zusätzlich einmal 10 große Screenshots über die Wiki-Sammelstelle schicken und unter **Logs** des Workers prüfen, ob Fehler wegen Rechenzeit („CPU time limit“) auftauchen.
 
-## 7. Bot-Schutz Cloudflare Turnstile einschalten (empfohlen)
+## 7. Bot-Schutz Cloudflare Turnstile einrichten (vor der Freigabe, siehe Schritt 5)
 
 Turnstile ist Cloudflares kostenloser, meist unsichtbarer Captcha-Ersatz. Er ist **die eigentliche Abwehr gegen Skripte**; Origin-Prüfung und Mindest-Ausfüllzeit allein lassen sich von einem Skript nachmachen.
 
@@ -83,8 +85,9 @@ Turnstile ist Cloudflares kostenloser, meist unsichtbarer Captcha-Ersatz. Er ist
 **Einrichten:**
 1. Cloudflare → **Turnstile** → **Add widget**. Name z. B. „Origins2 Formulare“, Hostname `society-origins2.github.io`, Widget-Modus **Managed** (bzw. „Invisible“, falls angeboten).
 2. Den **Secret Key** im Worker als **Secret** `TURNSTILE_SECRET` eintragen (Schritt 3).
-3. Den **Site Key** in `js/forms-api.js` bei `FORMS_TURNSTILE_SITEKEY` eintragen und die `?v=`-Nummer von `forms-api.js` in `index.html`, `wiki-sammeln/index.html` und `uebersetzen/index.html` hochzählen (eigener kleiner PR).
-4. **Reihenfolge beachten:** Ist `TURNSTILE_SECRET` gesetzt, lehnt der Worker **jede** Sendung ohne gültiges Token ab (alle Formulare). Darum Secret und Site-Key **gleichzeitig** live bringen: erst den PR mit dem Site-Key mergen, dann direkt das Secret setzen. Zum Abschalten das Secret löschen.
+3. Den **Site Key** in `js/forms-api.js` bei `FORMS_TURNSTILE_SITEKEY` eintragen – zusammen mit der Worker-Adresse aus Schritt 5 im selben PR – und die `?v=`-Nummer von `forms-api.js` in `index.html`, `wiki-sammeln/index.html` und `uebersetzen/index.html` hochzählen.
+4. **Reihenfolge beachten:** Ist `TURNSTILE_SECRET` gesetzt, lehnt der Worker **jede** Sendung ohne gültiges Token ab (alle Formulare). Das Secret darum schon vor dem Merge setzen (dann gibt es nie einen Moment ohne Schutz); bis zum Merge zeigt die Seite ohnehin „gleich startklar“. Zum Abschalten des Schutzes das Secret löschen.
+5. Der Worker akzeptiert ein Token nur, wenn Cloudflare bestätigt, dass es **auf eurer Seite** (Hostname aus `ALLOWED_ORIGINS`, z. B. `society-origins2.github.io`) und für die Aktion `forms` ausgestellt wurde. Ändert sich die Adresse der Seite, `ALLOWED_ORIGINS` und die Hostnamen des Widgets anpassen.
 
 Der Site-Key ist **kein Geheimnis** (steht im Code), der Secret-Key schon. Für lokale Tests stellt Cloudflare eigene Test-Schlüssel bereit (in der Turnstile-Dokumentation unter „Testing“).
 
@@ -95,7 +98,7 @@ Merkt Cloudflare bei einem Besucher etwas, erscheint unten auf der Seite kurz ei
 ## Schutz gegen Spam und Missbrauch (was der Worker tut)
 
 - **Nur eure Seite – im Browser:** Anfragen mit fremdem `Origin` werden abgelehnt (`ALLOWED_ORIGINS`). Das hält fremde Webseiten ab, ist aber **keine Anmeldung**: Ein Skript außerhalb des Browsers kann den Origin fälschen.
-- **Turnstile (wenn eingeschaltet, Schritt 7):** jede Sendung braucht ein frisches, nur einmal gültiges Token, das der Worker bei Cloudflare prüft. Ist Cloudflare nicht erreichbar, wird im Zweifel abgelehnt.
+- **Turnstile (Schritt 7):** jede Sendung braucht ein frisches, nur einmal gültiges Token, das der Worker bei Cloudflare prüft – inklusive Hostname eurer Seite und Aktion `forms`. Ist Cloudflare nicht erreichbar, wird im Zweifel abgelehnt. Mehrere Sendungen gleichzeitig (z. B. Wiki-Upload in Teilen) holen ihre Tokens nacheinander; hängt die Prüfung, bekommt der Besucher nach spätestens einer Minute eine Meldung.
 - **Bot-Fallen:** unsichtbares Feld (Honeypot) → Bots bekommen „ok“, es wird nichts gesendet. **Mindest-Ausfüllzeit** (2–5 Sekunden) → der Worker antwortet ehrlich „zu schnell“ mit Wartezeit; die Seite wartet und sendet selbst erneut. Die Zeit misst der Browser – auch das ist **keine Sicherheitsgrenze**, nur ein Filter gegen einfache Bots.
 - **Bremse je Besucher:** z. B. 3 Feedbacks / 2 Bewerbungen pro 10 Minuten und IP, dazu eine Obergrenze pro Minute. Die Zähler gelten **je Worker-Instanz** (siehe unten) – sie bremsen, garantieren aber keine feste Grenze.
 - **Größengrenze beim Einlesen:** Der Worker liest höchstens 11 MB pro Anfrage und bricht größere ab (auch wenn die Größenangabe der Anfrage fehlt oder falsch ist).
@@ -103,7 +106,7 @@ Merkt Cloudflare bei einem Besucher etwas, erscheint unten auf der Seite kurz ei
 - **Prüfung aller Felder:** Pflichtfelder, Längen, erlaubte Auswahlwerte, gültige Links, Einwilligung.
 - **Prüfung der Dateien:** nur Bilder mit passender Datei-Signatur (PNG, JPG, GIF, WebP – erkannt an den ersten Bytes, nicht an der Endung), höchstens 8 MB pro Bild, 10 Bilder / 10 MB pro Sendung. Dateinamen vergibt der Worker selbst. Die Signatur-Prüfung ist **keine vollständige Bildprüfung** – eine Datei kann mit Bild-Kopf beginnen und danach anderes enthalten. Discord zeigt sie dann nur nicht als Bild an; Anhänge aus den Kanälen trotzdem nicht ungeprüft weiterverwenden.
 - **Keine Pings:** `@everyone`, `@here` und Erwähnungen werden entschärft, Discord-Erwähnungen sind abgeschaltet.
-- **Nachricht baut der Worker:** Die Seite schickt nur Formularfelder; das Aussehen der Discord-Nachricht legt der Worker fest. Fremde können also keine beliebigen Nachrichten oder Links in eure Kanäle schreiben.
+- **Nachricht baut der Worker:** Die Seite schickt nur Formularfelder; Aufbau, Titel und Felder der Discord-Nachricht legt der Worker fest, Felder sind in der Länge begrenzt. **Inhalte bleiben aber Nutzereingaben:** In Freitexten (Feedback, Kommentare, Antworten, „Über mich“) und im Kanal-Link der Promoter-Bewerbung können weiterhin beliebige Texte und Links stehen. Links aus Formularen deshalb nicht ungeprüft anklicken.
 
 ### Optional: stärkere Bremse über alle Worker-Instanzen
 
