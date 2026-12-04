@@ -12,8 +12,8 @@ const CHANGELOG = [
     date: "2026-12-04",
     title: "Ninja, Krieger & echte Puzzlefarben", titleEn: "Ninja, warrior & real puzzle colours",
     items: [
-      { type: "new", de: "Neuer Skizzen-Look zum Umschalten: oben zwischen „Klassisch“ und „Skizze“ wählen",
-                     en: "New sketch look: switch between “Classic” and “Sketch” at the top" },
+      { type: "new", de: "Neuer Skizzen-Look zum Umschalten: oben zwischen „Klassisch“ und „Skizze“ wählen – mit gezeichnetem Banner als Kopfbereich",
+                     en: "New sketch look: switch between “Classic” and “Sketch” at the top – with a hand-drawn banner as the header" },
       { type: "new", de: "Weihnachtsmodus: neuer Baum mit Geschenken unter dem Origins2-Logo, dazu Schneeflocke, Strumpf und Zuckerstange an der Lichterkette",
                      en: "Christmas mode: a new tree with presents below the Origins2 logo, plus snowflake, stocking and candy cane on the string of lights" },
       { type: "new", de: "Neuer Seitenhintergrund: Ninja und Krieger als goldene Zeichnungen links und rechts",

@@ -8,11 +8,17 @@
 
 html.skizze body { background: #17130e url("../assets/sketch/tile.webp") repeat; background-size: 512px 512px; }
 
-/* Banner oben auf Home */
-html.skizze .sk-banner { display: block; position: relative; margin: 0 0 1.5rem; container-type: inline-size; }
+/* Banner ersetzt den Kopfbereich (Logo, Texte, Figuren); darunter bleiben nur Referral-Code und „Heute aktiv“ */
+html.skizze .sk-banner { display: block; max-width: 1100px; margin: 0 auto; padding: 1rem 1.25rem 1.25rem; }
 .sk-banner img { display: block; width: 100%; height: auto; border-radius: 6px; }
-.sk-banner span { position: absolute; left: 50%; top: 57%; transform: translateX(-50%); white-space: nowrap;
-  font-family: var(--font-display); font-weight: 600; font-size: 3.1cqw; letter-spacing: .42em; padding-left: .42em; text-transform: uppercase; color: #e0a04a; }
+html.skizze .hero-bg, html.skizze .hero-shade, html.skizze .hero-embers,
+html.skizze .hero-crew, html.skizze .hero-logo-wrap, html.skizze .hero-title-row, html.skizze .hero-tagline { display: none; }
+html.skizze .hero-inner { padding-top: 0; padding-bottom: 1.25rem; }
+html.skizze .hero-grid { display: flex; justify-content: center; }
+html.skizze .hero-text { align-items: center; }
+html.skizze .hero-cards { justify-content: center; margin-top: 0; }
+html.skizze .sk-banner { padding-bottom: 0.9rem; }
+@media (max-width: 639px) { html.skizze .sk-banner { padding: 0.75rem 0.75rem 0.9rem; } }
 
 /* Karten */
 html.skizze .panel:not(.modal-card) { border-color: transparent; border-radius: 0; background: rgb(24 20 14 / .82); box-shadow: none; }
