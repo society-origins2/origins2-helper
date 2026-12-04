@@ -102,11 +102,15 @@ describe("Feedback", () => {
     assert.equal(res.status, 200);
     assert.equal(discord.calls.length, 0);
   });
-  test("zu schnell abgeschickt (Bot) → still „ok“, nichts gesendet", async () => {
+  test("zu schnell abgeschickt → ehrliche, wiederholbare Fehlermeldung, nichts gesendet", async () => {
     discord = mockDiscord();
-    for (const elapsed of [100, null]) {
+    for (const [elapsed, wait] of [[100, 3], [2500, 1], [null, 3]]) {
       const res = await run(makeRequest("feedback", VALID.feedback, [], { elapsed }));
-      assert.equal(res.status, 200);
+      assert.equal(res.status, 400);
+      const b = await body(res);
+      assert.equal(b.error, "too_fast");
+      assert.equal(b.ok, undefined);
+      assert.equal(b.retry_after, wait);
     }
     assert.equal(discord.calls.length, 0);
   });
@@ -219,7 +223,8 @@ describe("Helfer-Bewerbung", () => {
   test("Mindest-Ausfüllzeit 5 s", async () => {
     discord = mockDiscord();
     const res = await run(makeRequest("helper", VALID.helper, [image()], { elapsed: 4000 }));
-    assert.equal(res.status, 200);
+    assert.equal(res.status, 400);
+    assert.equal((await body(res)).error, "too_fast");
     assert.equal(discord.calls.length, 0);
   });
 });
@@ -249,8 +254,8 @@ describe("Wiki-Sammelstelle", () => {
     const res = await run(makeRequest("wiki-upload", { ...VALID.wikiUpload, total: 11 }, Array.from({ length: 11 }, () => image())));
     assert.equal((await body(res)).error, "too_many_files");
   });
-  test("mehr als 10 MB in einer Anfrage → 400", async () => {
-    const big = () => image("png", "b.png", 4 * 1024 * 1024);
+  test("mehr als 10 MB Bilder in einer Anfrage → 400", async () => {
+    const big = () => image("png", "b.png", 3.5 * 1024 * 1024);
     const res = await run(makeRequest("wiki-upload", { ...VALID.wikiUpload, total: 3 }, [big(), big(), big()]));
     assert.equal((await body(res)).error, "file_too_large");
   });
@@ -275,6 +280,8 @@ describe("Wiki-Sammelstelle", () => {
       assert.equal(res.status, 200, title);
     }
     assert.deepEqual(discord.calls.map(c => c.payload.embeds[0].title), cases.map(c => c[1]));
+    // Meldungen sind Nutzerangaben, keine geprüften Datenbank-Aktionen
+    assert.ok(discord.calls.every(c => c.payload.embeds[0].footer.text === "Angabe aus dem Formular – nicht mit der Datenbank abgeglichen"));
   });
   test("Backticks im Pfad können den Code-Block nicht verlassen", async () => {
     discord = mockDiscord();

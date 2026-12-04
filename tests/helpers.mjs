@@ -13,10 +13,20 @@ export const HOOKS = {
 export const ENV = { ...HOOKS, ALLOWED_ORIGINS: ORIGIN };
 
 /* Simulierter Discord-Webhook */
-export function mockDiscord(respond = () => new Response(null, { status: 204 })) {
+export const TURNSTILE_OK = "gueltiges-test-token";
+export function mockDiscord(respond = () => new Response(null, { status: 204 }), { turnstile } = {}) {
   const calls = [];
+  const verifications = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
+    // simulierte Turnstile-Prüfung (Cloudflare siteverify)
+    if (String(url).startsWith("https://challenges.cloudflare.com/turnstile/")) {
+      const v = { secret: init.body.get("secret"), response: init.body.get("response"), remoteip: init.body.get("remoteip") };
+      verifications.push(v);
+      if (turnstile === "down") throw new Error("down");
+      const ok = turnstile ? turnstile(v) : v.response === TURNSTILE_OK;
+      return new Response(JSON.stringify({ success: ok }), { status: 200 });
+    }
     const call = { url: String(url), payload: null, files: [] };
     if (init.body instanceof FormData) {
       call.payload = JSON.parse(init.body.get("payload_json"));
@@ -29,7 +39,7 @@ export function mockDiscord(respond = () => new Response(null, { status: 204 }))
     calls.push(call);
     return respond(call, calls.length);
   };
-  return { calls, restore: () => { globalThis.fetch = original; } };
+  return { calls, verifications, restore: () => { globalThis.fetch = original; } };
 }
 
 let ipCounter = 0;
