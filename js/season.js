@@ -3,20 +3,19 @@
    ---------------------------------------------------------------------
    Schalter oben in der Kopfleiste (Schieberegler). Zustand bleibt in
    localStorage o2h.xmas = "on" | "off". Ohne eigene Wahl ist er im
-   Zeitraum 1.12.–15.1. automatisch an (wie das Spiel-Design), sonst aus.
+   Zeitraum 1.12.–27.12. automatisch an, sonst aus.
    Respektiert „Bewegung reduzieren“ (dann kein Schneefall) und läuft
    nicht im Mini-Fenster.
    ===================================================================== */
 
 const XMAS_KEY = "o2h.xmas";
-const XMAS_WINDOW = [[12, 1], [1, 15]];   // 1. Dez bis 15. Jan (beide inkl.)
+const XMAS_WINDOW = [[12, 1], [12, 27]];   // 1. bis 27. Dez (beide inkl.)
 
 function xmasInWindow(d = new Date()) {
-  const m = d.getMonth() + 1, day = d.getDate();
+  const key = (m, day) => m * 100 + day;
   const [[sm, sd], [em, ed]] = XMAS_WINDOW;
-  const after = m > sm || (m === sm && day >= sd);
-  const before = m < em || (m === em && day <= ed);
-  return after || before;   // Fenster läuft über den Jahreswechsel
+  const now = key(d.getMonth() + 1, d.getDate()), start = key(sm, sd), end = key(em, ed);
+  return start <= end ? now >= start && now <= end : now >= start || now <= end;   // 2. Fall: Fenster über den Jahreswechsel
 }
 function xmasIsMini() {
   return /(^|[?&])mini=/.test(location.search) || /\bis-mini/.test(document.documentElement.className);

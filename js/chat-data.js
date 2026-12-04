@@ -111,8 +111,8 @@ const CHAT_KB = [
   {
     id: "xmas-mode",
     title: "Weihnachtsmodus", titleEn: "Christmas mode",
-    text: "Von Anfang Dezember bis Mitte Januar schaltet sich der Weihnachtsmodus automatisch ein: Schneefall, eine Lichterkette mit Anhängern und unter dem Logo ein Weihnachtsbaum mit Geschenken. Mit dem kleinen Schieberegler oben in der Kopfleiste kannst du ihn jederzeit an- und ausschalten.",
-    textEn: "From early December to mid-January Christmas mode switches on automatically: snowfall, a string of lights with ornaments, and a Christmas tree with presents below the logo. Use the small slider in the header to turn it on or off whenever you like.",
+    text: "Vom 1. bis zum 27. Dezember schaltet sich der Weihnachtsmodus automatisch ein: Schneefall, eine Lichterkette mit Anhängern und unter dem Logo ein Weihnachtsbaum mit Geschenken. Mit dem kleinen Schieberegler oben in der Kopfleiste kannst du ihn jederzeit an- und ausschalten.",
+    textEn: "From 1 to 27 December Christmas mode switches on automatically: snowfall, a string of lights with ornaments, and a Christmas tree with presents below the logo. Use the small slider in the header to turn it on or off whenever you like.",
     kw: ["weihnachten", "weihnachtsmodus", "christmas", "schnee", "schneefall", "snow", "winter", "deko", "dekoration", "baum", "tree", "schieberegler", "slider"],
     source: "Seite · Weihnachtsmodus", sourceEn: "Site · Christmas mode"
   },
