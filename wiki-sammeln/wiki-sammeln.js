@@ -9,8 +9,9 @@ const WS_TEXT = {
   de: {
     back: "Zur Website", eyebrow: "Für Helfer", title: "Wiki-Daten sammeln",
     closed: "Nur für persönlich eingeladene Freunde. Die Sammelstelle ist derzeit geschlossen – es werden keine Daten geladen oder gesendet.",
+    publicNote: "Öffentlich siehst du nur den Fortschritt – ohne Namen. Pakete übernehmen, Screenshots senden und Daten ansehen können nur angemeldete Freunde.",
     intro: "Damit der Helper echte Werte aus dem Origins2-Wiki zeigen kann, brauchen wir Screenshots aller Wiki-Bereiche. Such dir ein freies Paket aus, mach die Bilder und schick sie uns.",
-    step1: "Freies Paket (☐) wählen und „Paket übernehmen“ klicken – dein Name geht automatisch an unseren Discord, dann sammelt niemand doppelt.",
+    step1: "Anmelden, freies Paket (☐) wählen und „Paket übernehmen“ klicken – dein Anzeigename geht automatisch an unseren Discord, dann sammelt niemand doppelt.",
     step2: "Im Wiki-Bereich Screenshots machen (Tipps unten) und unten direkt hier senden.",
     step3: "Wir lesen die Werte aus, du bekommst Rückfragen bei Unklarem. Danach wird das Paket abgehakt.",
     of: "von {a} Paketen erfasst", stand: "Stand: {a}",
@@ -20,19 +21,19 @@ const WS_TEXT = {
     langTitle: "Wichtig: nur englische Screenshots!", langText: "Stell das Wiki und das Spiel auf Englisch, bevor du Screenshots machst. Nur so passen die Namen zu unseren Originalnamen – Screenshots in anderer Sprache können wir nicht verwenden.", langShort: "Nur Screenshots auf Englisch!",
     overview: "Fortschritt je Bereich", jump: "Zum Bereich",
     count: "{a} von {b}", take: "Paket übernehmen", takeTitle: "Paket übernehmen", takeFor: "Du übernimmst:", takeGo: "Übernehmen", takeCancel: "Abbrechen",
-    takeOk: "Gemeldet! „{a}“ ist für dich reserviert, sobald wir es eintragen. Bilder kannst du unten direkt senden.", takeMine: "Von dir gemeldet", release: "Freigeben", releaseSure: "Wirklich freigeben?", releaseOk: "Freigegeben – das Paket ist wieder offen.", releaseFail: "Freigeben hat nicht geklappt – schreib uns kurz auf Discord.", takeTaken: "Dieses Paket hat gerade jemand anderes übernommen – bitte such dir ein anderes.", takeLimit: "Du hast schon 5 Pakete in Arbeit – schick erst Screenshots, dann nimm das nächste.", takeName: "Bitte gib einen Namen mit 2 bis 40 Zeichen an.",
-    takeConsent: "Ich bin einverstanden, dass mein Name und das Paket an den Discord der Gilde geschickt und auf dieser Seite öffentlich als „In Arbeit von …“ angezeigt werden (siehe Datenschutz).",
+    takeOk: "Übernommen! „{a}“ ist jetzt für dich reserviert. Bilder kannst du unten direkt senden.", release: "Freigeben", releaseSure: "Wirklich freigeben?", releaseOk: "Freigegeben – das Paket ist wieder offen.", releaseFail: "Freigeben hat nicht geklappt – schreib uns kurz auf Discord.", takeTaken: "Dieses Paket hat gerade jemand anderes übernommen – bitte such dir ein anderes.", takeLimit: "Du hast schon sehr viele Pakete in Arbeit – schick erst Screenshots, dann nimm das nächste.", notYours: "Dieses Paket hat jemand anderes übernommen – freigeben kann es nur diese Person oder ein Admin.", needLogin: "Bitte melde dich zuerst an.",
+    takeConsent: "Ich bin einverstanden, dass mein Anzeigename und das Paket an den Discord der Gilde geschickt und den anderen angemeldeten Freunden als „Übernommen von …“ angezeigt werden (siehe Datenschutz).",
     takeFail: "Melden hat nicht geklappt – schreib auf Discord einfach: „Ich übernehme: {a}“ an xZcRiTiCaLZz.", by: "Übernommen von {a}", empty: "Nichts gefunden.", emptyAll: "Noch keine Kategorien eingetragen.",
     sendTitle: "Screenshots direkt senden", sendIntro: "Du kannst deine Bilder hier direkt an unseren Discord schicken – ohne Umweg. Wähle das Paket, hänge die Screenshots an und sende.",
-    hPaste: "Tipp: Screenshot mit Alt+Druck aufnehmen und hier mit Strg+V einfügen – oder Bilder einfach auf dieses Formular ziehen.", fWho: "Dein Name (Ingame oder Discord)", fPack: "Paket", fFiles: "Screenshots (bis zu {a}, je max. {b} MB)", fNote: "Anmerkung (optional)", fNames: "Namen von Items / Skills (optional)", hNames: "Wenn Symbole im Wiki keinen Namen zeigen: Namen hier eintippen, in der Reihenfolge wie im Wiki (z. B. „Level 40: Buch 1, …“). Dazu bitte den Bereich oder die Zeile angeben.",
-    fConsent: "Ich bin einverstanden, dass meine Angaben und Bilder an den Discord der Gilde geschickt werden (siehe Datenschutz).", fSend: "Senden", privacy: "Datenschutz",
-    eWho: "Bitte gib deinen Namen an.", ePack: "Bitte wähle ein Paket.", eFiles: "Bitte hänge mindestens einen Screenshot an.", eConsent: "Bitte stimme dem Senden zu.",
+    hPaste: "Tipp: Screenshot mit Alt+Druck aufnehmen und hier mit Strg+V einfügen – oder Bilder einfach auf dieses Formular ziehen.", fWho: "Du sendest als", fPack: "Paket", fFiles: "Screenshots (bis zu {a}, je max. {b} MB)", fNote: "Anmerkung (optional)", fNames: "Namen von Items / Skills (optional)", hNames: "Wenn Symbole im Wiki keinen Namen zeigen: Namen hier eintippen, in der Reihenfolge wie im Wiki (z. B. „Level 40: Buch 1, …“). Dazu bitte den Bereich oder die Zeile angeben.",
+    fConsent: "Ich bin einverstanden, dass mein Anzeigename, meine Angaben und Bilder an den Discord der Gilde geschickt werden (siehe Datenschutz).", fSend: "Senden", privacy: "Datenschutz",
+    eWho: "Bitte melde dich zuerst an.", ePack: "Bitte wähle ein Paket.", eFiles: "Bitte hänge mindestens einen Screenshot an.", eConsent: "Bitte stimme dem Senden zu.",
     eBad: "Nur Bilder sind erlaubt: {a}", eBig: "Zu groß (max. {b} MB): {a}", eMany: "Zu viele Bilder – höchstens {a}.", eWait: "Bitte warte noch {a} Sekunden.",
     eFail: "Senden hat nicht geklappt – schick die Bilder bitte direkt auf Discord an xZcRiTiCaLZz.", eOff: "Senden ist gerade nicht möglich – schick die Bilder bitte direkt auf Discord an xZcRiTiCaLZz.",
     okSent: "Gesendet – vielen Dank! Wir melden uns, wenn etwas unklar ist.", pickPack: "– Paket wählen –", remove: "Entfernen",
     dView: "Erfasste Daten ansehen", qBadge: "{a} offene Fragen", dTitle: "Erfasste Daten", dDraft: "Entwurf – noch nicht geprüft", dChecked: "Geprüft", dStand: "Stand: {a}", dOpenTitle: "Offene Fragen", dNone: "Keine offenen Fragen.", dData: "Daten", dLoading: "Lade …", dLoadFail: "Daten konnten nicht geladen werden.", dClose: "Schließen",
-    cTitle: "Korrekturen & Kommentare", cNone: "Noch keine Einträge.", cAdd: "Allgemeine Korrektur oder Kommentar (nicht zu einer Frage oben)", cArt: "Art", cKorrektur: "Korrektur", cKommentar: "Kommentar", cFrage: "Frage", cStelle: "Worauf bezieht es sich? (optional)", cText: "Dein Text", cSend: "Absenden", cDone: "Erledigt", cOk: "Danke! Dein Eintrag ist da und der Admin wurde informiert.", cFail: "Senden hat nicht geklappt – schreib es bitte auf Discord an xZcRiTiCaLZz.", cLimit: "Heute hast du schon sehr viele Einträge geschickt – bitte morgen wieder.", cBad: "Bitte Name (2–40 Zeichen) und Text (3–1000 Zeichen) angeben.",
-    cConsent: "Ich bin einverstanden, dass mein Name und Text hier öffentlich angezeigt und an den Discord der Gilde geschickt werden (siehe Datenschutz).",
+    cTitle: "Korrekturen & Kommentare", cNone: "Noch keine Einträge.", cAdd: "Allgemeine Korrektur oder Kommentar (nicht zu einer Frage oben)", cArt: "Art", cKorrektur: "Korrektur", cKommentar: "Kommentar", cFrage: "Frage", cStelle: "Worauf bezieht es sich? (optional)", cText: "Dein Text", cSend: "Absenden", cDone: "Erledigt", cOk: "Danke! Dein Eintrag ist da und der Admin wurde informiert.", cFail: "Senden hat nicht geklappt – schreib es bitte auf Discord an xZcRiTiCaLZz.", cLimit: "Heute hast du schon sehr viele Einträge geschickt – bitte morgen wieder.", cBad: "Bitte einen Text mit 3 bis 1000 Zeichen angeben.",
+    cConsent: "Ich bin einverstanden, dass mein Anzeigename und mein Text den anderen angemeldeten Freunden angezeigt und an den Discord der Gilde geschickt werden (siehe Datenschutz).",
     tipsTitle: "So fotografierst du richtig",
     tips: [
       "Alles auf Englisch: Wiki und Spiel vorher auf Englisch umstellen – Screenshots in anderen Sprachen können wir nicht verwenden.",
@@ -43,14 +44,15 @@ const WS_TEXT = {
       "Spiel im Fenster- oder Vollbildmodus mit normaler Textgröße, nicht herangezoomt oder verkleinert. Zahlen müssen scharf lesbar sein.",
       "Wenn es Schalter oder Reiter gibt (z. B. 1 | 2 oder PvM | PvP), jede Stellung einzeln fotografieren.",
       "Nichts schätzen oder abschreiben – nur Screenshots schicken. Wir lesen die Werte aus und fragen nach, wenn etwas unklar ist.",
-      "Das gewählte Paket und dein Name werden beim Senden automatisch mitgeschickt."
+      "Das gewählte Paket und dein Anzeigename werden beim Senden automatisch mitgeschickt."
     ]
   },
   en: {
     back: "Back to the website", eyebrow: "For helpers", title: "Collect wiki data",
     closed: "Only for personally invited friends. The collection page is currently closed – no data is loaded or sent.",
+    publicNote: "Without signing in you only see the progress – without names. Only signed-in friends can take packages, send screenshots and view the data.",
     intro: "For the Helper to show real values from the Origins2 wiki, we need screenshots of every wiki section. Pick a free package, take the pictures and send them to us.",
-    step1: "Pick a free package (☐) and click “Take this package” – your name goes to our Discord automatically, so nobody collects the same thing twice.",
+    step1: "Sign in, pick a free package (☐) and click “Take this package” – your display name goes to our Discord automatically, so nobody collects the same thing twice.",
     step2: "Take screenshots in that wiki section (tips below) and send them right here at the bottom.",
     step3: "We read the values and ask you if something is unclear. Then the package gets ticked off.",
     of: "of {a} packages collected", stand: "As of: {a}",
@@ -60,19 +62,19 @@ const WS_TEXT = {
     langTitle: "Important: English screenshots only!", langText: "Set the wiki and the game to English before you take screenshots. Only then do the names match our original names – we cannot use screenshots in any other language.", langShort: "English screenshots only!",
     overview: "Progress by section", jump: "Go to section",
     count: "{a} of {b}", take: "Take this package", takeTitle: "Take this package", takeFor: "You are taking:", takeGo: "Take it", takeCancel: "Cancel",
-    takeOk: "Reported! “{a}” is reserved for you as soon as we enter it. You can send your pictures below.", takeMine: "Reported by you", release: "Release", releaseSure: "Really release?", releaseOk: "Released – the package is open again.", releaseFail: "Releasing did not work – please tell us on Discord.", takeTaken: "Someone else just took this package – please pick another one.", takeLimit: "You already have 5 packages in progress – send screenshots first, then take the next.", takeName: "Please enter a name with 2 to 40 characters.",
-    takeConsent: "I agree that my name and the package are sent to the guild's Discord and shown publicly on this page as “taken by …” (see privacy page).",
+    takeOk: "Taken! “{a}” is now reserved for you. You can send your pictures below.", release: "Release", releaseSure: "Really release?", releaseOk: "Released – the package is open again.", releaseFail: "Releasing did not work – please tell us on Discord.", takeTaken: "Someone else just took this package – please pick another one.", takeLimit: "You already have a lot of packages in progress – send screenshots first, then take the next.", notYours: "Someone else took this package – only that person or an admin can release it.", needLogin: "Please sign in first.",
+    takeConsent: "I agree that my display name and the package are sent to the guild's Discord and shown to the other signed-in friends as “taken by …” (see privacy page).",
     takeFail: "Reporting failed – just write to xZcRiTiCaLZz on Discord: “I'll take: {a}”.", by: "Taken by {a}", empty: "Nothing found.", emptyAll: "No categories entered yet.",
     sendTitle: "Send screenshots directly", sendIntro: "You can send your pictures straight to our Discord from here. Pick the package, attach the screenshots and send.",
-    hPaste: "Tip: take a screenshot with Alt+PrintScreen and paste it here with Ctrl+V – or just drag images onto this form.", fWho: "Your name (in-game or Discord)", fPack: "Package", fFiles: "Screenshots (up to {a}, max. {b} MB each)", fNote: "Note (optional)", fNames: "Names of items / skills (optional)", hNames: "If icons in the wiki show no name: type the names here, in the same order as in the wiki (e.g. \"Level 40: Book 1, …\"). Please say which section or row they belong to.",
-    fConsent: "I agree that my details and pictures are sent to the guild's Discord (see privacy page).", fSend: "Send", privacy: "Privacy",
-    eWho: "Please enter your name.", ePack: "Please pick a package.", eFiles: "Please attach at least one screenshot.", eConsent: "Please agree to sending.",
+    hPaste: "Tip: take a screenshot with Alt+PrintScreen and paste it here with Ctrl+V – or just drag images onto this form.", fWho: "You are sending as", fPack: "Package", fFiles: "Screenshots (up to {a}, max. {b} MB each)", fNote: "Note (optional)", fNames: "Names of items / skills (optional)", hNames: "If icons in the wiki show no name: type the names here, in the same order as in the wiki (e.g. \"Level 40: Book 1, …\"). Please say which section or row they belong to.",
+    fConsent: "I agree that my display name, my details and pictures are sent to the guild's Discord (see privacy page).", fSend: "Send", privacy: "Privacy",
+    eWho: "Please sign in first.", ePack: "Please pick a package.", eFiles: "Please attach at least one screenshot.", eConsent: "Please agree to sending.",
     eBad: "Images only: {a}", eBig: "Too large (max. {b} MB): {a}", eMany: "Too many pictures – {a} at most.", eWait: "Please wait {a} more seconds.",
     eFail: "Sending failed – please send the pictures to xZcRiTiCaLZz on Discord directly.", eOff: "Sending is not possible right now – please send the pictures to xZcRiTiCaLZz on Discord directly.",
     okSent: "Sent – thank you! We'll get back to you if something is unclear.", pickPack: "– pick a package –", remove: "Remove",
     dView: "View collected data", qBadge: "{a} open questions", dTitle: "Collected data", dDraft: "Draft – not checked yet", dChecked: "Checked", dStand: "As of: {a}", dOpenTitle: "Open questions", dNone: "No open questions.", dData: "Data", dLoading: "Loading …", dLoadFail: "Could not load the data.", dClose: "Close",
-    cTitle: "Corrections & comments", cNone: "No entries yet.", cAdd: "General correction or comment (not about a question above)", cArt: "Type", cKorrektur: "Correction", cKommentar: "Comment", cFrage: "Question", cStelle: "What does it refer to? (optional)", cText: "Your text", cSend: "Submit", cDone: "Done", cOk: "Thanks! Your entry is there and the admin has been notified.", cFail: "Sending failed – please write it to xZcRiTiCaLZz on Discord.", cLimit: "You have sent a lot of entries today – please come back tomorrow.", cBad: "Please enter a name (2–40 characters) and text (3–1000 characters).",
-    cConsent: "I agree that my name and text are shown publicly here and sent to the guild's Discord (see privacy page).",
+    cTitle: "Corrections & comments", cNone: "No entries yet.", cAdd: "General correction or comment (not about a question above)", cArt: "Type", cKorrektur: "Correction", cKommentar: "Comment", cFrage: "Question", cStelle: "What does it refer to? (optional)", cText: "Your text", cSend: "Submit", cDone: "Done", cOk: "Thanks! Your entry is there and the admin has been notified.", cFail: "Sending failed – please write it to xZcRiTiCaLZz on Discord.", cLimit: "You have sent a lot of entries today – please come back tomorrow.", cBad: "Please enter a text with 3 to 1000 characters.",
+    cConsent: "I agree that my display name and text are shown to the other signed-in friends and sent to the guild's Discord (see privacy page).",
     tipsTitle: "How to take good screenshots",
     tips: [
       "Everything in English: switch the wiki and the game to English first – we cannot use screenshots in other languages.",
@@ -83,7 +85,7 @@ const WS_TEXT = {
       "Play in windowed or full-screen mode with normal text size, not zoomed in or out. Numbers must be sharp and readable.",
       "If there are switches or tabs (e.g. 1 | 2 or PvM | PvP), take each setting separately.",
       "Don't guess or type anything out – just send screenshots. We read the values and ask if something is unclear.",
-      "The chosen package and your name are sent along automatically."
+      "The chosen package and your display name are sent along automatically."
     ]
   }
 };
@@ -111,32 +113,47 @@ const nm = c => (WL === "de" && c.d) ? c.d : c.n;                 // Anzeigename
 const pathLabels = c => { const out = []; for (let x = c; x; x = x.up && BY_P.get(x.up)) out.unshift(nm(x)); return out; };
 const pathNames = c => { const out = []; for (let x = c; x; x = x.up && BY_P.get(x.up)) out.unshift(x.n); return out; };
 const ALL_LEAVES = ROOTS.flatMap(leavesOf);
-const WS_CLAIMS_KEY = "o2h.wikiClaims";
-let WS_CLAIMS = {}; try { WS_CLAIMS = JSON.parse(localStorage.getItem(WS_CLAIMS_KEY) || "{}") || {}; } catch {}
+/* Alte, lokal gespeicherte Namen aus der Zeit vor der Anmeldung entfernen */
+try { ["o2h.wikiClaims", "o2h.wikiWho"].forEach(k => localStorage.removeItem(k)); } catch {}
 
 
-/* ---------- Live-Status (Supabase, optional) ---------- */
-const SB_URL = (typeof WIKI_SUPABASE_URL !== "undefined" ? WIKI_SUPABASE_URL : "").replace(/\/+$/, "");
-const SB_KEY = typeof WIKI_SUPABASE_ANON_KEY !== "undefined" ? WIKI_SUPABASE_ANON_KEY : "";
+/* ---------- Live-Status (Supabase) ----------
+   Ohne Anmeldung: nur die öffentliche View wiki_fortschritt (Status, ohne Namen).
+   Angemeldete Freunde: Tabellen und RPCs mit ihrem eigenen Token – was sie sehen
+   und dürfen, entscheidet die Datenbank (RLS, freund_profil). */
+const SB_URL = (typeof FRIENDS_SUPABASE_URL !== "undefined" ? FRIENDS_SUPABASE_URL : "").replace(/\/+$/, "");
+const SB_KEY = typeof FRIENDS_SUPABASE_KEY !== "undefined" ? FRIENDS_SUPABASE_KEY : "";
 const WS_OPEN = typeof WIKI_OPEN !== "undefined" && WIKI_OPEN === true;
 const SB_ON = WS_OPEN && !!(SB_URL && SB_KEY);
+const FA = window.FriendsAuth || null;
+let WS_ME = null;                                   // { name, role, userId } des angemeldeten Freundes
+const isFriend = () => !!(WS_ME && FA && FA.isFriend());
 /* Einziger Weg zu Supabase: ohne freigeschaltete Sammelstelle geht keine Anfrage hinaus */
 function sbFetch(url, init) { return SB_ON ? fetch(url, init) : Promise.reject(new Error("geschlossen")); }
-const sbHead = () => (SB_KEY.startsWith("sb_") ? { apikey: SB_KEY } : { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY });   // neue Publishable-Keys nur als apikey
+const sbHead = () => {
+  const tok = isFriend() ? FA.token() : "";
+  return tok ? { apikey: SB_KEY, Authorization: "Bearer " + tok } : { apikey: SB_KEY };   // Publishable Key nur als apikey
+};
+const sbPost = (fn, body) => sbFetch(SB_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const KOMMENTAR_SPALTEN = "pfad,art,stelle,name,text,erstellt,erledigt";
 async function loadLive() {
   if (!SB_ON) return;
+  const friend = isFriend();
   try {
-    const res = await sbFetch(SB_URL + "/rest/v1/wiki_pakete?select=pfad,status,bearbeiter&ist_paket=eq.true&limit=1000", { headers: sbHead() });
+    const path = friend ? "wiki_pakete?select=pfad,status,bearbeiter,bearbeiter_id&ist_paket=eq.true&limit=1000"
+                        : "wiki_fortschritt?select=pfad,status&ist_paket=eq.true&limit=1000";
+    const res = await sbFetch(SB_URL + "/rest/v1/" + path, { headers: sbHead() });
     if (!res.ok) return;
     const rows = await res.json();
     if (!Array.isArray(rows)) return;
-    rows.forEach(r => { const c = BY_P.get(r.pfad); if (c && isLeaf(c)) { c.s = r.status; c.w = r.bearbeiter || c.w; } });
+    rows.forEach(r => { const c = BY_P.get(r.pfad); if (c && isLeaf(c)) { c.s = r.status; c.w = friend ? (r.bearbeiter || "") : ""; c.wid = friend ? (r.bearbeiter_id || "") : ""; } });
     renderTotal(); if (!document.querySelector("#ws-tree details:focus-within") && !takeCat) renderTree();
   } catch {}
-  loadPublished();
+  if (friend) loadPublished();
 }
-const PUB = new Map();   // pfad -> { geprueft }
+const PUB = new Map();   // pfad -> { geprueft, q } – nur für angemeldete Freunde
 async function loadPublished() {
+  if (!isFriend()) return;
   try {
     const res = await sbFetch(SB_URL + "/rest/v1/wiki_seiten?select=pfad,geprueft,offen&limit=1000", { headers: sbHead() });
     if (!res.ok) return;
@@ -146,17 +163,19 @@ async function loadPublished() {
     if (sig() !== before && !document.querySelector("#ws-tree details:focus-within") && !takeCat) renderTree();
   } catch {}
 }
-async function claimLive(pfad, name) {
-  const res = await sbFetch(SB_URL + "/rest/v1/rpc/claim_paket", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" }, body: JSON.stringify({ p_pfad: pfad, p_name: name }) });
+async function claimLive(pfad) {
+  const res = await sbPost("claim_paket", { p_pfad: pfad });
   if (!res.ok) throw new Error(res.status);
   return res.json();
 }
 
-async function releaseLive(pfad, name) {
-  const res = await sbFetch(SB_URL + "/rest/v1/rpc/release_paket", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" }, body: JSON.stringify({ p_pfad: pfad, p_name: name }) });
+async function releaseLive(pfad) {
+  const res = await sbPost("release_paket", { p_pfad: pfad });
   if (!res.ok) throw new Error(res.status);
   return res.json();
 }
+/* Freundes-Formulare senden mit dem Token; der Name kommt serverseitig aus der Freundesliste */
+const wsAuth = { auth: () => (FA ? FA.freshToken() : Promise.resolve("")) };
 
 let show = "all", query = "", openAll = null;   // openAll: null = Standard, true/false = erzwungen
 
@@ -193,13 +212,13 @@ function nodeHtml(c, depth) {
   if (isLeaf(c)) {
     if (!matchesFilter(c)) return "";
     const who = c.w ? `<span class="ws-leaf-who">${wt("by", esc(c.w))}</span>` : "";
-    const mine = c.s === "offen" && WS_CLAIMS[c.p];
-    const own = c.s === "arbeit" && SB_ON && WS_CLAIMS[c.p] && c.w && String(c.w).toLowerCase() === String(WS_CLAIMS[c.p]).toLowerCase();   // von diesem Browser uebernommen
-    const take = mine ? `<span class="ws-leaf-who">${wt("takeMine")}: ${esc(mine)}</span>` : c.s === "offen" ? `<button type="button" class="btn-ghost-sq ws-take" data-take="${esc(c.p)}">${wt("take")}</button>`
+    const friend = isFriend();
+    const own = friend && c.s === "arbeit" && ((c.wid && c.wid === WS_ME.userId) || WS_ME.role === "admin");   // eigenes Paket (Admin: jedes)
+    const take = !friend ? "" : c.s === "offen" ? `<button type="button" class="btn-ghost-sq ws-take" data-take="${esc(c.p)}">${wt("take")}</button>`
       : own ? `<button type="button" class="btn-ghost-sq ws-take ws-release" data-release="${esc(c.p)}">${wt("release")}</button>` : "";
     const qn = (PUB.get(c.p) || {}).q || 0;
     const qb = qn && isDone(c) ? `<span class="ws-q" title="${esc(wt("qBadge", qn))}">❓ ${esc(wt("qBadge", qn))}</span>` : "";
-    const view = PUB.has(c.p) ? `<button type="button" class="btn-ghost-sq ws-view" data-view="${esc(c.p)}">${wt("dView")}</button>` : "";
+    const view = friend && PUB.has(c.p) ? `<button type="button" class="btn-ghost-sq ws-view" data-view="${esc(c.p)}">${wt("dView")}</button>` : "";
     return `<div class="ws-leaf${isDone(c) ? " is-done" : ""}">
       <span class="ws-st ws-st-${c.s}">${wt("st_" + c.s)}</span>
       <div class="ws-leaf-main"><span class="ws-leaf-name">${esc(nm(c))}</span>${who ? " · " + who : ""}${qb ? " " + qb : ""}
@@ -225,6 +244,8 @@ function applyTexts() {
   document.documentElement.lang = WL;
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = wt(el.dataset.t); });
   const closedNote = document.getElementById("ws-closed"); if (closedNote) closedNote.hidden = WS_OPEN;
+  const pubNote = document.getElementById("ws-public"); if (pubNote) pubNote.hidden = !WS_OPEN || isFriend();
+  const me = document.getElementById("ws-me"); if (me) me.textContent = WS_ME ? WS_ME.name : "";
   document.querySelectorAll("[data-tp]").forEach(el => { el.placeholder = wt(el.dataset.tp); });
   document.querySelectorAll(".lang-switch [data-lang]").forEach(b => b.classList.toggle("is-active", b.dataset.lang === WL));
   document.title = wt("title") + " · Origins2 Helper by Society";
@@ -269,18 +290,18 @@ document.addEventListener("click", async e => {
   if (tk) { const c = BY_P.get(tk.dataset.take); if (c) openTake(c); return; }
   const rl = e.target.closest("[data-release]");
   if (rl) {
-    const c = BY_P.get(rl.dataset.release), who = c && WS_CLAIMS[c.p]; if (!c || !who) return;
+    const c = BY_P.get(rl.dataset.release); if (!c || !isFriend()) return;
     if (!rl.classList.contains("is-sure")) {                         // erster Klick: nachfragen, zweiter Klick: freigeben
       rl.classList.add("is-sure"); rl.textContent = wt("releaseSure"); setTimeout(() => { if (rl.isConnected) { rl.classList.remove("is-sure"); rl.textContent = wt("release"); } }, 5000); return;
     }
     rl.disabled = true;
     try {
-      const r = await releaseLive(c.p, who);
+      const r = await releaseLive(c.p);
+      if (r === "nicht_deins") { rl.disabled = false; await loadLive(); say(wt("notYours"), true); return; }
       if (r !== "ok") throw new Error(r);
-      c.s = "offen"; c.w = ""; delete WS_CLAIMS[c.p];
-      try { localStorage.setItem(WS_CLAIMS_KEY, JSON.stringify(WS_CLAIMS)); } catch {}
+      c.s = "offen"; c.w = ""; c.wid = "";
       say(wt("releaseOk"), false); renderTotal(); renderTree();
-      if (WS_SEND_ON) formsSend("wiki-event", { kind: "release", who: String(who), pack: pathNames(c).join(" › ").slice(0, 300) });
+      if (WS_SEND_ON) formsSend("wiki-event", { kind: "release", pack: pathNames(c).join(" › ").slice(0, 300) }, [], wsAuth);
     } catch { rl.disabled = false; say(wt("releaseFail"), true); }
   }
 });
@@ -291,11 +312,11 @@ $("ws-close").addEventListener("click", () => { openAll = false; renderTree(); }
 
 /* ---------- Senden an Discord ---------- */
 /* Gesendet wird über den Formular-Worker (../js/forms-api.js); Webhooks liegen nur dort als Secret */
-const WS_SEND_ON = WS_OPEN && typeof formsReady === "function" && formsReady("wiki-upload");
+const WS_SEND_ON = WS_OPEN && !!FA && FA.enabled && typeof formsReady === "function" && formsReady("wiki-upload");
 const WS_MAX_FILES = typeof WIKI_MAX_FILES !== "undefined" ? WIKI_MAX_FILES : 10;
 const WS_MAX_MB = typeof WIKI_MAX_FILE_MB !== "undefined" ? WIKI_MAX_FILE_MB : 8;
 const WS_COOLDOWN = typeof WIKI_COOLDOWN_SEC !== "undefined" ? WIKI_COOLDOWN_SEC : 60;
-const WS_LAST_KEY = "o2h.wikiLast", WS_WHO_KEY = "o2h.wikiWho";
+const WS_LAST_KEY = "o2h.wikiLast";
 let wsFiles = [];
 
 const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
@@ -338,18 +359,17 @@ $("ws-filelist").addEventListener("click", e => {
   const b = e.target.closest("[data-rmfile]"); if (!b) return;
   wsFiles.splice(+b.dataset.rmfile, 1); renderFileList();
 });
-try { $("ws-who").value = localStorage.getItem(WS_WHO_KEY) || ""; } catch {}
 
 $("ws-form").addEventListener("submit", async e => {
   e.preventDefault();
   $("ws-ok").hidden = true;
   if ($("ws-website").value.trim()) { $("ws-ok").textContent = wt("okSent"); $("ws-ok").hidden = false; return; }   // Bot-Falle
+  if (!isFriend()) return formError(wt("eWho"));
   if (!WS_SEND_ON) return formError(wt("eOff"));
   let last = 0; try { last = +localStorage.getItem(WS_LAST_KEY) || 0; } catch {}
   const wait = Math.ceil((last + WS_COOLDOWN * 1000 - Date.now()) / 1000);
   if (wait > 0) return formError(wt("eWait", wait));
-  const who = $("ws-who").value.trim(), pack = BY_P.get($("ws-pack").value), note = $("ws-note").value.trim(), itemNames = $("ws-names").value.trim();
-  if (!who) return formError(wt("eWho"));
+  const pack = BY_P.get($("ws-pack").value), note = $("ws-note").value.trim(), itemNames = $("ws-names").value.trim();
   if (!pack) return formError(wt("ePack"));
   if (!wsFiles.length) return formError(wt("eFiles"));
   if (!$("ws-consent").checked) return formError(wt("eConsent"));
@@ -364,9 +384,9 @@ $("ws-form").addEventListener("submit", async e => {
   });
   if (cur.length) chunks.push(cur);
   const postChunk = async (idxs, n) => {
-    const fields = { who, pack: packName, note, names: itemNames, lang: WL, consent: "1", part: n + 1, parts: chunks.length, total: wsFiles.length, offset: idxs[0], website: $("ws-website").value.trim() };
+    const fields = { pack: packName, note, names: itemNames, lang: WL, consent: "1", part: n + 1, parts: chunks.length, total: wsFiles.length, offset: idxs[0], website: $("ws-website").value.trim() };
     for (let tryNo = 0; tryNo < 3; tryNo++) {
-      const r = await formsSend("wiki-upload", fields, idxs.map(fi => wsFiles[fi]));
+      const r = await formsSend("wiki-upload", fields, idxs.map(fi => wsFiles[fi]), wsAuth);
       if (r.status === 429) { await new Promise(res => setTimeout(res, Math.min(15, Math.max(1, r.retryAfter || 2)) * 1000)); continue; }
       if (!r.ok) { const e = new Error(r.status); e.userText = r.message; throw e; }
       return;
@@ -380,10 +400,10 @@ $("ws-form").addEventListener("submit", async e => {
       if (n) await new Promise(r => setTimeout(r, 1200));
       await postChunk(chunks[n], n);
     }
-    try { localStorage.setItem(WS_LAST_KEY, String(Date.now())); localStorage.setItem(WS_WHO_KEY, who); } catch {}
+    try { localStorage.setItem(WS_LAST_KEY, String(Date.now())); } catch {}
     wsFiles = []; renderFileList(); $("ws-note").value = ""; $("ws-names").value = ""; $("ws-consent").checked = false;
     $("ws-ok").textContent = wt("okSent"); $("ws-ok").hidden = false;
-    if (window.wsCelebrate) wsCelebrate(who);
+    if (window.wsCelebrate && WS_ME) wsCelebrate(WS_ME.name);
   } catch (e) { formError((e && e.userText) || wt("eFail")); }
   finally { btn.classList.remove("is-busy"); }
 });
@@ -395,9 +415,9 @@ function openTake(c) {
   takeCat = c;
   $("ws-take-pack").textContent = pathLabels(c).join(" › ");
   $("ws-take-err").textContent = ""; $("ws-take-consent").checked = false;
-  try { $("ws-take-who").value = $("ws-who").value.trim() || localStorage.getItem(WS_WHO_KEY) || ""; } catch {}
+  $("ws-take-me").textContent = WS_ME ? WS_ME.name : "";
   if (takeDlg.showModal) takeDlg.showModal(); else takeDlg.setAttribute("open", "");
-  $("ws-take-who").focus();
+  $("ws-take-consent").focus();
 }
 function closeTake() { if (takeDlg.close) takeDlg.close(); else takeDlg.removeAttribute("open"); takeCat = null; }
 $("ws-take-cancel").addEventListener("click", closeTake);
@@ -406,9 +426,7 @@ $("ws-take-form").addEventListener("submit", async e => {
   const err = t => { $("ws-take-err").textContent = t || ""; };
   if ($("ws-take-website").value.trim()) { closeTake(); return; }              // Bot-Falle
   if (!takeCat) return;
-  if (!WS_SEND_ON) return err(wt("eOff"));
-  const who = $("ws-take-who").value.trim();
-  if (!who) return err(wt("eWho"));
+  if (!isFriend()) return err(wt("needLogin"));
   if (!$("ws-take-consent").checked) return err(wt("eConsent"));
   let last = 0; try { last = +localStorage.getItem(WS_LAST_KEY + "Take") || 0; } catch {}
   const wait = Math.ceil((last + 15000 - Date.now()) / 1000);
@@ -416,19 +434,15 @@ $("ws-take-form").addEventListener("submit", async e => {
   const full = pathNames(takeCat).join(" › ");
   const btn = $("ws-take-go"); btn.classList.add("is-busy");
   try {
-    if (SB_ON) {
-      let r; try { r = await claimLive(takeCat.p, who); } catch { r = "fehler"; }
-      if (r === "vergeben") { await loadLive(); closeTake(); say(wt("takeTaken"), true); return; }
-      if (r === "limit") return err(wt("takeLimit"));
-      if (r === "name") return err(wt("takeName"));
-      if (r === "ok") { takeCat.s = "arbeit"; takeCat.w = who; }
-      else if (r !== "fehler") throw new Error(r);
-    }
-    const sent = await formsSend("wiki-event", { kind: "take", who, pack: full.slice(0, 300), pfad: takeCat.p.slice(0, 200), website: $("ws-take-website").value.trim() });
-    if (!sent.ok) { const e = new Error(sent.status); e.userText = sent.message; throw e; }
-    WS_CLAIMS[takeCat.p] = who;
-    try { localStorage.setItem(WS_LAST_KEY + "Take", String(Date.now())); localStorage.setItem(WS_WHO_KEY, who); localStorage.setItem(WS_CLAIMS_KEY, JSON.stringify(WS_CLAIMS)); } catch {}
-    $("ws-pack").value = takeCat.p; if (!$("ws-who").value.trim()) $("ws-who").value = who;
+    let r; try { r = await claimLive(takeCat.p); } catch { r = "fehler"; }
+    if (r === "vergeben") { await loadLive(); closeTake(); say(wt("takeTaken"), true); return; }
+    if (r === "limit") return err(wt("takeLimit"));
+    if (r !== "ok") throw new Error(r);
+    takeCat.s = "arbeit"; takeCat.w = WS_ME.name; takeCat.wid = WS_ME.userId;
+    // Discord-Meldung nur als Hinweis; maßgeblich ist der Eintrag in der Datenbank
+    if (WS_SEND_ON) formsSend("wiki-event", { kind: "take", pack: full.slice(0, 300), pfad: takeCat.p.slice(0, 200), website: $("ws-take-website").value.trim() }, [], wsAuth);
+    try { localStorage.setItem(WS_LAST_KEY + "Take", String(Date.now())); } catch {}
+    $("ws-pack").value = takeCat.p;
     say(wt("takeOk", pathLabels(takeCat).join(" › ")), false); closeTake(); renderTree();
   } catch (e) { err((e && e.userText) || wt("takeFail", full)); }
   finally { btn.classList.remove("is-busy"); }
@@ -482,12 +496,13 @@ async function openData(pfad) {
   dataPfad = pfad; dataTitle = pathLabels(c).join(" › ");
   $("ws-data-title").textContent = dataTitle;
   $("ws-data-body").innerHTML = `<p class="wd-nil">${wt("dLoading")}</p>`;
+  if (!isFriend()) return;
   $("ws-c-err").textContent = ""; $("ws-c-ok").hidden = true; $("ws-c-text").value = ""; $("ws-c-stelle").value = ""; $("ws-c-consent").checked = false;
-  try { $("ws-c-who").value = $("ws-who").value.trim() || localStorage.getItem(WS_WHO_KEY) || ""; } catch {}
+  $("ws-c-me").textContent = WS_ME.name;
   if (dataDlg.showModal) dataDlg.showModal(); else dataDlg.setAttribute("open", "");
   try {
     const q = encodeURIComponent(pfad);
-    const [pg, cm] = await Promise.all([sbGet("wiki_seiten?pfad=eq." + q + "&select=*"), sbGet("wiki_kommentare?pfad=eq." + q + "&select=*&order=erstellt.asc&limit=200")]);
+    const [pg, cm] = await Promise.all([sbGet("wiki_seiten?pfad=eq." + q + "&select=*"), sbGet("wiki_kommentare?pfad=eq." + q + "&select=" + KOMMENTAR_SPALTEN + "&order=erstellt.asc&limit=200")]);
     const p = pg[0]; if (!p) throw new Error("none");
     const badge = p.geprueft ? `<span class="ws-st ws-st-geprueft">${wt("dChecked")}</span>` : `<span class="ws-st ws-st-arbeit">${wt("dDraft")}</span>`;
     const open = Array.isArray(p.offen) ? p.offen : [];
@@ -508,29 +523,48 @@ $("ws-c-form").addEventListener("submit", async e => {
   const err = t => { $("ws-c-err").textContent = t || ""; };
   err(""); $("ws-c-ok").hidden = true;
   if ($("ws-c-website").value.trim() || !dataPfad) return;
-  const who = $("ws-c-who").value.trim(), text = $("ws-c-text").value.trim(), stelle = $("ws-c-stelle").value.trim(), art = $("ws-c-art").value;
-  if (who.length < 2 || who.length > 40 || text.length < 3 || text.length > 1000) return err(wt("cBad"));
+  if (!isFriend()) return err(wt("needLogin"));
+  const text = $("ws-c-text").value.trim(), stelle = $("ws-c-stelle").value.trim(), art = $("ws-c-art").value;
+  if (text.length < 3 || text.length > 1000) return err(wt("cBad"));
   if (!$("ws-c-consent").checked) return err(wt("eConsent"));
   let last = 0; try { last = +localStorage.getItem(WS_LAST_KEY + "Comment") || 0; } catch {}
   const wait = Math.ceil((last + 20000 - Date.now()) / 1000);
   if (wait > 0) return err(wt("eWait", wait));
   const btn = $("ws-c-go"); btn.classList.add("is-busy");
   try {
-    const res = await sbFetch(SB_URL + "/rest/v1/rpc/kommentar_senden", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" },
-      body: JSON.stringify({ p_pfad: dataPfad, p_art: art, p_stelle: stelle, p_name: who, p_text: text }) });
+    const res = await sbPost("kommentar_senden", { p_pfad: dataPfad, p_art: art, p_stelle: stelle, p_text: text });
     if (!res.ok) throw new Error(res.status);
     const r = await res.json();
     if (r === "limit") return err(wt("cLimit"));
     if (r !== "ok") return err(wt("cBad"));
-    try { localStorage.setItem(WS_LAST_KEY + "Comment", String(Date.now())); localStorage.setItem(WS_WHO_KEY, who); } catch {}
-    if (WS_SEND_ON) formsSend("wiki-event", { kind: "comment", art, who, pack: String(dataTitle).slice(0, 300), pfad: dataPfad.slice(0, 200), stelle, text });
+    try { localStorage.setItem(WS_LAST_KEY + "Comment", String(Date.now())); } catch {}
+    if (WS_SEND_ON) formsSend("wiki-event", { kind: "comment", art, pack: String(dataTitle).slice(0, 300), pfad: dataPfad.slice(0, 200), stelle, text }, [], wsAuth);
     $("ws-c-text").value = ""; $("ws-c-stelle").value = "";
     $("ws-c-ok").textContent = wt("cOk"); $("ws-c-ok").hidden = false;
-    const cm = await sbGet("wiki_kommentare?pfad=eq." + encodeURIComponent(dataPfad) + "&select=*&order=erstellt.asc&limit=200").catch(() => null);
+    const cm = await sbGet("wiki_kommentare?pfad=eq." + encodeURIComponent(dataPfad) + "&select=" + KOMMENTAR_SPALTEN + "&order=erstellt.asc&limit=200").catch(() => null);
     if (cm && $("ws-c-list")) $("ws-c-list").innerHTML = commentsHtml(otherComments(cm, dataOpen));
   } catch { err(wt("cFail")); }
   finally { btn.classList.remove("is-busy"); }
 });
 
+/* ---------- Anmeldung (js/friends-auth.js) ---------- */
+function applyAuth(s) {
+  const was = !!WS_ME;
+  WS_ME = s && s.state === "friend" ? { name: s.name, role: s.role, userId: s.userId } : null;
+  document.documentElement.classList.toggle("fa-friend", !!WS_ME && WS_OPEN);
+  if (!WS_ME) {                                     // Freundesdaten beim Abmelden sofort verwerfen
+    PUB.clear(); ALL_LEAVES.forEach(c => { c.w = ""; c.wid = ""; });
+    if (dataDlg.open) closeData();
+    if (takeDlg.open) closeTake();
+  }
+  renderAll();
+  if (was !== !!WS_ME) loadLive();
+}
+const authBox = $("ws-auth");
+if (authBox) authBox.hidden = !WS_OPEN;
+if (FA && WS_OPEN) { FA.mount(authBox); FA.onChange(applyAuth); }
+
 renderAll();
-loadLive(); if (SB_ON) setInterval(() => { if (!document.hidden) loadLive(); }, 60000);
+if (FA && WS_OPEN) FA.ready.then(s => { applyAuth(s); if (!WS_ME) loadLive(); });
+else loadLive();
+if (SB_ON) setInterval(() => { if (!document.hidden) loadLive(); }, 60000);

@@ -1879,3 +1879,13 @@ html.apps-on .apps-off-only { display: none !important; }
 /* LEG-01 / E8: Team-Figuren im Kopfbereich nur mit Zustimmung (public: true in js/team.js).
    Standard verborgen; team.js setzt "tm-ok" für freigegebene Personen. */
 [data-team-member]:not(.tm-ok) { display: none !important; }
+
+/* LEG-01 Phase 2: Bereiche nur für angemeldete Freunde (js/friends-auth.js setzt html.fa-friend über die Seite) */
+html:not(.fa-friend) .fa-only { display: none !important; }
+.fa-card { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: .9rem 1.1rem; margin: 1rem 0; }
+.fa-card[hidden] { display: none; }
+.fa-card .fa-text { margin: 0; flex: 1 1 16rem; }
+.fa-card .fa-name, .ws-me, .ws-me-line b { color: var(--color-gold-400); }
+.ws-me-line { margin: .25rem 0 .75rem; }
+.fa-card .fa-privacy { font-size: 0.78rem; color: var(--color-parch-400); text-decoration: underline; text-underline-offset: 3px; }
+.fa-card .fa-privacy:hover { color: var(--color-gold-200); }

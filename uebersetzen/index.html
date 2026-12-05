@@ -10,7 +10,7 @@
 
   <link rel="stylesheet" href="../css/fonts.css?v=20261126-6">
   <link rel="stylesheet" href="../css/tailwind.css?v=20261126-6">
-  <link rel="stylesheet" href="../css/theme.css?v=20261126-6">
+  <link rel="stylesheet" href="../css/theme.css?v=20261205-p2">
   <link rel="stylesheet" href="uebersetzen.css?v=20261126-6">
 </head>
 <body class="min-h-screen bg-ink-950 text-parch-100 font-sans antialiased">
@@ -33,17 +33,19 @@
     <h1 class="section-title tr-title" data-t="title">Item-Namen übersetzen</h1>
     <p class="tr-intro" data-t="intro">Viele Namen im Helper sind nur vorläufig übersetzt. Schau im Spiel nach, wie das Item wirklich heißt, und trag es hier ein – am Ende erzeugst du eine Datei und schickst sie uns.</p>
 
-    <ol class="tr-steps">
+    <div id="tr-auth" class="fa-card panel" data-privacy="../datenschutz/index.html"></div>
+
+    <ol class="tr-steps fa-only">
       <li><b>1</b><span data-t="step1">Item im Spiel suchen (Tooltip beim Drüberfahren) – Sprache im Client passend umstellen.</span></li>
       <li><b>2</b><span data-t="step2">Richtigen Namen eintragen oder mit „stimmt“ bestätigen. Felder leer lassen, wenn du es nicht weißt.</span></li>
       <li><b>3</b><span data-t="step3">Deinen Namen eintragen, „Datei erzeugen“ und die Datei auf Discord an xZcRiTiCaLZz schicken.</span></li>
     </ol>
 
     <!-- Werkzeugleiste (bleibt beim Scrollen oben) -->
-    <div class="tr-bar panel">
+    <div class="tr-bar panel fa-only">
       <div class="tr-bar-row">
-        <label class="field tr-who"><span class="field-label" data-t="who">Dein Name (Ingame oder Discord)</span>
-          <input id="tr-who" class="field-input text" maxlength="40" autocomplete="off"></label>
+        <div class="field tr-who"><span class="field-label" data-t="who">Du sendest als</span>
+          <b id="tr-me" class="ws-me"></b></div>
         <div class="tr-progress">
           <span class="tr-prog-num tabular-nums" id="tr-count">0</span>
           <span class="tr-prog-label" data-t="done">Einträge</span>
@@ -74,12 +76,15 @@
       <p class="tr-msg" id="tr-msg" role="status"></p>
     </div>
 
-    <div id="tr-list" class="tr-list"></div>
-    <p class="tr-saved" data-t="saved">Deine Eingaben werden automatisch in diesem Browser gespeichert.</p>
+    <div id="tr-list" class="tr-list fa-only"></div>
+    <p class="tr-saved fa-only" data-t="saved">Deine Eingaben werden automatisch in diesem Browser gespeichert.</p>
   </main>
 
   <script src="../js/data.js?v=20261126-6"></script>
-  <script src="../js/forms-api.js?v=20261205-p1"></script>   <!-- Formular-Worker (FORMS_API_URL) -->
-  <script src="uebersetzen.js?v=20261205-p1"></script>
+  <script src="../vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>   <!-- lokal, fest auf 2.120.0 (MIT) -->
+  <script src="../js/friends-config.js?v=20261205-p2"></script>
+  <script src="../js/friends-auth.js?v=20261205-p2"></script>   <!-- Discord-Anmeldung für Freunde -->
+  <script src="../js/forms-api.js?v=20261205-p2"></script>   <!-- Formular-Worker (FORMS_API_URL) -->
+  <script src="uebersetzen.js?v=20261205-p2"></script>
 </body>
 </html>
