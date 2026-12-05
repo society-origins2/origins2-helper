@@ -112,7 +112,12 @@ const pathLabels = c => { const out = []; for (let x = c; x; x = x.up && BY_P.ge
 const pathNames = c => { const out = []; for (let x = c; x; x = x.up && BY_P.get(x.up)) out.unshift(x.n); return out; };
 const ALL_LEAVES = ROOTS.flatMap(leavesOf);
 const WS_CLAIMS_KEY = "o2h.wikiClaims";
-let WS_CLAIMS = {}; try { WS_CLAIMS = JSON.parse(localStorage.getItem(WS_CLAIMS_KEY) || "{}") || {}; } catch {}
+/* Geschlossen (WIKI_OPEN false): keine früheren Namen/Übernahmen lesen und alte Einträge entfernen –
+   die Seite bietet dann keine Eingabe persönlicher Angaben und keine scheinbaren Arbeitsaufträge an */
+const WS_IS_OPEN = typeof WIKI_OPEN !== "undefined" && WIKI_OPEN === true;
+let WS_CLAIMS = {};
+if (WS_IS_OPEN) { try { WS_CLAIMS = JSON.parse(localStorage.getItem(WS_CLAIMS_KEY) || "{}") || {}; } catch {} }
+else { try { [WS_CLAIMS_KEY, "o2h.wikiWho"].forEach(k => localStorage.removeItem(k)); } catch {} }
 
 
 /* ---------- Live-Status (Supabase, optional) ---------- */
@@ -195,11 +200,11 @@ function nodeHtml(c, depth) {
     const who = c.w ? `<span class="ws-leaf-who">${wt("by", esc(c.w))}</span>` : "";
     const mine = c.s === "offen" && WS_CLAIMS[c.p];
     const own = c.s === "arbeit" && SB_ON && WS_CLAIMS[c.p] && c.w && String(c.w).toLowerCase() === String(WS_CLAIMS[c.p]).toLowerCase();   // von diesem Browser uebernommen
-    const take = mine ? `<span class="ws-leaf-who">${wt("takeMine")}: ${esc(mine)}</span>` : c.s === "offen" ? `<button type="button" class="btn-ghost-sq ws-take" data-take="${esc(c.p)}">${wt("take")}</button>`
+    const take = !WS_OPEN ? "" : mine ? `<span class="ws-leaf-who">${wt("takeMine")}: ${esc(mine)}</span>` : c.s === "offen" ? `<button type="button" class="btn-ghost-sq ws-take" data-take="${esc(c.p)}">${wt("take")}</button>`
       : own ? `<button type="button" class="btn-ghost-sq ws-take ws-release" data-release="${esc(c.p)}">${wt("release")}</button>` : "";
     const qn = (PUB.get(c.p) || {}).q || 0;
     const qb = qn && isDone(c) ? `<span class="ws-q" title="${esc(wt("qBadge", qn))}">❓ ${esc(wt("qBadge", qn))}</span>` : "";
-    const view = PUB.has(c.p) ? `<button type="button" class="btn-ghost-sq ws-view" data-view="${esc(c.p)}">${wt("dView")}</button>` : "";
+    const view = WS_OPEN && PUB.has(c.p) ? `<button type="button" class="btn-ghost-sq ws-view" data-view="${esc(c.p)}">${wt("dView")}</button>` : "";
     return `<div class="ws-leaf${isDone(c) ? " is-done" : ""}">
       <span class="ws-st ws-st-${c.s}">${wt("st_" + c.s)}</span>
       <div class="ws-leaf-main"><span class="ws-leaf-name">${esc(nm(c))}</span>${who ? " · " + who : ""}${qb ? " " + qb : ""}
@@ -225,6 +230,9 @@ function applyTexts() {
   document.documentElement.lang = WL;
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = wt(el.dataset.t); });
   const closedNote = document.getElementById("ws-closed"); if (closedNote) closedNote.hidden = WS_OPEN;
+  // geschlossen: Senden-Formular und Icon-Benennung gar nicht anbieten
+  ["ws-send"].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = !WS_OPEN; });
+  document.querySelectorAll(".ws-icons-bar").forEach(el => { el.hidden = !WS_OPEN; });
   document.querySelectorAll("[data-tp]").forEach(el => { el.placeholder = wt(el.dataset.tp); });
   document.querySelectorAll(".lang-switch [data-lang]").forEach(b => b.classList.toggle("is-active", b.dataset.lang === WL));
   document.title = wt("title") + " · Origins2 Helper by Society";
@@ -392,6 +400,7 @@ $("ws-form").addEventListener("submit", async e => {
 let takeCat = null;
 const takeDlg = $("ws-take-dlg");
 function openTake(c) {
+  if (!WS_OPEN) return;
   takeCat = c;
   $("ws-take-pack").textContent = pathLabels(c).join(" › ");
   $("ws-take-err").textContent = ""; $("ws-take-consent").checked = false;
@@ -478,6 +487,7 @@ function commentsHtml(rows) {
 let dataOpen = [];
 const otherComments = (rows, open) => { const k = wsQuestions.keys(open); return rows.filter(r => !k.has(r.stelle)); };
 async function openData(pfad) {
+  if (!WS_OPEN) return;
   const c = BY_P.get(pfad); if (!c) return;
   dataPfad = pfad; dataTitle = pathLabels(c).join(" › ");
   $("ws-data-title").textContent = dataTitle;
