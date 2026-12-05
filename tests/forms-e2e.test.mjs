@@ -188,6 +188,47 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
     });
   }
 
+  test("Bewerbungen ab 16: ohne Altersbestätigung Hinweis, nichts gesendet; „unter 16“ nicht wählbar", async () => {
+    const before = discord.calls.length;
+    const p = await page();
+    await p.goto(base + "/index.html#team");
+    // Promoter ohne Häkchen
+    await p.evaluate(() => openApply());
+    await p.fill("#ap-ingame", "Krieger"); await p.fill("#ap-discord", "krieger_dc");
+    await p.fill("#ap-url", "https://kick.com/krieger"); await p.fill("#ap-code", "krieger1");
+    await p.setInputFiles("#ap-shot", png("ich.png"));
+    await p.click("#apply-submit");
+    await p.waitForFunction(() => document.getElementById("apply-error").textContent.trim());
+    assert.match(await p.textContent("#apply-error"), /ab 16/);
+    await p.evaluate(() => closeApply());
+    // Helfer: Auswahl ohne „unter 16“, ohne Häkchen kein Versand
+    await p.evaluate(() => openHelper());
+    assert.deepEqual(await p.$$eval("#hp-age option", o => o.map(x => x.value)), ["", "16–17", "18+"]);
+    await p.fill("#hp-ingame", "Schami"); await p.fill("#hp-discord", "schami_dc");
+    await p.selectOption("#hp-age", "16–17"); await p.fill("#hp-since", "Server-Start");
+    await p.click('#hp-tasks label:has(input[value="data"])'); await p.click('#hp-langs label:has(input[value="Deutsch"])');
+    await p.setInputFiles("#hp-shot", png("char.png")); await p.check("#hp-consent");
+    await p.click("#helper-submit");
+    await p.waitForFunction(() => document.getElementById("helper-error").textContent.trim());
+    assert.match(await p.textContent("#helper-error"), /ab 16/);
+    assert.equal(p.ctx.requests.length, 0);
+    assert.equal(discord.calls.length, before);
+    assert.deepEqual(p.errors, []);
+    await p.ctx.close();
+  });
+
+  test("Bewerbungen ab 16: englische Texte vorhanden", async () => {
+    const p = await page();
+    await p.goto(base + "/index.html?lang=en#team");
+    await p.evaluate(() => { try { localStorage.setItem("o2h.lang", "en"); } catch {} });
+    await p.goto(base + "/index.html?lang=en#team");
+    await p.evaluate(() => openHelper());
+    const label = await p.textContent('label:has(#hp-age16) span');
+    assert.match(label, /at least 16/);
+    assert.deepEqual(p.errors, []);
+    await p.ctx.close();
+  });
+
   for (const turnstile of [false, true]) describe(turnstile ? "mit Turnstile" : "ohne Turnstile", () => {
     let checks = 0;
     before(() => { checks = discord.verifications.length; });
@@ -225,6 +266,7 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       await p.fill("#ap-url", "https://kick.com/krieger");
       await p.fill("#ap-code", "krieger1");
       await p.setInputFiles("#ap-shot", png("ich.png"));
+      await p.check("#ap-age16");
       await p.waitForTimeout(3100);
       await p.click("#apply-submit");
       await waitDone(p, "apply");
@@ -246,6 +288,7 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       await p.click('#hp-tasks label:has(input[value="data"])');      // so klickt auch ein Mensch
       await p.click('#hp-langs label:has(input[value="Deutsch"])');
       await p.setInputFiles("#hp-shot", png("char.png"));
+      await p.check("#hp-age16");
       await p.check("#hp-consent");
       await p.waitForTimeout(5100);
       await p.click("#helper-submit");

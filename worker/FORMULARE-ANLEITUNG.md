@@ -95,6 +95,16 @@ Merkt Cloudflare bei einem Besucher etwas, erscheint unten auf der Seite kurz ei
 
 ---
 
+## 8. Worker-Code aktualisieren (nach Änderungen an `worker/forms-worker.js`)
+
+Der Worker bei Cloudflare ändert sich **nicht** automatisch mit GitHub. Wird `worker/forms-worker.js` in einem PR geändert:
+
+1. Cloudflare → Workers & Pages → `origins2-forms` → **Edit code**.
+2. Den gesamten Code durch den **neuen Inhalt von `worker/forms-worker.js`** (Stand nach dem Merge) ersetzen → **Deploy**. Secrets und Einstellungen bleiben erhalten.
+3. `/health` prüfen und je betroffenem Formular eine Testsendung schicken.
+
+Reihenfolge bei Änderungen, die Seite **und** Worker betreffen (z. B. neue Pflichtfelder): erst den Worker aktualisieren, dann den Seiten-PR mergen – es sei denn, der PR sagt ausdrücklich etwas anderes.
+
 ## Schutz gegen Spam und Missbrauch (was der Worker tut)
 
 - **Nur eure Seite – im Browser:** Anfragen mit fremdem `Origin` werden abgelehnt (`ALLOWED_ORIGINS`). Das hält fremde Webseiten ab, ist aber **keine Anmeldung**: Ein Skript außerhalb des Browsers kann den Origin fälschen.

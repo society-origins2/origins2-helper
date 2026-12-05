@@ -53,7 +53,8 @@ const HELPER_TASKS = {
   testing: "Testen & Fehler melden", design: "Design", promo: "Promotion", code: "Programmieren"
 };
 const HELPER_LANGS = ["Deutsch", "English", "Türkçe", "Română", "Polski", "Español", "Italiano", "Português", "Magyar", "Čeština"];
-const HELPER_AGES = ["unter 16", "16–17", "18+"];
+const HELPER_AGES = ["16–17", "18+"];     // Bewerbungen erst ab 16 (Projektentscheidung LEG-01)
+const MIN_AGE_TEXT = "mindestens 16 (Selbstauskunft)";
 const HELPER_TIMES = ["", "unter 2 Std.", "2–5 Std.", "über 5 Std."];
 const HELPER_GUILDS = { society: "Society", other: "Andere Gilde", none: "Keine Gilde" };
 const WIKI_COMMENT_KINDS = ["korrektur", "kommentar", "frage"];
@@ -73,9 +74,9 @@ const FORMS = {
   feedback:      { secrets: ["WEBHOOK_FEEDBACK"], rate: [3, 600], global: [30, 60], minFillMs: 3000, files: { min: 0, max: 1, kind: "image" }, build: buildFeedback,
                    fields: ["type", "area", "text", "discord", "page", "device", "lang"] },
   promoter:      { secrets: ["WEBHOOK_PROMOTER"], rate: [2, 600], global: [20, 60], minFillMs: 3000, files: { min: 1, max: 1, kind: "image" }, build: buildPromoter,
-                   fields: ["ingame", "discord", "url", "code", "lang"] },
+                   fields: ["ingame", "discord", "url", "code", "age16", "lang"] },
   helper:        { secrets: ["WEBHOOK_HELPER"],   rate: [2, 600], global: [20, 60], minFillMs: 5000, files: { min: 1, max: 1, kind: "image" }, build: buildHelper,
-                   fields: ["ingame", "discord", "age", "since", "level", "time", "guild", "about", "tasks", "langs", "consent", "lang"], multi: ["tasks", "langs"] },
+                   fields: ["ingame", "discord", "age", "since", "level", "time", "guild", "about", "tasks", "langs", "consent", "age16", "lang"], multi: ["tasks", "langs"] },
   "wiki-upload": { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 2000, files: { min: 1, max: 10, kind: "image", total: MAX_MESSAGE_FILES }, build: buildWikiUpload,
                    fields: ["who", "pack", "note", "names", "lang", "consent", "part", "parts", "total", "offset"] },
   "wiki-event":  { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiEvent,
@@ -386,7 +387,12 @@ async function buildFeedback(fd, files) {
   return [message(embed, img ? [img] : [])];
 }
 
+/* Bewerbungen nur ab 16: Selbstauskunft per Häkchen (keine Geburts- oder Ausweisdaten).
+   Das ist keine verifizierte Altersprüfung. */
+function requireAge16(fd) { if (str(fd, "age16") !== "1") fail("age_required"); }
+
 async function buildPromoter(fd, files) {
+  requireAge16(fd);
   const ingame = field(fd, "ingame", { min: 1, max: 40 });
   const discord = field(fd, "discord", { min: 1, max: 40 });
   const link = field(fd, "url", { min: 1, max: 200 });
@@ -408,7 +414,8 @@ async function buildPromoter(fd, files) {
       { name: "Ingame-Name", value: cut(ingame, 100), inline: true },
       { name: "Discord", value: cut(discord, 100), inline: true },
       { name: "Referral-Code", value: cut(code, 30), inline: true },
-      { name: `Kanal (${cut(platform, 60)})`, value: cut(link, 300), inline: false }
+      { name: `Kanal (${cut(platform, 60)})`, value: cut(link, 300), inline: false },
+      { name: "Alter", value: MIN_AGE_TEXT, inline: true }
     ],
     image: { url: `attachment://${img.name}` },
     footer: { text: `Seite: ${lang.toUpperCase()}` },
@@ -417,6 +424,8 @@ async function buildPromoter(fd, files) {
 }
 
 async function buildHelper(fd, files) {
+  requireAge16(fd);
+  if (str(fd, "age") === "unter 16") fail("age_required");
   const ingame = field(fd, "ingame", { min: 1, max: 40 });
   const discord = field(fd, "discord", { min: 1, max: 40 });
   const age = pick(fd, "age", HELPER_AGES);
@@ -447,7 +456,7 @@ async function buildHelper(fd, files) {
       { name: "Über mich / Motivation", value: cut(about, 1000), inline: false }
     ],
     image: { url: `attachment://${img.name}` },
-    footer: { text: `Einwilligung erteilt · Seite: ${lang.toUpperCase()}` },
+    footer: { text: `Einwilligung erteilt · Alter ab 16 bestätigt (Selbstauskunft) · Seite: ${lang.toUpperCase()}` },
     timestamp: new Date().toISOString()
   }, [img])];
 }
