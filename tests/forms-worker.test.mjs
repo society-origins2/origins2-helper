@@ -2,7 +2,7 @@
    Alle Discord-Aufrufe gehen an einen simulierten Webhook (tests/helpers.mjs). */
 import test, { describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import worker from "../worker/forms-worker.js";
+import worker from "./worker-open.mjs";   // Kopie mit allen Formularen offen (nur Baustein-Tests)
 import { ENV, HOOKS, ORIGIN, VALID, mockDiscord, makeRequest, image, fakeImage, body, freshIp } from "./helpers.mjs";
 
 let discord;

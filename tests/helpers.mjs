@@ -10,7 +10,7 @@ export const HOOKS = {
   WEBHOOK_WIKI: "https://discord.com/api/webhooks/444/test-wiki",
   WEBHOOK_TRANSLATION: "https://discord.com/api/webhooks/555/test-translation"
 };
-export const ENV = { ...HOOKS, ALLOWED_ORIGINS: ORIGIN };
+export const ENV = { ...HOOKS, ALLOWED_ORIGINS: ORIGIN, FEEDBACK_OPEN: "1" };
 
 /* Simulierter Discord-Webhook */
 export const TURNSTILE_OK = "gueltiges-test-token";

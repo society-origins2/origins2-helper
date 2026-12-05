@@ -12,7 +12,8 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import worker from "../worker/forms-worker.js";
+import realWorker from "../worker/forms-worker.js";
+import openWorker from "./worker-open.mjs";   // Kopie mit allen Formularen offen (Regression der Bausteine)
 import { HOOKS, TURNSTILE_OK, mockDiscord } from "./helpers.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -51,11 +52,14 @@ async function fakeSupabase(r) {
   await r.fulfill({ contentType: "application/json", body: JSON.stringify(data) });
 }
 
-async function page({ configured = true, turnstile = false, noLocalWait = false, fastTimeouts = false } = {}) {
+/* real = true: echte Einstellungen der Seite (Phase 1: alles geschlossen) und echter Worker.
+   Sonst: alle Formulare, Bewerbungen und die Sammelstelle für den Test geöffnet. */
+async function page({ configured = true, turnstile = false, noLocalWait = false, fastTimeouts = false, real = false } = {}) {
+  const worker = real ? realWorker : openWorker;
   const ctx = await browser.newContext({ locale: "de-DE" });
   // Alles außer der lokalen Seite und dem Test-Worker blockieren (kein Discord, kein Zähler)
   await ctx.route(url => !url.href.startsWith(base) && !url.href.startsWith(API), r => r.abort());
-  await ctx.route(url => url.hostname.endsWith(".supabase.co"), fakeSupabase);
+  await ctx.route(url => url.hostname.endsWith(".supabase.co"), r => { ctx.supabase.push(r.request().url()); return fakeSupabase(r); });
   if (turnstile && turnstile !== "abort") await ctx.route(url => url.href.startsWith("https://challenges.cloudflare.com/turnstile/v0/api.js"), r => r.fulfill({ contentType: "text/javascript", body: FAKE_TURNSTILE(turnstile === true ? "ok" : turnstile) }));
   if (configured) {
     await ctx.route(url => url.href.startsWith(base + "/js/forms-api.js"), async r => {
@@ -63,16 +67,27 @@ async function page({ configured = true, turnstile = false, noLocalWait = false,
       if (turnstile) src = src.replace('const FORMS_TURNSTILE_SITEKEY = "";', 'const FORMS_TURNSTILE_SITEKEY = "1x00000000000000000000AA";');
       if (noLocalWait) src = src.replace(/const FORMS_MIN_FILL_MS = \{[^}]*\};/, "const FORMS_MIN_FILL_MS = {};");
       if (fastTimeouts) src = src.replace("FORMS_TS_LOAD_MS = 15000, FORMS_TS_TOKEN_MS = 60000", "FORMS_TS_LOAD_MS = 1500, FORMS_TS_TOKEN_MS = 1500");
+      if (!real) {
+        const flags = /const FORMS_ENABLED = \{[^}]*\};/;
+        assert.match(src, flags); assert.match(src, /const APPLICATIONS_ENABLED = false;/);
+        src = src.replace(flags, m => m.replace(/false/g, "true")).replace("const APPLICATIONS_ENABLED = false;", "const APPLICATIONS_ENABLED = true;");
+      }
       await r.fulfill({ contentType: "text/javascript", body: src });
     });
   }
+  if (!real) await ctx.route(url => url.href.startsWith(base + "/wiki-sammeln/wiki-config.js"), async r => {
+    const src = await readFile(join(ROOT, "wiki-sammeln/wiki-config.js"), "utf8");
+    assert.match(src, /const WIKI_OPEN = false;/);
+    await r.fulfill({ contentType: "text/javascript", body: src.replace("const WIKI_OPEN = false;", "const WIKI_OPEN = true;") });
+  });
   ctx.requests = [];
+  ctx.supabase = [];
   await ctx.route(url => url.href.startsWith(API), async r => {
     const req = r.request();
     ctx.requests.push(req.url());
     const headers = { ...req.headers(), origin: base, "cf-connecting-ip": "203.0." + Math.floor(++ipNo / 250) + "." + (ipNo % 250) };
     const res = await worker.fetch(new Request(req.url(), { method: req.method(), headers, body: req.method() === "POST" ? req.postDataBuffer() : undefined }),
-      { ...HOOKS, ALLOWED_ORIGINS: base, ...(turnstile ? { TURNSTILE_SECRET: "test-secret" } : {}) });
+      { ...HOOKS, ALLOWED_ORIGINS: base, ...(real ? {} : { FEEDBACK_OPEN: "1" }), ...(turnstile ? { TURNSTILE_SECRET: "test-secret" } : {}) });
     await r.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
   });
   const p = await ctx.newPage();
@@ -371,5 +386,97 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       await p.ctx.close();
     });
 
+  });
+
+  /* LEG-01 Phase 1: echte Einstellungen der Seite, Worker-Adresse gesetzt (wie nach PR #3) */
+  describe("Phase 1: nur auf Einladung (echte Einstellungen)", () => {
+    const visible = (p, sel) => p.$$eval(sel, els => els.filter(e => e.offsetParent !== null || getComputedStyle(e).position === "fixed" && getComputedStyle(e).display !== "none").length);
+
+    test("Hauptseite: keine Bewerbungs-Knöpfe, keine Übersetzer-Links, Hinweis auf Einladung", async () => {
+      for (const size of [{ width: 1600, height: 1000 }, { width: 390, height: 844 }]) {
+        const p = await page({ real: true });
+        await p.setViewportSize(size);
+        await p.goto(base + "/index.html");
+        await p.waitForFunction(() => document.getElementById("team-list") && typeof APPLICATIONS_ENABLED !== "undefined");
+        assert.equal(await p.evaluate(() => document.documentElement.classList.contains("apps-on")), false);
+        assert.equal(await visible(p, "[data-open-apply], [data-open-helper], .apps-only"), 0, "Bewerbungs-Knöpfe sichtbar (" + size.width + ")");
+        assert.equal(await p.$$eval('a[href*="uebersetzen"]', els => els.length), 0, "öffentlicher Link zum Übersetzer");
+        assert.equal(await p.$$eval('a[href*="wiki-sammeln"]', els => els.length), 0, "öffentlicher Link zur Sammelstelle");
+        if (size.width >= 1600) assert.match(await p.textContent(".fb-side .apps-off-only"), /persönlich eingeladene Freunde/);
+        // Team: nur Personen mit Zustimmung (public: true), keine „Helfer werden“-Karte
+        await p.evaluate(() => showView && showView("team"));
+        const names = await p.$$eval("#team-list .tm-name", els => els.map(e => e.textContent));
+        const allowed = await p.evaluate(() => TEAM_MEMBERS.filter(m => m.public === true).map(m => m.name));
+        assert.deepEqual(names, allowed);
+        assert.equal(await p.$$eval("#team-list .tm-join", els => els.length), 0);
+        // Kopfbereich: nur Figuren von Personen mit Zustimmung
+        const heroShown = await p.$$eval("[data-team-member]", els => els.filter(e => getComputedStyle(e).display !== "none").map(e => e.dataset.teamMember));
+        assert.deepEqual(heroShown, allowed.filter(n => heroShown.includes(n)));
+        for (const n of heroShown) assert.ok(allowed.includes(n), n + " ohne Zustimmung im Kopfbereich");
+        // Direkt aufgerufene Dialoge öffnen sich nicht
+        await p.evaluate(() => { openApply(); openHelper(); });
+        assert.equal(await p.evaluate(() => document.getElementById("apply-dialog").hidden && document.getElementById("helper-dialog").hidden), true);
+        assert.deepEqual(p.errors, []);
+        await p.ctx.close();
+      }
+    });
+
+    test("Direktlink #helfer-werden öffnet keine Bewerbung", async () => {
+      const p = await page({ real: true });
+      await p.goto(base + "/index.html#helfer-werden");
+      await p.waitForTimeout(600);
+      assert.equal(await p.evaluate(() => document.getElementById("helper-dialog").hidden), true);
+      assert.deepEqual(p.errors, []);
+      await p.ctx.close();
+    });
+
+    test("Feedback ist noch nicht freigeschaltet: Hinweis, keine Anfrage", async () => {
+      const p = await page({ real: true });
+      await p.goto(base + "/index.html");
+      await p.evaluate(() => openFeedback());
+      await p.fill("#fb-text", "Das ist ein Test in Phase 1.");
+      await p.click("#feedback-submit");
+      await p.waitForFunction(() => document.getElementById("feedback-error").textContent.length > 0);
+      assert.match(await p.textContent("#feedback-error"), /startklar/);
+      await p.waitForTimeout(300);
+      assert.equal(p.ctx.requests.length, 0);
+      assert.deepEqual(p.errors, []);
+      await p.ctx.close();
+    });
+
+    test("Wiki-Sammelstelle geschlossen: Hinweis, keine Supabase- und keine Worker-Anfrage", async () => {
+      const p = await page({ real: true });
+      await p.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("o2h.wikiClaims", JSON.stringify({ x: "Alt" })); localStorage.setItem("o2h.wikiWho", "Alt"); } });
+      await p.goto(base + "/wiki-sammeln/index.html");
+      await p.waitForFunction(() => document.getElementById("ws-closed") && !document.getElementById("ws-closed").hidden);
+      assert.match(await p.textContent("#ws-closed"), /eingeladene Freunde/);
+      await p.waitForTimeout(800);
+      // Nichts wirkt bedienbar: keine Übernehmen-/Daten-Knöpfe, Senden- und Icon-Bereich ausgeblendet
+      assert.equal(await p.$$eval("[data-take], [data-view]", els => els.length), 0, "Übernehmen/Daten-Knöpfe trotz geschlossener Sammelstelle");
+      assert.equal(await visible(p, "#ws-send, .ws-icons-bar, #wi-open"), 0, "Senden/Icons sichtbar");
+      // Alte, im Browser gespeicherte Namen werden entfernt
+      assert.deepEqual(await p.evaluate(() => [localStorage.getItem("o2h.wikiClaims"), localStorage.getItem("o2h.wikiWho")]), [null, null]);
+      // Versuch über die Oberfläche: Daten öffnen, Paket übernehmen, Icons öffnen – keine Dialoge
+      await p.evaluate(() => { for (const f of [() => openData(ALL_LEAVES[0].p), () => openTake(ALL_LEAVES[0].p), () => document.getElementById("wi-open").click()]) try { f(); } catch {} });
+      await p.waitForTimeout(300);
+      assert.equal(await p.$$eval("dialog[open], .modal:not([hidden])", els => els.length), 0, "Dialog geöffnet");
+      assert.deepEqual(p.ctx.supabase, [], "Supabase wurde kontaktiert");
+      assert.equal(p.ctx.requests.length, 0, "Worker wurde kontaktiert");
+      assert.deepEqual(p.errors, []);
+      await p.ctx.close();
+    });
+
+    test("Übersetzer: Senden abgeschaltet, keine Anfrage", async () => {
+      const p = await page({ real: true });
+      await p.goto(base + "/uebersetzen/index.html");
+      await p.fill("#tr-who", "Akrios");
+      await p.evaluate(() => { state.who = "Akrios"; state.entries[ITEMS[0].id] = { en: "Test Name" }; });
+      await p.click("#tr-send");
+      await p.waitForFunction(() => /./.test(document.getElementById("tr-msg").textContent));
+      assert.match(await p.textContent("#tr-msg"), /nicht möglich/);
+      assert.equal(p.ctx.requests.length, 0);
+      assert.deepEqual(p.errors, []);
+      await p.ctx.close();
+    });
   });
 });

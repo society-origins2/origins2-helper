@@ -253,7 +253,7 @@ function download() {
 /* Direkt in den Discord-Kanal schicken – über den Formular-Worker (../js/forms-api.js).
    Der Worker prüft die Datei, schreibt sie neu und hängt sie an die Discord-Nachricht. */
 async function sendDirect() {
-  if (!(typeof formsReady === "function" && formsReady())) { msg(tt("sendOff"), true); return; }
+  if (!(typeof formsReady === "function" && formsReady("translation"))) { msg(tt("sendOff"), true); return; }
   let last = 0; try { last = +localStorage.getItem(TR_SEND_KEY) || 0; } catch {}
   const wait = Math.ceil((last + TR_COOLDOWN_SEC * 1000 - Date.now()) / 1000);
   if (wait > 0) { msg(tt("wait", wait), true); return; }

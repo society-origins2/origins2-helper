@@ -1866,3 +1866,16 @@ body::after {
 }
 @media (max-width: 899px) { body::after { opacity: 0.14; background-size: auto 48vh, auto 48vh; background-position: left -16vw bottom, right -16vw bottom; } }
 [class*="is-mini-"] body::after { display: none; }
+
+/* ---------- LEG-01: Bewerbungen nur auf Einladung ----------
+   Ohne die Klasse "apps-on" (gesetzt von js/forms-api.js, wenn
+   APPLICATIONS_ENABLED = true) bleiben alle Bewerbungs-Knöpfe verborgen.
+   Standard ist „aus“, damit vor dem Laden der Skripte nichts aufblitzt. */
+html:not(.apps-on) [data-open-apply],
+html:not(.apps-on) [data-open-helper],
+html:not(.apps-on) .apps-only { display: none !important; }
+html.apps-on .apps-off-only { display: none !important; }
+
+/* LEG-01 / E8: Team-Figuren im Kopfbereich nur mit Zustimmung (public: true in js/team.js).
+   Standard verborgen; team.js setzt "tm-ok" für freigegebene Personen. */
+[data-team-member]:not(.tm-ok) { display: none !important; }

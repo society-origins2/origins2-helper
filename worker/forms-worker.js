@@ -13,9 +13,12 @@
      WEBHOOK_PROMOTER     Promoter-Bewerbungen                (optional)
      WEBHOOK_WIKI         Wiki-Sammelstelle                   (optional, sonst WEBHOOK_FEEDBACK)
      WEBHOOK_TRANSLATION  Übersetzer-Tool                     (optional, sonst WEBHOOK_FEEDBACK)
-     TURNSTILE_SECRET     Cloudflare Turnstile (Bot-Schutz)    (empfohlen; gesetzt = für ALLE Formulare Pflicht)
+     TURNSTILE_SECRET     Cloudflare Turnstile (Bot-Schutz)    (gesetzt = für ALLE Formulare Pflicht;
+                          feedback nimmt ohne dieses Secret gar nicht an – 503 not_configured)
    Text-Variablen:
      ALLOWED_ORIGINS      z. B. https://society-origins2.github.io
+     FEEDBACK_OPEN        "1" = Bug-/Ideenmeldungen annehmen. Fehlt oder anders → 503 not_open
+                          (Freischaltung erst nach rechtlicher Klärung LEG-01)
    Optionale Bindung:
      RATE_LIMITER         Workers Rate Limiting (siehe Anleitung)
 
@@ -28,6 +31,12 @@
    Endpunkte:
      POST /submit/<formular>   multipart/form-data
      GET  /health              Lebenszeichen
+
+   Zugang (Projektleitungsentscheidung LEG-01, 2026-12-05):
+     feedback                  öffentlich, aber erst mit FEEDBACK_OPEN = "1"
+     promoter, helper          abgeschaltet (404 disabled) – Code bleibt für später
+     wiki-*, translation       nur eingeladene Freunde; bis zur Anmeldung (Phase 2)
+                               geschlossen (503 not_open)
    ===================================================================== */
 
 const DEFAULT_ORIGINS = "https://society-origins2.github.io";
@@ -68,21 +77,27 @@ const ICON_SKIP_TEXT = "nicht benötigt (Teil einer Ingame-Textur o. Ä.)";   //
    minFillMs = Mindestzeit zwischen Öffnen und Absenden (Schutz vor Bots)
    files     = erlaubte Dateien
    fields    = erlaubte Textfelder (alles andere → 400); multi = darf mehrfach vorkommen
-   long      = Felder mit größerer Obergrenze (Zeichen) */
+   long      = Felder mit größerer Obergrenze (Zeichen)
+   access    = "public" | "disabled" | "freund"
+               disabled: sofort 404, ohne Körper zu lesen, ohne Turnstile, ohne Discord
+               freund:   nur eingeladene Freunde (Phase 1: geschlossen, 503 not_open)
+   gate      = Text-Variable, die "1" sein muss, damit ein öffentliches Formular annimmt
+   captcha   = true: nimmt nur an, wenn TURNSTILE_SECRET gesetzt ist (sonst 503 not_configured) –
+               ein öffentliches Formular ist nie ohne serverseitigen Bot-Schutz offen */
 const FORMS = {
-  feedback:      { secrets: ["WEBHOOK_FEEDBACK"], rate: [3, 600], global: [30, 60], minFillMs: 3000, files: { min: 0, max: 1, kind: "image" }, build: buildFeedback,
+  feedback:      { access: "public", gate: "FEEDBACK_OPEN", captcha: true, secrets: ["WEBHOOK_FEEDBACK"], rate: [3, 600], global: [30, 60], minFillMs: 3000, files: { min: 0, max: 1, kind: "image" }, build: buildFeedback,
                    fields: ["type", "area", "text", "discord", "page", "device", "lang"] },
-  promoter:      { secrets: ["WEBHOOK_PROMOTER"], rate: [2, 600], global: [20, 60], minFillMs: 3000, files: { min: 1, max: 1, kind: "image" }, build: buildPromoter,
+  promoter:      { access: "disabled", secrets: ["WEBHOOK_PROMOTER"], rate: [2, 600], global: [20, 60], minFillMs: 3000, files: { min: 1, max: 1, kind: "image" }, build: buildPromoter,
                    fields: ["ingame", "discord", "url", "code", "lang"] },
-  helper:        { secrets: ["WEBHOOK_HELPER"],   rate: [2, 600], global: [20, 60], minFillMs: 5000, files: { min: 1, max: 1, kind: "image" }, build: buildHelper,
+  helper:        { access: "disabled", secrets: ["WEBHOOK_HELPER"],   rate: [2, 600], global: [20, 60], minFillMs: 5000, files: { min: 1, max: 1, kind: "image" }, build: buildHelper,
                    fields: ["ingame", "discord", "age", "since", "level", "time", "guild", "about", "tasks", "langs", "consent", "lang"], multi: ["tasks", "langs"] },
-  "wiki-upload": { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 2000, files: { min: 1, max: 10, kind: "image", total: MAX_MESSAGE_FILES }, build: buildWikiUpload,
+  "wiki-upload": { access: "freund", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 2000, files: { min: 1, max: 10, kind: "image", total: MAX_MESSAGE_FILES }, build: buildWikiUpload,
                    fields: ["who", "pack", "note", "names", "lang", "consent", "part", "parts", "total", "offset"] },
-  "wiki-event":  { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiEvent,
+  "wiki-event":  { access: "freund", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiEvent,
                    fields: ["kind", "who", "pack", "pfad", "art", "stelle", "text", "frage"] },
-  "wiki-icons":  { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [6, 600],  global: [30, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiIcons,
+  "wiki-icons":  { access: "freund", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [6, 600],  global: [30, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiIcons,
                    fields: ["who", "rows"], long: { rows: 120000 } },
-  translation:   { secrets: ["WEBHOOK_TRANSLATION", "WEBHOOK_FEEDBACK"], rate: [3, 600], global: [20, 60], minFillMs: 0, files: { min: 1, max: 1, kind: "json", maxSize: 1 * MB }, build: buildTranslation,
+  translation:   { access: "freund", secrets: ["WEBHOOK_TRANSLATION", "WEBHOOK_FEEDBACK"], rate: [3, 600], global: [20, 60], minFillMs: 0, files: { min: 1, max: 1, kind: "json", maxSize: 1 * MB }, build: buildTranslation,
                    fields: ["who"] }
 };
 
@@ -115,11 +130,18 @@ async function handle(request, env) {
 
   const m = url.pathname.match(/^\/submit\/([a-z-]+)$/);
   if (!m) return json({ error: "not_found" }, 404, cors);
+  const form = Object.hasOwn(FORMS, m[1]) ? FORMS[m[1]] : null;
+  if (!form) return json({ error: "not_found" }, 404, cors);
+  // Abgeschaltete Formulare: vor allem anderen, ohne den Körper zu lesen
+  if (form.access === "disabled") return json({ error: "disabled" }, 404, cors);
   if (request.method !== "POST") return json({ error: "method" }, 405, cors);
   if (!originOk) return json({ error: "forbidden" }, 403, cors);
-
-  const form = FORMS[m[1]];
-  if (!form) return json({ error: "not_found" }, 404, cors);
+  // Freunde-Formulare: bis zur Anmeldung über Supabase (Phase 2) geschlossen
+  if (form.access !== "public") return json({ error: "not_open" }, 503, cors);
+  // Öffentliche Formulare nur nach ausdrücklicher Freischaltung (fail closed)
+  if (form.gate && env[form.gate] !== "1") return json({ error: "not_open" }, 503, cors);
+  // … und nie ohne wirksamen Bot-Schutz: ohne TURNSTILE_SECRET bleibt es zu (fail closed)
+  if (form.captcha && !env.TURNSTILE_SECRET) return json({ error: "not_configured" }, 503, cors);
 
   const hook = form.secrets.map(k => env[k]).find(v => typeof v === "string" && /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\//.test(v));
   if (!hook) return json({ error: "not_configured" }, 503, cors);
