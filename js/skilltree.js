@@ -39,7 +39,7 @@ function stSetTree(hidden) {
   stApplyTree(); stRenderResult();
 }
 const stBoughtKey = () => stSelString() + (stKeyOwned ? "" : "|key");
-function stLoadBought() { try { return JSON.parse(localStorage.getItem(ST_BOUGHT_KEY) || "{}"); } catch { return {}; } }
+function stLoadBought() { return typeof lsObj === "function" ? lsObj(ST_BOUGHT_KEY, x => Array.isArray(x) && x.every(y => typeof y === "string")) : {}; }
 function stSaveBought(b) {
   const keys = Object.keys(b); if (keys.length > 30) keys.slice(0, keys.length - 30).forEach(k => delete b[k]);
   try { localStorage.setItem(ST_BOUGHT_KEY, JSON.stringify(b)); } catch {}
@@ -295,9 +295,21 @@ async function stCopy(e) {
 
 async function stDownloadPng() {
   if (!stAny()) return;
+  // Schnappschuss ALLER Exportdaten vor dem ersten await: Auswahl-, Schlüssel- oder Sprachwechsel
+  // während Schrift/Icons laden, ändert dieses Bild nicht mehr
   const { tot, items } = stListItems();
-  const need = stNeeded(stSel), only = ST_ORDER.filter(b => stSel[b] > 0);
+  const only = ST_ORDER.filter(b => stSel[b] > 0);
   const br = only.length === 1 ? SKILL_TREE[only[0]] : { color: "#d4a24c", roman: "", name: "", nameEn: "" };
+  const keyOwned = stKeyOwned;
+  const txt = {
+    head: (t("st.listTitle") + (br.roman ? " · " + br.roman + " " + L(br) : "")).toUpperCase().split("").join(String.fromCharCode(8202)),
+    title: stListTitle(),
+    stages: t("st.stagesTotal", tot.stages) + (keyOwned ? "" : " · " + L(SKILL_KEY) + " 1×"),
+    yangLabel: keyOwned ? t("st.yangStages") : t("st.yang") + " (" + L(SKILL_KEY) + ")",
+    yang: keyOwned ? (tot.yang != null ? fmtYang(tot.yang) : t("st.tbd")) : fmtYang(tot.keyYang + (tot.yang || 0)) + (tot.yang == null ? " + " + t("st.tbd") : ""),
+    qty: items.map(it => fmtNum(it.qty) + "×"),
+    file: stFile("png"), fail: t("upp.pngFail"), saved: t("upp.savedPng")
+  };
   try { await document.fonts.ready; } catch {}
   const S = 2, cols = items.length > 10 ? 2 : 1;
   const W = cols === 2 ? 660 : 390, PAD = 22, ROW = 40, HEAD = 96, FOOT = 58;
@@ -309,11 +321,11 @@ async function stDownloadPng() {
   g.strokeStyle = "rgba(212,162,76,0.45)"; g.lineWidth = 1; g.strokeRect(0.5, 0.5, W - 1, H - 1);
   g.fillStyle = br.color; g.fillRect(0, 0, W, 2);
   g.fillStyle = br.color; g.font = "600 10px Inter, Arial, sans-serif";
-  g.fillText((t("st.listTitle") + (br.roman ? " · " + br.roman + " " + L(br) : "")).toUpperCase().split("").join(String.fromCharCode(8202)), PAD, 28);
+  g.fillText(txt.head, PAD, 28);
   g.fillStyle = "#f1e9da"; g.font = "600 18px Cinzel, Georgia, serif";
-  g.fillText(stListTitle(), PAD, 54, W - PAD * 2);
+  g.fillText(txt.title, PAD, 54, W - PAD * 2);
   g.fillStyle = "#9b8e78"; g.font = "400 11.5px Inter, Arial, sans-serif";
-  g.fillText(t("st.stagesTotal", tot.stages) + (stKeyOwned ? "" : " · " + L(SKILL_KEY) + " 1×"), PAD, 74);
+  g.fillText(txt.stages, PAD, 74);
   g.fillStyle = "rgba(212,162,76,0.18)"; g.fillRect(PAD, HEAD - 8, W - PAD * 2, 1);
   const colW = (W - PAD * 2 - (cols - 1) * 18) / cols;
   if (typeof prepareExportIcons === "function") await prepareExportIcons();
@@ -324,7 +336,7 @@ async function stDownloadPng() {
     g.fillStyle = "#0c0907"; g.fillRect(x, y + 3, 32, 32);
     if (icons[idx]) { try { g.drawImage(icons[idx], x, y + 3, 32, 32); } catch {} }
     g.strokeStyle = "rgba(212,162,76,0.25)"; g.strokeRect(x + 0.5, y + 3.5, 31, 31);
-    const qty = fmtNum(it.qty) + "×";
+    const qty = txt.qty[idx];
     g.font = "600 14px Inter, Arial, sans-serif"; const qw = g.measureText(qty).width;
     g.fillStyle = "#f3d79a"; g.textAlign = "right"; g.fillText(qty, x + colW, y + 24); g.textAlign = "left";
     g.fillStyle = "#f1e9da"; g.font = "500 13px Inter, Arial, sans-serif";
@@ -336,14 +348,14 @@ async function stDownloadPng() {
   });
   const fy = H - FOOT + 6;
   g.fillStyle = "rgba(212,162,76,0.18)"; g.fillRect(PAD, fy, W - PAD * 2, 1);
-  g.fillStyle = "#9b8e78"; g.font = "400 11px Inter, Arial, sans-serif"; g.fillText(stKeyOwned ? t("st.yangStages") : t("st.yang") + " (" + L(SKILL_KEY) + ")", PAD, fy + 22);
-  g.fillStyle = "#f3d79a"; g.font = "600 15px Inter, Arial, sans-serif"; g.fillText(stKeyOwned ? (tot.yang != null ? fmtYang(tot.yang) : t("st.tbd")) : fmtYang(tot.keyYang + (tot.yang || 0)) + (tot.yang == null ? " + " + t("st.tbd") : ""), PAD, fy + 40);
+  g.fillStyle = "#9b8e78"; g.font = "400 11px Inter, Arial, sans-serif"; g.fillText(txt.yangLabel, PAD, fy + 22);
+  g.fillStyle = "#f3d79a"; g.font = "600 15px Inter, Arial, sans-serif"; g.fillText(txt.yang, PAD, fy + 40);
   g.textAlign = "right"; g.fillStyle = "#c4b69e"; g.font = "600 11px Cinzel, Georgia, serif"; g.fillText("ORIGINS2 HELPER", W - PAD, fy + 26);
   g.fillStyle = "#d4a24c"; g.font = "500 10.5px Inter, Arial, sans-serif"; g.fillText("by Society", W - PAD, fy + 40);
   g.textAlign = "left";
   c.toBlob(b => {
-    if (!b) { if (typeof toast === "function") toast(t("upp.pngFail")); return; }
-    triggerDownload(b, stFile("png")); if (typeof toast === "function") toast(t("upp.savedPng"));
+    if (!b) { if (typeof toast === "function") toast(txt.fail); return; }
+    triggerDownload(b, txt.file); if (typeof toast === "function") toast(txt.saved);
   }, "image/png");
 }
 
