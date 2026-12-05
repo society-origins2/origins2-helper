@@ -83,7 +83,7 @@ export async function body(res) { return JSON.parse(await res.text()); }
 
 export const VALID = {
   feedback: { type: "bug", area: "upp-rechner", text: "Der Rechner zeigt falsche Werte an.", discord: "tester", page: "society-origins2.github.io/#upp-rechner", device: "Chrome · Windows · 1440×900", lang: "de" },
-  promoter: { ingame: "Krieger", discord: "krieger_dc", url: "https://kick.com/krieger", code: "krieger1", age16: "1", lang: "de" },
-  helper: { ingame: "Schami", discord: "schami_dc", age: "18+", since: "Server-Start", level: "120", time: "2–5 Std.", guild: "society", about: "Ich helfe gern.", tasks: ["data", "testing"], langs: ["Deutsch", "English"], consent: "1", age16: "1", lang: "en" },
+  promoter: { ingame: "Krieger", discord: "krieger_dc", url: "https://kick.com/krieger", code: "krieger1", lang: "de" },
+  helper: { ingame: "Schami", discord: "schami_dc", age: "18+", since: "Server-Start", level: "120", time: "2–5 Std.", guild: "society", about: "Ich helfe gern.", tasks: ["data", "testing"], langs: ["Deutsch", "English"], consent: "1", lang: "en" },
   wikiUpload: { who: "Akrios", pack: "Bosse › Normal", note: "Alles drauf", names: "", lang: "de", consent: "1", part: 1, parts: 1, total: 1, offset: 0 }
 };

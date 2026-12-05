@@ -53,8 +53,7 @@ const HELPER_TASKS = {
   testing: "Testen & Fehler melden", design: "Design", promo: "Promotion", code: "Programmieren"
 };
 const HELPER_LANGS = ["Deutsch", "English", "Türkçe", "Română", "Polski", "Español", "Italiano", "Português", "Magyar", "Čeština"];
-const HELPER_AGES = ["16–17", "18+"];     // Bewerbungen erst ab 16 (Projektentscheidung LEG-01)
-const MIN_AGE_TEXT = "mindestens 16 (Selbstauskunft)";
+const HELPER_AGES = ["unter 16", "16–17", "18+"];
 const HELPER_TIMES = ["", "unter 2 Std.", "2–5 Std.", "über 5 Std."];
 const HELPER_GUILDS = { society: "Society", other: "Andere Gilde", none: "Keine Gilde" };
 const WIKI_COMMENT_KINDS = ["korrektur", "kommentar", "frage"];
@@ -74,9 +73,9 @@ const FORMS = {
   feedback:      { secrets: ["WEBHOOK_FEEDBACK"], rate: [3, 600], global: [30, 60], minFillMs: 3000, files: { min: 0, max: 1, kind: "image" }, build: buildFeedback,
                    fields: ["type", "area", "text", "discord", "page", "device", "lang"] },
   promoter:      { secrets: ["WEBHOOK_PROMOTER"], rate: [2, 600], global: [20, 60], minFillMs: 3000, files: { min: 1, max: 1, kind: "image" }, build: buildPromoter,
-                   fields: ["ingame", "discord", "url", "code", "age16", "lang"] },
+                   fields: ["ingame", "discord", "url", "code", "lang"] },
   helper:        { secrets: ["WEBHOOK_HELPER"],   rate: [2, 600], global: [20, 60], minFillMs: 5000, files: { min: 1, max: 1, kind: "image" }, build: buildHelper,
-                   fields: ["ingame", "discord", "age", "since", "level", "time", "guild", "about", "tasks", "langs", "consent", "age16", "lang"], multi: ["tasks", "langs"] },
+                   fields: ["ingame", "discord", "age", "since", "level", "time", "guild", "about", "tasks", "langs", "consent", "lang"], multi: ["tasks", "langs"] },
   "wiki-upload": { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 2000, files: { min: 1, max: 10, kind: "image", total: MAX_MESSAGE_FILES }, build: buildWikiUpload,
                    fields: ["who", "pack", "note", "names", "lang", "consent", "part", "parts", "total", "offset"] },
   "wiki-event":  { secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiEvent,
@@ -190,46 +189,22 @@ async function handle(request, env) {
    2) immer: Zähler im Speicher je Worker-Instanz (je IP + „global“ je Instanz)
    Beides ist eine Bremse nach bestem Bemühen, keine garantierte Obergrenze.
    ===================================================================== */
-/* Zähler im Arbeitsspeicher. Gespeichert wird NICHT die IP-Adresse, sondern ein
-   gekürzter SHA-256-Wert mit einem zufälligen Schlüssel, der nur im Speicher
-   dieser Instanz existiert (nicht umkehrbar, nicht über Instanzen verknüpfbar).
-   Abgelaufene Einträge werden bei jeder Anfrage weggeräumt (höchstens alle 30 s
-   ein Durchlauf); eine minutengenaue Löschung kann eine Worker-Instanz ohne
-   Anfragen aber nicht garantieren – sie verschwindet erst mit der Instanz. */
-const HITS = new Map();                   // key → { times: [...], until: Zeitpunkt, ab dem der Eintrag wertlos ist }
-const HIT_SALT = crypto.getRandomValues(new Uint8Array(16));
-let HITS_SWEPT = 0;
-async function ipKey(ip) {
-  const data = new Uint8Array([...HIT_SALT, ...new TextEncoder().encode(String(ip))]);
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
-  return [...hash.slice(0, 12)].map(b => b.toString(16).padStart(2, "0")).join("");
-}
-function sweepHits(now) {
-  if (now - HITS_SWEPT < 30000) return;
-  HITS_SWEPT = now;
-  for (const [k, v] of HITS) if (v.until <= now) HITS.delete(k);
-}
+const HITS = new Map();
 function countHit(key, max, sec, now) {
-  sweepHits(now);
-  const win = sec * 1000;
-  const times = ((HITS.get(key) || {}).times || []).filter(t => now - t < win);
-  if (times.length >= max) { HITS.set(key, { times, until: times[times.length - 1] + win }); return Math.ceil((times[0] + win - now) / 1000) || 1; }
-  times.push(now); HITS.set(key, { times, until: now + win });
+  const list = (HITS.get(key) || []).filter(t => now - t < sec * 1000);
+  if (list.length >= max) { HITS.set(key, list); return Math.ceil((list[0] + sec * 1000 - now) / 1000) || 1; }
+  list.push(now); HITS.set(key, list);
   if (HITS.size > 5000) for (const k of HITS.keys()) { HITS.delete(k); if (HITS.size < 4000) break; }
   return 0;
 }
 async function rateLimited(env, name, ip, form) {
-  const who = await ipKey(ip);
   if (env.RATE_LIMITER && typeof env.RATE_LIMITER.limit === "function") {
-    try { const { success } = await env.RATE_LIMITER.limit({ key: name + ":" + who }); if (!success) return 60; } catch {}
+    try { const { success } = await env.RATE_LIMITER.limit({ key: name + ":" + ip }); if (!success) return 60; } catch {}
   }
   const now = Date.now();
-  return countHit("ip:" + name + ":" + who, form.rate[0], form.rate[1], now)
+  return countHit("ip:" + name + ":" + ip, form.rate[0], form.rate[1], now)
       || countHit("all:" + name, form.global[0], form.global[1], now);
 }
-
-/* nur für Tests: Blick in den Zähler (enthält keine IP-Adressen) */
-globalThis[Symbol.for("origins2.forms.test")] = { hits: () => HITS, sweep: now => { HITS_SWEPT = 0; sweepHits(now); } };
 
 
 /* =====================================================================
@@ -387,12 +362,7 @@ async function buildFeedback(fd, files) {
   return [message(embed, img ? [img] : [])];
 }
 
-/* Bewerbungen nur ab 16: Selbstauskunft per Häkchen (keine Geburts- oder Ausweisdaten).
-   Das ist keine verifizierte Altersprüfung. */
-function requireAge16(fd) { if (str(fd, "age16") !== "1") fail("age_required"); }
-
 async function buildPromoter(fd, files) {
-  requireAge16(fd);
   const ingame = field(fd, "ingame", { min: 1, max: 40 });
   const discord = field(fd, "discord", { min: 1, max: 40 });
   const link = field(fd, "url", { min: 1, max: 200 });
@@ -414,8 +384,7 @@ async function buildPromoter(fd, files) {
       { name: "Ingame-Name", value: cut(ingame, 100), inline: true },
       { name: "Discord", value: cut(discord, 100), inline: true },
       { name: "Referral-Code", value: cut(code, 30), inline: true },
-      { name: `Kanal (${cut(platform, 60)})`, value: cut(link, 300), inline: false },
-      { name: "Alter", value: MIN_AGE_TEXT, inline: true }
+      { name: `Kanal (${cut(platform, 60)})`, value: cut(link, 300), inline: false }
     ],
     image: { url: `attachment://${img.name}` },
     footer: { text: `Seite: ${lang.toUpperCase()}` },
@@ -424,8 +393,6 @@ async function buildPromoter(fd, files) {
 }
 
 async function buildHelper(fd, files) {
-  requireAge16(fd);
-  if (str(fd, "age") === "unter 16") fail("age_required");
   const ingame = field(fd, "ingame", { min: 1, max: 40 });
   const discord = field(fd, "discord", { min: 1, max: 40 });
   const age = pick(fd, "age", HELPER_AGES);
@@ -456,7 +423,7 @@ async function buildHelper(fd, files) {
       { name: "Über mich / Motivation", value: cut(about, 1000), inline: false }
     ],
     image: { url: `attachment://${img.name}` },
-    footer: { text: `Einwilligung erteilt · Alter ab 16 bestätigt (Selbstauskunft) · Seite: ${lang.toUpperCase()}` },
+    footer: { text: `Einwilligung erteilt · Seite: ${lang.toUpperCase()}` },
     timestamp: new Date().toISOString()
   }, [img])];
 }

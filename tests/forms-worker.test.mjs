@@ -208,7 +208,7 @@ describe("Helfer-Bewerbung", () => {
     assert.equal(byName["Möchte helfen bei"], "Screenshots & Daten sammeln, Testen & Fehler melden");
     assert.equal(byName["Sprachen"], "Deutsch, English");
     assert.equal(byName["Gilde"], "Society");
-    assert.match(c.payload.embeds[0].footer.text, /Einwilligung erteilt · Alter ab 16 bestätigt \(Selbstauskunft\) · Seite: EN/);
+    assert.match(c.payload.embeds[0].footer.text, /Einwilligung erteilt · Seite: EN/);
   });
   test("ohne Einwilligung → 400", async () => {
     const res = await run(makeRequest("helper", { ...VALID.helper, consent: "" }, [image()]));

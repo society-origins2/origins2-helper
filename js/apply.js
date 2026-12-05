@@ -59,15 +59,13 @@ async function submitApply(e) {
   if (!/^https?:\/\//i.test(v.url)) { err.textContent = t("apply.badUrl"); return; }
   if (!/^image\//.test(file.type)) { err.textContent = t("apply.badFile"); return; }
   if (file.size > 8 * 1024 * 1024) { err.textContent = t("apply.tooBig"); return; }
-  // erst ab 16 (Selbstauskunft, keine Geburts- oder Ausweisdaten)
-  if (!document.getElementById("ap-age16").checked) { err.textContent = t("apply.age16Missing"); return; }
 
-  const fields = { ingame: v.ingame, discord: v.discord, url: v.url, code: v.code, age16: "1", lang: LANG, website: applyField("ap-website") };
+  const fields = { ingame: v.ingame, discord: v.discord, url: v.url, code: v.code, lang: LANG, website: applyField("ap-website") };
 
   btn.disabled = true; btn.classList.add("is-busy");
   try {
     const r = await formsSend("promoter", fields, [file]);
-    if (!r.ok) { err.textContent = r.error === "age_required" ? t("apply.age16Missing") : formsErrorText(r, "fb.notReady"); return; }
+    if (!r.ok) { err.textContent = formsErrorText(r, "fb.notReady"); return; }
     try { localStorage.setItem(APPLY_KEY, String(Date.now())); } catch {}
     document.getElementById("apply-form").reset();
     updateShotPreview();
