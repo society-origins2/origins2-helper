@@ -40,6 +40,13 @@ test("Kalender: Zeitraumfilter liefert nur überlappende Termine, sortiert", () 
   assert.ok(occ.length > 0);
   for (const o of occ) assert.ok(o.end >= from && o.start <= to, o.key);
   assert.equal(new Set(occ.map(o => o.key)).size, occ.length, "keine doppelten Termine");
+  // Sortierung wie occurrences(): Saison vor Event, Ganztägiges vor 1-Std.-Events, dann Startzeit
+  const rank = o => [o.kind === "season" ? 0 : 1, o.hour ? 1 : 0, o.start];
+  for (let i = 1; i < occ.length; i++) {
+    const a = rank(occ[i - 1]), b = rank(occ[i]);
+    const cmp = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+    assert.ok(cmp <= 0, `Reihenfolge ${occ[i - 1].key} vor ${occ[i].key}`);
+  }
 });
 
 test("calParse", () => {

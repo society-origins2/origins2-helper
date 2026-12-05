@@ -109,28 +109,117 @@ test("Sprache: ?lang=en schaltet auf Englisch, Umschalter zurück auf Deutsch", 
   await ctx.close();
 });
 
-test("Leistung: Icon-Daten (ca. 356 KB) werden erst beim PNG-Download geladen", { skip }, async () => {
-  const { ctx, page, errors, requests } = await open("/#upp-rechner");
-  assert.ok(!requests.some(u => u.includes("icons-data-full.js")), "beim Seitenaufruf nicht geladen");
-  const btn = page.locator("#upp-dl-png");
+/* PNG prüfen: echte PNG-Datei, erwartete Breite, und im ersten Icon-Feld ist wirklich ein Bild
+   gezeichnet (nicht nur der dunkle Hintergrund #0c0907). x/y = Icon-Position im Export (CSS-Pixel). */
+async function checkPng(page, download, { width, x, y }) {
+  const buf = await readFile(await download.path());
+  assert.equal(buf.subarray(1, 4).toString(), "PNG", "PNG-Signatur");
+  const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+  assert.equal(w, width * 2, `Breite ${w} = ${width}×2 (Retina)`);
+  assert.ok(h > 200, `Höhe ${h}`);
+  const share = await page.evaluate(async ({ b64, x, y }) => {
+    const img = new Image(); img.src = "data:image/png;base64," + b64; await img.decode();
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    const d = g.getImageData(x * 2 + 4, y * 2 + 4, 56, 56).data;   // Inneres des 32×32-Feldes (Rand ausgespart)
+    let diff = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 12) + Math.abs(d[i + 1] - 9) + Math.abs(d[i + 2] - 7) > 40) diff++;
+    return diff / (d.length / 4);
+  }, { b64: buf.toString("base64"), x, y });
+  assert.ok(share > 0.05, `Icon gezeichnet (${(share * 100).toFixed(1)} % Bildpunkte ≠ Hintergrund)`);
+}
+async function download(page, selector) {
+  const btn = page.locator(selector);
   await btn.waitFor({ state: "visible", timeout: 5000 });
-  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), btn.click()]);
-  assert.ok(requests.some(u => u.includes("icons-data-full.js")), "beim Download nachgeladen");
-  assert.equal(await page.evaluate(() => typeof ITEM_ICON_DATA === "object" && Object.keys(ITEM_ICON_DATA).length > 50), true);
-  assert.match(download.suggestedFilename(), /\.png$/);
-  assert.deepEqual(errors, []);
-  await ctx.close();
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), btn.click()]);
+  assert.match(dl.suggestedFilename(), /\.png$/);
+  return dl;
+}
+// Layout laut js/upp.js (downloadPng) bzw. js/skilltree.js (stDownloadPng): erstes Icon bei (PAD, HEAD + 3)
+const UPP_PNG = { width: 640, x: 22, y: 95 };       // Upp-Reihe komplett → > 8 Materialien → 2 Spalten
+const ST_PNG = { width: 390, x: 22, y: 99 };        // eine Skilltree-Stufe → ≤ 10 Items → 1 Spalte
+
+for (const blocked of [false, true]) {
+  const how = blocked ? "Icon-Daten nicht ladbar → normale Bilddateien" : "Icon-Daten nachgeladen";
+  test(`PNG-Export Upp-Rechner (${how})`, { skip }, async () => {
+    const { ctx, page, errors, requests } = await open("/#upp-rechner");
+    assert.ok(!requests.some(u => u.includes("icons-data-full.js")), "beim Seitenaufruf nicht geladen");
+    if (blocked) await ctx.route(u => u.href.includes("icons-data-full.js"), r => r.abort());
+    const dl = await download(page, "#upp-dl-png");
+    assert.ok(requests.some(u => u.includes("icons-data-full.js")), "beim Download angefragt");
+    assert.equal(await page.evaluate(() => typeof ITEM_ICON_DATA === "object"), !blocked);
+    const cols = await page.evaluate(() => listData().items.length > 8 ? 2 : 1);
+    await checkPng(page, dl, cols === 2 ? UPP_PNG : { ...UPP_PNG, width: 380 });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+  test(`PNG-Export Skilltree (${how})`, { skip }, async () => {
+    const { ctx, page, errors } = await open("/?skill=pvm-2#skilltree");
+    if (blocked) await ctx.route(u => u.href.includes("icons-data-full.js"), r => r.abort());
+    const dl = await download(page, "#st-dl-png");
+    const cols = await page.evaluate(() => stListItems().items.length > 10 ? 2 : 1);
+    await checkPng(page, dl, cols === 1 ? ST_PNG : { ...ST_PNG, width: 660 });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test("Mobil-Matrix 320/359/360/375/390 px × DE/EN: Upp, Skilltree, Kalender, Übersetzer", { skip }, async () => {
+  const problems = [];
+  for (const lang of ["de", "en"]) for (const width of [320, 359, 360, 375, 390]) {
+    for (const path of ["/#upp-rechner", "/#skilltree", "/#kalender", "/uebersetzen/"]) {
+      const url = path.replace(/^(\/[^#]*)(#.*)?$/, (m, a, h) => `${a}?lang=${lang}${h || ""}`);
+      const { ctx, page, errors } = await open(url, { width, height: 740, locale: lang === "de" ? "de-DE" : "en-US" });
+      const ov = await overflow(page);
+      if (ov > 0) problems.push(`${lang} ${width}px ${path}: ${ov} px Überlauf`);
+      if (errors.length) problems.push(`${lang} ${width}px ${path}: ${errors.join(" | ")}`);
+      await ctx.close();
+    }
+  }
+  assert.equal(problems.length, 0, problems.join("\n"));
 });
 
-test("Leistung: PNG-Download klappt auch, wenn die Icon-Daten nicht ladbar sind", { skip }, async () => {
-  const { ctx, page, errors } = await open("/#upp-rechner");
-  await ctx.route(u => u.href.includes("icons-data-full.js"), r => r.abort());
-  const btn = page.locator("#upp-dl-png");
-  await btn.waitFor({ state: "visible", timeout: 5000 });
-  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), btn.click()]);
-  assert.match(download.suggestedFilename(), /\.png$/);
-  assert.deepEqual(errors, []);
-  await ctx.close();
+test("Lange Itemnamen in der Upp-Materialauswahl: kein Überlauf, nichts abgeschnitten", { skip }, async () => {
+  const problems = [];
+  for (const width of [320, 359, 360, 390]) {
+    const { ctx, page } = await open("/#upp-rechner", { width, height: 740 });
+    const r = await page.evaluate(() => {
+      const names = [...document.querySelectorAll(".alt-name")];
+      if (!names.length) return { none: true };
+      // längster denkbarer Fall: sehr langer Name ohne Leerzeichen und ein normaler langer Name
+      names.forEach((n, i) => { n.lastChild.textContent = i % 2 ? "Drachenschuppen-Kyanitschwert der Verdammnis" : "Kyanitschwertverzauberungsrollenbehälter"; });
+      const W = document.documentElement.clientWidth, out = [];
+      document.querySelectorAll(".alt-item").forEach(item => {
+        const ir = item.getBoundingClientRect();
+        if (ir.right > W + 0.5) out.push("Element ragt über den Rand");
+        item.querySelectorAll(".alt-name, .seg").forEach(el => {
+          const r = el.getBoundingClientRect();
+          if (r.right > ir.right + 0.5) out.push(`${el.className} ragt aus dem Kasten`);
+          if (el.scrollWidth > el.clientWidth + 1) out.push(`${el.className} abgeschnitten`);
+        });
+      });
+      return { out, sw: document.documentElement.scrollWidth - W };
+    });
+    if (r.none) problems.push(`${width}px: keine Materialauswahl gefunden`);
+    else { if (r.sw > 0) problems.push(`${width}px: ${r.sw} px Überlauf`); r.out.forEach(o => problems.push(`${width}px: ${o}`)); }
+    await ctx.close();
+  }
+  assert.equal(problems.length, 0, problems.join("\n"));
+});
+
+test("Mini-Fenster: keine Fehler, kein Überlauf", { skip }, async () => {
+  const problems = [];
+  const MINIS = [["upp", "upp-rechner", 470, 800], ["skill", "skilltree", 470, 800], ["fish", "event-helper", 470, 800],
+    ["boss", "bosse", 1180, 84], ["dock", "uebersicht", 420, 64], ["ref", "uebersicht", 420, 780]];
+  for (const lang of ["de", "en"]) for (const [mode, hash, width, height] of MINIS) {
+    const { ctx, page, errors, missing } = await open(`/?mini=${mode}&lang=${lang}#${hash}`, { width, height, locale: lang === "de" ? "de-DE" : "en-US" });
+    const ov = await overflow(page);
+    if (ov > 0) problems.push(`${mode}/${lang}: ${ov} px Überlauf`);
+    if (errors.length) problems.push(`${mode}/${lang}: ${errors.join(" | ")}`);
+    if (missing.length) problems.push(`${mode}/${lang}: fehlt ${missing.join(" | ")}`);
+    await ctx.close();
+  }
+  assert.equal(problems.length, 0, problems.join("\n"));
 });
 
 test("Suche: Übersetzer filtert die Liste und zeigt bei keinem Treffer einen Hinweis", { skip }, async t => {

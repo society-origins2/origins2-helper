@@ -912,12 +912,11 @@ body { position: relative; isolation: isolate; }
 .alt-hint { flex-basis: 100%; margin: 0; padding-left: 7.25rem; font-size: 0.72rem; color: var(--color-parch-500); }
 @media (max-width: 639px) {
   .upp-alt > .field-label { min-width: 100%; padding-top: 0; }
-  .alt-item { flex: 1 1 100%; justify-content: space-between; min-width: 0; }
-  .alt-name { white-space: normal; min-width: 0; }
+  /* Name darf umbrechen; reicht der Platz nicht, rutscht der Standard/Enigma-Schalter in die nächste Zeile */
+  .alt-item { flex: 1 1 100%; justify-content: space-between; min-width: 0; flex-wrap: wrap; row-gap: 0.35rem; }
+  .alt-name { white-space: normal; flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; }
   .alt-hint { padding-left: 0; }
 }
-/* sehr schmale Handys: Standard/Enigma-Schalter unter den Itemnamen statt Namen abzuschneiden */
-@media (max-width: 359px) { .alt-item { flex-wrap: wrap; row-gap: 0.35rem; } .alt-name { min-width: max-content; } }
 .is-mini-upp .upp-alt { margin-top: 0.6rem; padding-top: 0.6rem; gap: 0.35rem; }
 .is-mini-upp .upp-alt > .field-label { min-width: 100%; padding-top: 0; }
 .is-mini-upp .alt-item { flex: 1 1 100%; justify-content: space-between; padding: 0.2rem 0.3rem; }

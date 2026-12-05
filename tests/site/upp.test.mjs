@@ -61,17 +61,21 @@ test("Simulation: Mindestkosten = jeder Versuch gelingt", () => {
   }
 });
 
-test("Simulation: Pity garantiert Abschluss auch bei ständigem Pech", () => {
+test("Simulation: Pity garantiert Abschluss auch bei ständigem Pech (Ziel wird erreicht)", () => {
   for (const [id, line] of lines) {
-    for (const downgrade of [false, true]) {
-      const r = S.simulateOnce(line, 0, lastPos(line), downgrade, () => 0.999999);
-      // ohne Herabstufung: höchstens pity+1 Versuche je Stufe
-      if (!downgrade) {
-        const max = line.stages.flatMap(s => s.ups).reduce((a, u) => a + (u.pity == null ? (u.chance === 100 ? 1 : Infinity) : u.pity + 1), 0);
-        assert.ok(r.attempts <= max, `${id}: ${r.attempts} ≤ ${max}`);
-      }
-      assert.ok(r.attempts < 100000, `${id} (downgrade=${downgrade}) endet`);
-    }
+    const ups = line.stages.flatMap(s => s.ups);
+    // ohne Herabstufung: JEDE Stufe braucht bei Dauerpech genau pity+1 Versuche (100 %-Stufen: 1).
+    // Exakte Gleichheit beweist, dass jede Stufe bis zum Ziel durchlaufen wurde.
+    const exact = ups.reduce((a, u) => a + (u.chance === 100 ? 1 : u.pity + 1), 0);
+    assert.ok(ups.every(u => u.chance === 100 || u.pity != null), `${id}: jede unsichere Stufe hat Pity`);
+    const r = S.simulateOnce(line, 0, lastPos(line), false, () => 0.999999);
+    assert.equal(r.attempts, exact, `${id}: ${r.attempts} = ${exact}`);
+    assert.equal(r.fails, exact - ups.length, `${id}: Fehlversuche`);
+    // mit Herabstufung: die Schleife endet nur über „Ziel erreicht“ oder den Sicherheitszähler (100000
+    // Durchläufe = Versuche + Herstellungen). Bleibt die Summe darunter, wurde das Ziel erreicht.
+    const d = S.simulateOnce(line, 0, lastPos(line), true, () => 0.999999);
+    assert.ok(d.attempts + line.stages.length < 100000, `${id}: Herabstufung endet am Ziel (${d.attempts})`);
+    assert.ok(d.attempts >= exact, `${id}: Herabstufung nie billiger`);
   }
 });
 

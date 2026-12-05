@@ -773,6 +773,17 @@ function downloadTxt() {
   if (typeof toast === "function") toast(t("upp.savedTxt"));
 }
 
+/* Bildquelle für den PNG-Export: Data-URL, falls geladen, sonst die normale Bilddatei.
+   Deckt auch gemischte Cache-Stände ab (alte icons-data.js mit Daten direkt / neuer Nachlader). */
+function exportIconSrc(id) {
+  const u = typeof itemIconDataUrl === "function" ? itemIconDataUrl(id)
+    : (typeof ITEM_ICON_DATA !== "undefined" && ITEM_ICON_DATA && ITEM_ICON_DATA[id]) || null;
+  return u || itemInfo(id).icon;
+}
+async function prepareExportIcons() {
+  if (typeof loadItemIconData === "function") { try { await loadItemIconData(); } catch {} }
+}
+
 function loadImg(src) {
   return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 }
@@ -811,8 +822,8 @@ async function downloadPng() {
 
   // Zeilen
   const colW = (W - PAD * 2 - (cols - 1) * 18) / cols;
-  if (typeof loadItemIconData === "function") await loadItemIconData();
-  const icons = await Promise.all(d.items.map(i => loadImg((typeof itemIconDataUrl === "function" && itemIconDataUrl(i.id)) || itemInfo(i.id).icon)));
+  await prepareExportIcons();
+  const icons = await Promise.all(d.items.map(i => loadImg(exportIconSrc(i.id))));
   d.items.forEach((it, idx) => {
     const col = cols === 2 ? Math.floor(idx / rows) : 0, row = cols === 2 ? idx % rows : idx;
     const x = PAD + col * (colW + 18), y = HEAD + row * ROW;

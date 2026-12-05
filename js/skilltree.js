@@ -316,8 +316,8 @@ async function stDownloadPng() {
   g.fillText(t("st.stagesTotal", tot.stages) + (stKeyOwned ? "" : " · " + L(SKILL_KEY) + " 1×"), PAD, 74);
   g.fillStyle = "rgba(212,162,76,0.18)"; g.fillRect(PAD, HEAD - 8, W - PAD * 2, 1);
   const colW = (W - PAD * 2 - (cols - 1) * 18) / cols;
-  if (typeof loadItemIconData === "function") await loadItemIconData();
-  const icons = await Promise.all(items.map(i => loadImg((typeof itemIconDataUrl === "function" && itemIconDataUrl(i.id)) || itemInfo(i.id).icon)));
+  if (typeof prepareExportIcons === "function") await prepareExportIcons();
+  const icons = await Promise.all(items.map(i => loadImg(typeof exportIconSrc === "function" ? exportIconSrc(i.id) : itemInfo(i.id).icon)));
   items.forEach((it, idx) => {
     const col = cols === 2 ? Math.floor(idx / rows) : 0, row = cols === 2 ? idx % rows : idx;
     const x = PAD + col * (colW + 18), y = HEAD + row * ROW;
