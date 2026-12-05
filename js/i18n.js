@@ -140,6 +140,7 @@ const I18N = {
     "fp.otherPiece": "Anderes Teil",
     "fp.manualHint": "Lieber woanders hin? Tipp einfach aufs Brett – das Teil wird dort eingetragen.",
     "fp.noFit": "Da passt das Teil nicht hin.",
+    "fp.failed": "Berechnung fehlgeschlagen – bitte das Teil noch einmal wählen.",
     "fp.luxNow": "Tipp: Öffne jetzt eine Luxus-Truhe.",
     "fp.luxLater": "Tipp: Heb dir die Luxus-Truhe noch auf und öffne eine normale.",
     "fp.doneTitle": "Puzzle fertig! 🎉",
@@ -602,6 +603,7 @@ const I18N = {
     "fp.otherPiece": "Other piece",
     "fp.manualHint": "Want it somewhere else? Just tap the board – the piece is placed there.",
     "fp.noFit": "The piece doesn't fit there.",
+    "fp.failed": "Calculation failed – please pick the piece again.",
     "fp.luxNow": "Tip: open a luxury box now.",
     "fp.luxLater": "Tip: save the luxury box for later and open a normal one.",
     "fp.doneTitle": "Puzzle done! 🎉",
@@ -982,6 +984,12 @@ function setLang(lang) {
   if (lang !== "de" && lang !== "en" || lang === LANG) return;
   LANG = lang;
   try { localStorage.setItem(LANG_KEY, lang); } catch {}
+  // ?lang= in der Adresse hat beim Laden Vorrang → bei bewusstem Wechsel mitziehen, sonst kehrt ein
+  // Neuladen/Zurück zur alten Sprache zurück (andere Parameter und Anker bleiben erhalten)
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has("lang") && u.searchParams.get("lang") !== lang) { u.searchParams.set("lang", lang); history.replaceState(history.state, "", u.href); }
+  } catch {}
   applyI18n();
   window.dispatchEvent(new CustomEvent("langchange", { detail: lang }));
 }

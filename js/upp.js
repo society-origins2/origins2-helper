@@ -47,7 +47,8 @@ function miniSize(mode) {
 function miniResize(w, h) {
   // Im schwebenden Fenster läuft die Seite in einem iframe: das Fenster selbst um die Größe bitten
   // (klappt auch, wenn die Seite lokal als Datei geöffnet ist)
-  if (window.parent !== window) { try { window.parent.postMessage({ o2hResize: [w, h] }, "*"); } catch {} return; }
+  // Ziel: eigener Ursprung (das schwebende Fenster teilt ihn); nur bei lokal geöffneter Datei ("null") geht es nicht anders als "*"
+  if (window.parent !== window) { try { window.parent.postMessage({ o2hResize: [w, h] }, location.origin && location.origin !== "null" ? location.origin : "*"); } catch {} return; }
   try { window.resizeTo(w + (window.outerWidth - window.innerWidth), h + (window.outerHeight - window.innerHeight)); } catch {}
 }
 function miniGo(mode) {
@@ -205,14 +206,23 @@ const LIST_VIEW_KEY = "o2h.listView";   // "grid" (Kacheln, Standard) oder "tabl
 const PRICE_EDIT_KEY = "o2h.priceEdit"; // Preisfelder in den Kacheln sichtbar?
 const BOUGHT_KEY = "o2h.bought";        // abgehakte (gekaufte) Materialien pro Auswahl: { "reihe|start|ziel": ["mat-01", …] }
 let uppJustBought = null; // nur die gerade abgehakte Kachel bekommt den Stift-Strich animiert
-function loadBought() { try { return JSON.parse(localStorage.getItem(BOUGHT_KEY) || "{}"); } catch { return {}; } }
+/* gespeichertes JSON-Objekt lesen; falscher Typ (null, Array, Zahl …) → leeres Objekt, Werte je Schlüssel geprüft */
+function lsObj(key, okValue) {
+  let v; try { v = JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  const out = {};
+  for (const [k, x] of Object.entries(v)) if (!okValue || okValue(x)) out[k] = x;
+  return out;
+}
+const isStrList = x => Array.isArray(x) && x.every(y => typeof y === "string");
+function loadBought() { return lsObj(BOUGHT_KEY, isStrList); }
 function saveBought(b) {
   const keys = Object.keys(b); if (keys.length > 30) keys.slice(0, keys.length - 30).forEach(k => delete b[k]); // nur die letzten 30 Auswahlen merken
   lsSet(BOUGHT_KEY, JSON.stringify(b));
 }
 /* Alternatives Material (z. B. Enigma) pro Stufe: { "reihe": { "2": "enigma", … } } */
 const ALT_KEY = "o2h.uppAlt";
-function loadAlt() { try { return JSON.parse(localStorage.getItem(ALT_KEY) || "{}"); } catch { return {}; } }
+function loadAlt() { return lsObj(ALT_KEY, x => !!x && typeof x === "object" && !Array.isArray(x) && Object.values(x).every(y => typeof y === "string")); }
 function lineAlt(lineId) { return loadAlt()[lineId] || {}; }
 function setLineAlt(lineId, sel) {
   const all = loadAlt(); delete all[lineId];
@@ -263,25 +273,40 @@ function fmtYang(v) {
 }
 function fmtNum(v) { return Math.round(v).toLocaleString(LANG === "de" ? "de-DE" : "en-US"); }
 
-/* „1,5kk“, „500k“, „1200000“ → Zahl */
-function parseYang(str) {
-  if (str == null) return 0;
-  let s = String(str).trim().toLowerCase().replace(/\s/g, "").replace(",", ".");
-  if (!s) return 0;
-  let mul = 1;
-  const m = s.match(/(k+)$/);
-  if (m) { mul = Math.pow(1000, m[1].length); s = s.slice(0, -m[1].length); }
-  else s = s.replace(/\./g, "");
-  const n = parseFloat(s);
-  return isFinite(n) ? n * mul : 0;
+/* Preis im Eingabefeld: verlustfrei (kein Runden) – Kurzform nur, wenn sie exakt und kurz ist, sonst ganze Zahl mit Trennern */
+function fmtYangEdit(v) {
+  v = Math.round(v);
+  for (const [n, u] of [[1e9, "kkk"], [1e6, "kk"], [1e3, "k"]]) {
+    if (Math.abs(v) >= n && v % (n / 100) === 0) {        // höchstens 2 Nachkommastellen, z. B. 1,5kk / 2,25k
+      const s = String(v / n);
+      return (LANG === "de" ? s.replace(".", ",") : s) + u;
+    }
+  }
+  return fmtNum(v);
 }
 
-function loadPrices() { try { return JSON.parse(localStorage.getItem(PRICE_KEY) || "{}"); } catch { return {}; } }
+/* „1,5kk“, „500k“, „1.234.567“, „1,234,567“, „1200000“ → Zahl (ganze Yang); Ungültiges → 0
+   Mit k/kk/kkk: Dezimalkomma oder -punkt erlaubt (1,5kk = 1.5kk). Ohne Suffix: ganze Zahl,
+   Tausendertrenner . oder , in Dreiergruppen. Alles andere („12abc“, „2kkkk“, „1e5“) ist ungültig. */
+function parseYang(str) {
+  if (str == null) return 0;
+  const s = String(str).trim().toLowerCase().replace(/[\s\u00a0\u202f']/g, "");
+  if (!s) return 0;
+  let n;
+  const m = s.match(/^(\d+(?:[.,]\d+)?)(k{1,3})$/);
+  if (m) n = parseFloat(m[1].replace(",", ".")) * Math.pow(1000, m[2].length);
+  else if (/^\d+$/.test(s) || /^\d{1,3}(\.\d{3})+$/.test(s) || /^\d{1,3}(,\d{3})+$/.test(s)) n = Number(s.replace(/[.,]/g, ""));
+  else return 0;
+  n = Math.round(n);
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
+}
+
+function loadPrices() { return lsObj(PRICE_KEY, x => typeof x === "number" && Number.isFinite(x) && x > 0); }
 function savePrices(p) { try { localStorage.setItem(PRICE_KEY, JSON.stringify(p)); } catch {} }
 /* Preisfeld mit ×-Knopf zum Löschen – benutzt von Upp-Kalkulator und Skilltree */
 function priceField(id, prices) {
   const p = prices[id] || 0;
-  return `<span class="price-wrap"><input type="text" inputmode="decimal" value="${p ? uEsc(fmtYang(p)) : ""}" placeholder="${uEsc(t("upp.price"))}" data-price="${uEsc(id)}" aria-label="${uEsc(t("upp.priceAria", itemName(id)))}">${
+  return `<span class="price-wrap"><input type="text" inputmode="decimal" value="${p ? uEsc(fmtYangEdit(p)) : ""}" placeholder="${uEsc(t("upp.price"))}" data-price="${uEsc(id)}" aria-label="${uEsc(t("upp.priceAria", itemName(id)))}">${
     p ? `<button type="button" class="price-clear" data-clear="${uEsc(id)}" aria-label="${uEsc(t("upp.priceClear"))}" title="${uEsc(t("upp.priceClear"))}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8"/></svg></button>` : ""}</span>`;
 }
 /* Preisfelder in einem Bereich verdrahten; danach rerender() (+ den jeweils anderen Rechner auffrischen) */
@@ -387,7 +412,12 @@ function orderedMatIds(line, from, to, ids) {
 let uppLast = null;
 
 function uppState() {
-  try { return JSON.parse(localStorage.getItem(UPP_STATE_KEY) || "{}"); } catch { return {}; }
+  const st = lsObj(UPP_STATE_KEY);
+  if (typeof st.line !== "string") delete st.line;
+  if (typeof st.cls !== "string") delete st.cls;
+  if (!Number.isFinite(st.from)) delete st.from;
+  if (!Number.isFinite(st.to)) delete st.to;
+  return st;
 }
 function saveUppState(s) { try { localStorage.setItem(UPP_STATE_KEY, JSON.stringify(s)); } catch {} }
 
@@ -716,7 +746,7 @@ function shareUpp() {
   const lineId = document.getElementById("upp-line").value;
   const params = { line: lineId, from, to, lang: LANG };
   const alt = Object.keys(lineAlt(lineId)).filter(i => lineAlt(lineId)[i] === "enigma");
-  if (alt.length) params.alt = alt.join(",");   // Stufen mit Enigma-Material
+  params.alt = alt.join(",");   // Stufen mit Enigma-Material – immer gesetzt (auch leer), damit gespeicherte Auswahl beim Empfänger nicht greift
   const url = shareUrl(params).replace(/#.*$/, "") + "#upp-rechner";
   shareLinkOrCopy(url, t("upp.shareText", `${posLabel(uppLast.line, from)} → ${posLabel(uppLast.line, to)}`));
 }
@@ -983,8 +1013,11 @@ async function openMiniWindow(mode, hash, title, size) {
       const d = pip.document;
       // Größenwünsche aus dem Inhalt (Auf-/Zuklappen) umsetzen
       pip.addEventListener("message", e => {
-        const r = e.data && e.data.o2hResize; if (!Array.isArray(r)) return;
-        try { pip.resizeTo(r[0] + (pip.outerWidth - pip.innerWidth), r[1] + (pip.outerHeight - pip.innerHeight)); } catch {}
+        if (e.source !== f.contentWindow) return;   // nur der eigene Inhalt darf die Größe ändern
+        const r = e.data && e.data.o2hResize;
+        if (!Array.isArray(r) || r.length !== 2 || !r.every(Number.isFinite)) return;
+        const w = Math.min(Math.max(Math.round(r[0]), 200), 2000), h = Math.min(Math.max(Math.round(r[1]), 60), 2000);
+        try { pip.resizeTo(w + (pip.outerWidth - pip.innerWidth), h + (pip.outerHeight - pip.innerHeight)); } catch {}
       });
       d.title = "Origins2 Helper";
       d.body.style.cssText = "margin:0;background:#110d09;overflow:hidden";

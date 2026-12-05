@@ -16,7 +16,10 @@ function fakeElement() {
   });
 }
 
-export function loadScripts(files, { search = "", lang = "de" } = {}) {
+/* globals: zusätzliche/ersetzte Browser-Attrappen (z. B. eigener localStorage, history, Date).
+   Rückgabe: alle obersten Namen der Skripte; __ctx ist der globale Kontext (zum Ersetzen von
+   Funktionsdeklarationen wie fpAsk/ping in Tests). */
+export function loadScripts(files, { search = "", lang = "de", globals = {} } = {}) {
   const store = new Map();
   const ctx = {
     console, Math, Date, JSON, Intl, URL, URLSearchParams, Promise, setTimeout, clearTimeout,
@@ -24,7 +27,10 @@ export function loadScripts(files, { search = "", lang = "de" } = {}) {
     navigator: { language: lang, languages: [lang] },
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     document: new Proxy({}, { get: (t, k) => k === "currentScript" ? null : fakeElement() }),
-    addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} })
+    addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; }, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    CustomEvent: class CustomEvent { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } },
+    history: { state: null, replaceState() {}, pushState() {} },
+    ...globals
   };
   ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
@@ -34,6 +40,6 @@ export function loadScripts(files, { search = "", lang = "de" } = {}) {
   // auch Mehrfach-Deklarationen wie „const FW = 6, FH = 4, FULL = …“ (Fehltreffer sind harmlos: typeof-Schutz unten)
   for (const m of code.matchAll(/^(?:const|let|var)\s+([^\n]*)/gm))
     for (const n of m[1].matchAll(/,\s*([A-Za-z_$][\w$]*)\s*=(?!=)/g)) names.add(n[1]);
-  vm.runInContext(code + `\n;globalThis.__exports = { ${[...names].map(n => `get ${n}() { return typeof ${n} === "undefined" ? undefined : ${n}; }`).join(", ")} };`, ctx, { filename: files.join("+") });
+  vm.runInContext(code + `\n;globalThis.__exports = { ${[...names].map(n => `get ${n}() { return typeof ${n} === "undefined" ? undefined : ${n}; }`).join(", ")}, get __ctx() { return globalThis; } };`, ctx, { filename: files.join("+") });
   return ctx.__exports;
 }
