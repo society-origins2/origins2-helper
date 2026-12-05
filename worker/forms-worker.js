@@ -13,7 +13,8 @@
      WEBHOOK_PROMOTER     Promoter-Bewerbungen                (optional)
      WEBHOOK_WIKI         Wiki-Sammelstelle                   (optional, sonst WEBHOOK_FEEDBACK)
      WEBHOOK_TRANSLATION  Übersetzer-Tool                     (optional, sonst WEBHOOK_FEEDBACK)
-     TURNSTILE_SECRET     Cloudflare Turnstile (Bot-Schutz)    (empfohlen; gesetzt = für ALLE Formulare Pflicht)
+     TURNSTILE_SECRET     Cloudflare Turnstile (Bot-Schutz)    (gesetzt = für ALLE Formulare Pflicht;
+                          feedback nimmt ohne dieses Secret gar nicht an – 503 not_configured)
    Text-Variablen:
      ALLOWED_ORIGINS      z. B. https://society-origins2.github.io
      FEEDBACK_OPEN        "1" = Bug-/Ideenmeldungen annehmen. Fehlt oder anders → 503 not_open
@@ -80,9 +81,11 @@ const ICON_SKIP_TEXT = "nicht benötigt (Teil einer Ingame-Textur o. Ä.)";   //
    access    = "public" | "disabled" | "freund"
                disabled: sofort 404, ohne Körper zu lesen, ohne Turnstile, ohne Discord
                freund:   nur eingeladene Freunde (Phase 1: geschlossen, 503 not_open)
-   gate      = Text-Variable, die "1" sein muss, damit ein öffentliches Formular annimmt */
+   gate      = Text-Variable, die "1" sein muss, damit ein öffentliches Formular annimmt
+   captcha   = true: nimmt nur an, wenn TURNSTILE_SECRET gesetzt ist (sonst 503 not_configured) –
+               ein öffentliches Formular ist nie ohne serverseitigen Bot-Schutz offen */
 const FORMS = {
-  feedback:      { access: "public", gate: "FEEDBACK_OPEN", secrets: ["WEBHOOK_FEEDBACK"], rate: [3, 600], global: [30, 60], minFillMs: 3000, files: { min: 0, max: 1, kind: "image" }, build: buildFeedback,
+  feedback:      { access: "public", gate: "FEEDBACK_OPEN", captcha: true, secrets: ["WEBHOOK_FEEDBACK"], rate: [3, 600], global: [30, 60], minFillMs: 3000, files: { min: 0, max: 1, kind: "image" }, build: buildFeedback,
                    fields: ["type", "area", "text", "discord", "page", "device", "lang"] },
   promoter:      { access: "disabled", secrets: ["WEBHOOK_PROMOTER"], rate: [2, 600], global: [20, 60], minFillMs: 3000, files: { min: 1, max: 1, kind: "image" }, build: buildPromoter,
                    fields: ["ingame", "discord", "url", "code", "lang"] },
@@ -137,6 +140,8 @@ async function handle(request, env) {
   if (form.access !== "public") return json({ error: "not_open" }, 503, cors);
   // Öffentliche Formulare nur nach ausdrücklicher Freischaltung (fail closed)
   if (form.gate && env[form.gate] !== "1") return json({ error: "not_open" }, 503, cors);
+  // … und nie ohne wirksamen Bot-Schutz: ohne TURNSTILE_SECRET bleibt es zu (fail closed)
+  if (form.captcha && !env.TURNSTILE_SECRET) return json({ error: "not_configured" }, 503, cors);
 
   const hook = form.secrets.map(k => env[k]).find(v => typeof v === "string" && /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\//.test(v));
   if (!hook) return json({ error: "not_configured" }, 503, cors);

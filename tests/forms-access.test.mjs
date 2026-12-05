@@ -101,12 +101,34 @@ describe("Feedback nur nach ausdrücklicher Freischaltung", () => {
       assert.equal(mock.calls.length, 0);
     });
   }
-  test('FEEDBACK_OPEN "1": anonyme Meldung ohne Discord-Namen geht durch', async () => {
+  test('FEEDBACK_OPEN "1" mit Turnstile: anonyme Meldung ohne Discord-Namen geht durch', async () => {
     mock = mockDiscord();
     const { discord, ...anon } = VALID.feedback;
-    const res = await run(makeRequest("feedback", anon));
+    const res = await run(makeRequest("feedback", { ...anon, _token: TURNSTILE_OK }), FULL_ENV);
     assert.equal(res.status, 200);
     assert.equal(mock.calls.length, 1);
+    assert.equal(mock.verifications.length, 1, "Turnstile nicht geprüft");
+  });
+  /* Befund P2 ChatGPT 2 (HQ #13): geplantes Produktionsprofil ohne Secret darf nicht annehmen */
+  for (const [label, secret] of [["fehlt", undefined], ["leer", ""]]) {
+    test(`FEEDBACK_OPEN "1", TURNSTILE_SECRET ${label}: 503 not_configured, Körper ungelesen, nichts gesendet`, async () => {
+      mock = mockDiscord();
+      const { TURNSTILE_SECRET, ...env } = FULL_ENV;
+      const { req, state } = trapRequest("feedback");
+      const res = await run(req, secret === undefined ? env : { ...env, TURNSTILE_SECRET: secret });
+      assert.equal(res.status, 503);
+      assert.deepEqual(await body(res), { error: "not_configured" });
+      assert.equal(state.read, false);
+      assert.equal(mock.calls.length, 0);
+      assert.equal(mock.verifications.length, 0);
+    });
+  }
+  test("FEEDBACK_OPEN \"1\" mit Secret, aber ohne gültiges Token: 403 captcha, nichts gesendet", async () => {
+    mock = mockDiscord();
+    const { discord, ...anon } = VALID.feedback;
+    const res = await run(makeRequest("feedback", anon), FULL_ENV);
+    assert.equal(res.status, 403);
+    assert.equal(mock.calls.length, 0);
   });
 });
 
@@ -122,5 +144,24 @@ describe("Routing", () => {
   test("Health bleibt erreichbar", async () => {
     const res = await run(new Request("https://forms.example.workers.dev/health", { headers: { Origin: ORIGIN } }));
     assert.equal(res.status, 200);
+  });
+});
+
+/* Befund P2 ChatGPT 2 (HQ #13): offene Testkopie klar getrennt, nie Deploy-Quelle */
+describe("Testkopie des Workers (tests/worker-open.mjs)", () => {
+  test("liegt nur im Temp-Verzeichnis, trägt Warnkopf und wird nirgends außerhalb der Tests verwendet", async () => {
+    const { OPEN_COPY } = await import("./worker-open.mjs");
+    const { tmpdir } = await import("node:os");
+    const { readFileSync } = await import("node:fs");
+    const { execFileSync } = await import("node:child_process");
+    const { fileURLToPath } = await import("node:url");
+    assert.ok(OPEN_COPY.startsWith(tmpdir()), OPEN_COPY);
+    assert.match(readFileSync(OPEN_COPY, "utf8"), /^\/\* TESTKOPIE .* NIEMALS DEPLOYEN/);
+    const root = fileURLToPath(new URL("..", import.meta.url));
+    const tracked = execFileSync("git", ["-C", root, "ls-files"], { encoding: "utf8" }).split("\n").filter(Boolean);
+    assert.ok(!tracked.some(f => /forms-worker-open/.test(f)), "Testkopie im Repository");
+    const users = tracked.filter(f => !f.startsWith("tests/") && /\.(m?js|json|toml|md|ya?ml)$/.test(f))
+      .filter(f => /worker-open/.test(readFileSync(root + f, "utf8")));
+    assert.deepEqual(users, [], "worker-open außerhalb der Tests erwähnt");
   });
 });

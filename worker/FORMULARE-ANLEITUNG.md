@@ -48,7 +48,7 @@ Beim Worker: **Settings** → **Variables and Secrets** → **Add**.
 | **Secret** | `WEBHOOK_WIKI` | optional: eigener Kanal für die Wiki-Sammelstelle |
 | **Secret** | `WEBHOOK_TRANSLATION` | optional: eigener Kanal für Übersetzungen |
 | Text | `ALLOWED_ORIGINS` | `https://society-origins2.github.io` |
-| **Secret** | `TURNSTILE_SECRET` | empfohlen: Secret-Key von Cloudflare Turnstile (siehe Schritt 7) |
+| **Secret** | `TURNSTILE_SECRET` | Secret-Key von Cloudflare Turnstile (siehe Schritt 7) – Pflicht, damit Feedback annimmt |
 
 - Bei Secrets unbedingt den Typ **Secret** wählen (nicht „Text“) – dann ist der Wert nach dem Speichern nicht mehr lesbar.
 - Fehlt ein Secret für ein Formular, antwortet der Worker „nicht eingerichtet“ und das Formular zeigt „gleich startklar“.
@@ -99,7 +99,7 @@ Merkt Cloudflare bei einem Besucher etwas, erscheint unten auf der Seite kurz ei
 Projektleitungsentscheidung vom 2026-12-05: Helfer und Promoter sind ausschließlich persönlich eingeladene Freunde.
 - **Bewerbungen** (`promoter`, `helper`) sind im Worker abgeschaltet: Antwort `404 {"error":"disabled"}`, ohne den Inhalt zu lesen. Der Code bleibt für später. Die Secrets `WEBHOOK_HELPER` und `WEBHOOK_PROMOTER` können bei Cloudflare gelöscht werden.
 - **Wiki-Sammelstelle und Übersetzer** (`wiki-upload`, `wiki-event`, `wiki-icons`, `translation`) bleiben bis zur Anmeldung (Phase 2) geschlossen: `503 {"error":"not_open"}`.
-- **Bug-/Ideenmeldungen** nimmt der Worker nur an, wenn die Text-Variable `FEEDBACK_OPEN` genau `1` ist. Ohne sie antwortet er mit `503 not_open`. **Erst setzen, wenn LEG-01 rechtlich geklärt und freigegeben ist.** Auf der Seite muss zusätzlich `FORMS_ENABLED.feedback = true` in `js/forms-api.js` stehen.
+- **Bug-/Ideenmeldungen** nimmt der Worker nur an, wenn die Text-Variable `FEEDBACK_OPEN` genau `1` ist. Ohne sie antwortet er mit `503 not_open`. Zusätzlich muss `TURNSTILE_SECRET` gesetzt sein – sonst antwortet er `503 not_configured` (öffentlich nie ohne serverseitigen Bot-Schutz). **Erst setzen, wenn LEG-01 rechtlich geklärt und freigegeben ist.** Auf der Seite muss zusätzlich `FORMS_ENABLED.feedback = true` in `js/forms-api.js` stehen.
 - Auf der Seite steuern `FORMS_ENABLED` (je Formular) und `APPLICATIONS_ENABLED` (Bewerbungs-Knöpfe) in `js/forms-api.js`, was sendet bzw. sichtbar ist. Standard: alles aus.
 
 ## Schutz gegen Spam und Missbrauch (was der Worker tut)
