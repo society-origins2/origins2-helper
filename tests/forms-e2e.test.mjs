@@ -87,7 +87,7 @@ async function page({ configured = true, turnstile = false, noLocalWait = false,
     ctx.requests.push(req.url());
     const headers = { ...req.headers(), origin: base, "cf-connecting-ip": "203.0." + Math.floor(++ipNo / 250) + "." + (ipNo % 250) };
     const res = await worker.fetch(new Request(req.url(), { method: req.method(), headers, body: req.method() === "POST" ? req.postDataBuffer() : undefined }),
-      { ...HOOKS, ALLOWED_ORIGINS: base, ...(real ? {} : { FEEDBACK_OPEN: "1" }), ...(turnstile ? { TURNSTILE_SECRET: "test-secret" } : {}) });
+      { ...HOOKS, ALLOWED_ORIGINS: base, ...(real ? {} : { FEEDBACK_OPEN: "1", FRIENDS_OPEN: "1" }), ...(turnstile ? { TURNSTILE_SECRET: "test-secret" } : {}) });
     await r.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
   });
   const p = await ctx.newPage();
@@ -208,7 +208,8 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
     before(() => { checks = discord.verifications.length; });
     after(() => {
       // mit Turnstile wird jede Sendung einzeln bei (simuliertem) Cloudflare geprüft, ohne nie
-      if (turnstile) assert.equal(discord.verifications.length - checks, 11, "eine Prüfung je Sendung (Upload = 2 Teile)");
+      // (Sammelstelle und Übersetzer laufen nur noch angemeldet und ohne Turnstile → friends-e2e)
+      if (turnstile) assert.equal(discord.verifications.length - checks, 3, "eine Prüfung je Sendung");
       else assert.equal(discord.verifications.length, checks);
     });
     test("Bugs & Ideen mit Screenshot", async () => {
@@ -274,118 +275,7 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       await p.ctx.close();
     });
 
-    test("Wiki-Sammelstelle: 12 Screenshots → 2 Discord-Nachrichten", async () => {
-      const before = discord.calls.length;
-      const p = await page({ turnstile });
-      await p.goto(base + "/wiki-sammeln/index.html");
-      await p.waitForFunction(() => document.querySelectorAll("#ws-pack option[value]:not([value=''])").length > 0);
-      const pack = await p.$eval("#ws-pack option[value]:not([value=''])", o => o.value);
-      await p.selectOption("#ws-pack", pack);
-      await p.fill("#ws-who", "Akrios");
-      await p.setInputFiles("#ws-files", Array.from({ length: 12 }, (_, i) => png(`wiki-${i + 1}.png`)));
-      await p.check("#ws-consent");
-      await p.waitForTimeout(2100);
-      await p.click("#ws-submit");
-      await p.waitForSelector("#ws-ok:not([hidden])", { timeout: 15000 });
-      const sent = discord.calls.slice(before);
-      assert.equal(sent.length, 2);
-      assert.ok(sent.every(c => c.url === HOOKS.WEBHOOK_WIKI));
-      assert.equal(sent[0].files.length, 10);
-      assert.equal(sent[0].payload.embeds[0].fields[2].value, "12");
-      assert.deepEqual(sent[1].files.map(f => f.name), ["bild-11.png", "bild-12.png"]);
-      assert.match(sent[1].payload.content, /^↳ Teil 2\/2 – Akrios/);
-      assert.deepEqual(p.errors, []);
-      await p.ctx.close();
-    });
-
-    test("Wiki-Sammelstelle: Icon-Namen", async () => {
-      const p = await page({ turnstile });
-      await p.goto(base + "/wiki-sammeln/index.html");
-      await p.waitForFunction(() => window.wsIconApi);
-      await p.evaluate(() => window.wsIconApi.ready);
-      await p.evaluate(() => window.wsIconApi.send([{ id: "icon-001", name: "Testname" }, { id: "icon-002", skip: true }], "Akrios"));
-      const c = discord.calls.at(-1);
-      assert.equal(c.url, HOOKS.WEBHOOK_WIKI);
-      assert.match(c.payload.embeds[0].description, /^`icon-001` → \*\*Testname\*\*/);
-      assert.match(c.payload.embeds[0].description, /`icon-002` → 🚫 \*\*nicht benötigt/);
-      assert.deepEqual(p.errors, []);
-      await p.ctx.close();
-    });
-
-    test("Übersetzer-Tool: Datei direkt senden", async () => {
-      const p = await page({ turnstile });
-      await p.goto(base + "/uebersetzen/index.html");
-      await p.fill("#tr-who", "Akrios");
-      await p.evaluate(() => { state.who = "Akrios"; state.entries[ITEMS[0].id] = { en: "Test Name" }; });
-      await p.click("#tr-send");
-      await p.waitForFunction(() => /./.test(document.getElementById("tr-msg").textContent));
-      const c = discord.calls.at(-1);
-      assert.equal(c.url, HOOKS.WEBHOOK_TRANSLATION);
-      const file = JSON.parse(c.files[0].text);
-      assert.equal(file.von, "Akrios");
-      assert.equal(file.items[0].en.neu, "Test Name");
-      assert.deepEqual(p.errors, []);
-      await p.ctx.close();
-    });
-
-    test("Wiki-Sammelstelle: Paket übernehmen und freigeben", async () => {
-      const before = discord.calls.length;
-      const p = await page({ turnstile });
-      await p.goto(base + "/wiki-sammeln/index.html");
-      await p.click("#ws-open");
-      const pfad = await p.getAttribute("[data-take]", "data-take");
-      await p.click(`[data-take="${pfad}"]`);
-      await p.fill("#ws-take-who", "Akrios");
-      await p.check("#ws-take-consent");
-      await p.click("#ws-take-go");
-      await waitCalls(before + 1);
-      await p.click(`[data-release="${pfad}"]`);                       // 1. Klick: nachfragen
-      await p.click(`[data-release="${pfad}"]`);                       // 2. Klick: freigeben
-      await waitCalls(before + 2);
-      const [take, release] = discord.calls.slice(before).map(c => c.payload.embeds[0]);
-      assert.match(take.title, /übernommen/i);
-      assert.match(release.title, /freigegeben/i);
-      assert.ok([take, release].every(e => e.footer.text === FOOTER));
-      assert.deepEqual(p.errors, []);
-      await p.ctx.close();
-    });
-
-    test("Wiki-Sammelstelle: Kommentar und Antwort auf offene Frage", async () => {
-      const before = discord.calls.length;
-      const p = await page({ turnstile });
-      await p.goto(base + "/wiki-sammeln/index.html");
-      await p.click("#ws-open");
-      const pfad = await p.getAttribute("[data-take]", "data-take");
-      await p.evaluate(pf => openData(pf), pfad);
-      await p.waitForSelector(".wq-card [data-toggle]");
-      // Kommentar
-      await p.fill("#ws-c-who", "Akrios");
-      await p.selectOption("#ws-c-art", "korrektur");
-      await p.fill("#ws-c-stelle", "Drops");
-      await p.fill("#ws-c-text", "Der Drop fehlt @here");
-      await p.check("#ws-c-consent");
-      await p.click("#ws-c-go");
-      await p.waitForSelector("#ws-c-ok:not([hidden])");
-      await waitCalls(before + 1);
-      // Antwort
-      await p.fill("#wq-who", "Akrios");
-      await p.check("#wq-consent");
-      await p.click(".wq-card [data-toggle]");
-      await p.fill(".wq-card textarea", "Er heißt Testboss.");
-      await p.click(".wq-card [data-send]");
-      await waitCalls(before + 2);
-      const [comment, answer] = discord.calls.slice(before).map(c => c.payload.embeds[0]);
-      const text = comment.fields.find(f => f.name === "Text").value;
-    assert.ok(text.includes("Der Drop fehlt") && !text.includes("@here"));
-    assert.equal(comment.fields.find(f => f.name === "Bezug").value, "Drops");
-      assert.ok(JSON.stringify(answer).includes("Wie heißt der Boss?"));
-      assert.ok(JSON.stringify(answer).includes("Er heißt Testboss."));
-      assert.ok([comment, answer].every(e => e.footer.text === FOOTER));
-      assert.ok(discord.calls.slice(before).every(c => c.url === HOOKS.WEBHOOK_WIKI));
-      assert.deepEqual(p.errors, []);
-      await p.ctx.close();
-    });
-
+    // Wiki-Sammelstelle und Übersetzer: nur noch mit Anmeldung → tests/friends-e2e.test.mjs
   });
 
   /* LEG-01 Phase 1: echte Einstellungen der Seite, Worker-Adresse gesetzt (wie nach PR #3) */
@@ -466,15 +356,16 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       await p.ctx.close();
     });
 
-    test("Übersetzer: Senden abgeschaltet, keine Anfrage", async () => {
+    test("Übersetzer: Werkzeug verborgen (nur für angemeldete Freunde), keine Anfrage", async () => {
       const p = await page({ real: true });
       await p.goto(base + "/uebersetzen/index.html");
-      await p.fill("#tr-who", "Akrios");
-      await p.evaluate(() => { state.who = "Akrios"; state.entries[ITEMS[0].id] = { en: "Test Name" }; });
-      await p.click("#tr-send");
-      await p.waitForFunction(() => /./.test(document.getElementById("tr-msg").textContent));
-      assert.match(await p.textContent("#tr-msg"), /nicht möglich/);
+      await p.waitForFunction(() => window.FriendsAuth && window.FriendsAuth.state().state === "closed");
+      assert.match(await p.textContent("#tr-auth"), /eingeladene Freunde/);
+      assert.equal(await p.$$eval(".tr-bar, #tr-list, .tr-steps", els => els.filter(e => e.offsetParent !== null).length), 0);
+      await p.evaluate(() => { state.entries[ITEMS[0].id] = { en: "Test Name" }; sendDirect(); download(); });
+      await p.waitForTimeout(300);
       assert.equal(p.ctx.requests.length, 0);
+      assert.deepEqual(p.ctx.supabase, []);
       assert.deepEqual(p.errors, []);
       await p.ctx.close();
     });

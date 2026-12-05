@@ -102,6 +102,20 @@ Projektleitungsentscheidung vom 2026-12-05: Helfer und Promoter sind ausschließ
 - **Bug-/Ideenmeldungen** nimmt der Worker nur an, wenn die Text-Variable `FEEDBACK_OPEN` genau `1` ist. Ohne sie antwortet er mit `503 not_open`. Zusätzlich muss `TURNSTILE_SECRET` gesetzt sein – sonst antwortet er `503 not_configured` (öffentlich nie ohne serverseitigen Bot-Schutz). **Erst setzen, wenn LEG-01 rechtlich geklärt und freigegeben ist.** Auf der Seite muss zusätzlich `FORMS_ENABLED.feedback = true` in `js/forms-api.js` stehen.
 - Auf der Seite steuern `FORMS_ENABLED` (je Formular) und `APPLICATIONS_ENABLED` (Bewerbungs-Knöpfe) in `js/forms-api.js`, was sendet bzw. sichtbar ist. Standard: alles aus.
 
+## 9. Anmeldung der Freunde (LEG-01, Phase 2)
+Wiki-Sammelstelle und Übersetzer sind nur für angemeldete Freunde (Discord-Login über Supabase). Die Formulare `wiki-upload`, `wiki-event`, `wiki-icons` und `translation` nimmt der Worker nur mit gültigem Zugriffstoken eines Freundes an:
+- **Einstellungen (Text, kein Secret):** `SUPABASE_URL` (`https://<projekt-ref>.supabase.co`) und `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`). Fehlt eins davon, antworten diese Formulare mit `503 not_open`. Niemals einen Secret-/Service-Key oder ein JWT-Secret eintragen.
+- **Freischaltung:** `FRIENDS_OPEN = 1` (Text). Erst damit nehmen diese vier Formulare überhaupt an – unabhängig von den Schaltern auf der Seite. Das ist die **tatsächliche serverseitige Freischaltung**; ohne den Wert antwortet der Worker `503 not_open`, bevor er Tokens prüft oder etwas liest.
+- **Prüfung je Sendung:** Signatur des Tokens mit dem öffentlichen Schlüssel des Projekts (JWKS, ES256/RS256), Aussteller, Zielgruppe, Rolle, Ablaufzeit; danach fragt der Worker mit dem Token des Nutzers `freund_profil` ab. Nur wer **jetzt** aktiv auf der Freundesliste steht, kommt durch. Ist Supabase nicht erreichbar: `503 auth_unavailable` (im Zweifel abgelehnt).
+- **Name:** kommt aus der Freundesliste, nicht aus dem Formular. Ein mitgeschicktes Feld `who` wird abgelehnt (`400 unexpected_field`). Diese Discord-Nachrichten tragen den Hinweis **„Name aus der Freundesliste (angemeldet)“**.
+- **Ereignisse** (Paket übernommen/freigegeben, Kommentar, Antwort) meldet die Seite selbst; der Worker gleicht sie **nicht** mit der Datenbank ab. Ihre Nachrichten tragen deshalb zusätzlich „Ereignis von der Seite gemeldet – nicht mit der Datenbank abgeglichen“. Maßgeblich ist immer der Stand in der Datenbank.
+- **Turnstile** entfällt für angemeldete Freunde; die Bremse zählt je Konto statt je IP.
+- **Frühe Anmelde-Bremse:** Vor der Token-Prüfung zählt der Worker Anmeldeversuche (60 je IP und Minute, 600 je Instanz und Minute). Massenhaft ungültige Tokens erreichen Supabase so nur begrenzt. Gleichzeitige Abrufe der öffentlichen Schlüssel (JWKS) werden zu einem zusammengefasst.
+- `SUPABASE_LEGACY_HS256 = 1` nur, falls das Projekt noch den alten HS256-Schlüssel nutzt: Dann prüft der Worker solche Tokens beim Auth-Server (`/auth/v1/user`), ohne Secret.
+- Tokens werden nicht geloggt und nicht weitergegeben.
+
+Die Schritte in Supabase (Migration, Discord, Hook, Freundesliste) stehen in `supabase/README.md`.
+
 ## Schutz gegen Spam und Missbrauch (was der Worker tut)
 
 - **Nur eure Seite – im Browser:** Anfragen mit fremdem `Origin` werden abgelehnt (`ALLOWED_ORIGINS`). Das hält fremde Webseiten ab, ist aber **keine Anmeldung**: Ein Skript außerhalb des Browsers kann den Origin fälschen.
@@ -136,9 +150,9 @@ Ohne diese Bindung funktioniert alles weiter – dann gilt nur die eingebaute Br
 ## Grenzen und bekannte Punkte
 
 - **Rechenzeit:** Der kostenlose Tarif erlaubt pro Anfrage nur wenig CPU-Zeit (aktuell 10 ms). Das Weiterreichen von Bildern ist dafür ausgelegt, sollte aber nach der Einrichtung einmal mit 10 großen Screenshots in der Wiki-Sammelstelle getestet werden. Fehlermeldungen stehen im Worker unter **Logs**.
-- **Meldungen der Wiki-Sammelstelle** (Paket übernommen/freigegeben, Kommentar, Antwort): Der Worker kann nicht prüfen, ob die Aktion in Supabase wirklich stattgefunden hat. Diese Discord-Nachrichten tragen deshalb den Hinweis **„Angabe aus dem Formular – nicht mit der Datenbank abgeglichen“**. Maßgeblich ist immer der Stand in der Datenbank.
+- **Meldungen der Wiki-Sammelstelle** (Paket übernommen/freigegeben, Kommentar, Antwort): Der Name ist geprüft (Freundesliste), aber der Worker prüft nicht, ob die Aktion in Supabase wirklich stattgefunden hat. Maßgeblich ist immer der Stand in der Datenbank. Ohne Anmeldung (alte Bausteine) tragen Nachrichten den Hinweis **„Angabe aus dem Formular – nicht mit der Datenbank abgeglichen“**.
 - **Kein Ersatz für Anmeldung:** Origin, Mindestzeit und Rate-Limit sind Hürden, keine Zugangskontrolle. Mit Turnstile wird automatisierter Missbrauch deutlich schwerer; ganz ausschließen lässt er sich bei öffentlichen Formularen nie. Bei Spam: Webhook tauschen (oben).
 
 ## Tests
 
-Für Entwickler: `npm test` prüft den Worker mit **simulierten** Webhooks und simulierter Turnstile-Prüfung (es geht nichts an Discord oder Cloudflare). `npm run test:e2e` füllt zusätzlich alle echten Formulare im Headless-Browser aus – einmal ohne und einmal mit (simuliertem) Turnstile; Supabase wird dabei nur im Browser simuliert (braucht Playwright).
+Für Entwickler: `npm test` prüft den Worker mit **simulierten** Webhooks und simulierter Turnstile-Prüfung (es geht nichts an Discord oder Cloudflare). `npm run test:e2e` füllt zusätzlich alle echten Formulare im Headless-Browser aus – einmal ohne und einmal mit (simuliertem) Turnstile; Supabase wird dabei nur im Browser simuliert (braucht Playwright). `tests/friends-e2e.test.mjs` spielt die Discord-Anmeldung (PKCE), abgelehnte Konten, Abmelden und alle Freundes-Formulare gegen den echten Worker mit echter Token-Prüfung durch – Schlüssel, JWKS, Supabase und Discord sind simuliert. `tests/site-config.test.mjs` prüft, dass keine Geheimnisse in der Seite stehen und supabase-js lokal mit Prüfsumme eingebunden ist. `npm run test:db` prüft Migration, Hook und Rollback gegen eine lokale Supabase (siehe `supabase/README.md`).

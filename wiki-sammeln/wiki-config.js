@@ -11,10 +11,8 @@ const WIKI_MAX_FILE_MB = 8;        // pro Bild
 
 /* Sammelstelle nur für persönlich eingeladene Freunde (LEG-01).
    false = geschlossen: keine Verbindung zu Supabase, kein Senden, Hinweis oben.
-   Geöffnet wird sie erst mit der Anmeldung (Phase 2). */
+   true  = geöffnet: ohne Anmeldung nur der öffentliche Fortschritt (ohne Namen),
+           alles andere nur für angemeldete Freunde (FRIENDS_LOGIN_ENABLED in
+           ../js/friends-config.js). Erst nach den Schritten in supabase/README.md! */
 const WIKI_OPEN = false;
-
-/* Live-Status mit Supabase (leer lassen = Seite nutzt nur die feste Liste aus wiki-baum.js).
-   Nur Project URL und anon/public key eintragen – NIE den service_role-Key! */
-const WIKI_SUPABASE_URL = "https://ytzzidicxzqceuebixui.supabase.co";
-const WIKI_SUPABASE_ANON_KEY = "sb_publishable_8_nsXXLX3GMsUSHwzwpSNQ_ZTsTK8S-";
+/* Supabase-Adresse und Publishable Key stehen jetzt in ../js/friends-config.js. */

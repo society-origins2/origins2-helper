@@ -4,7 +4,9 @@
   "description": "Nur für Tests – die Webseite selbst braucht keinen Build. Tests: npm test",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/forms-worker.test.mjs tests/forms-worker-review.test.mjs tests/forms-access.test.mjs",
-    "test:e2e": "node --test tests/forms-e2e.test.mjs"
+    "test": "node --test tests/forms-worker.test.mjs tests/forms-worker-review.test.mjs tests/forms-access.test.mjs tests/forms-auth.test.mjs tests/friends-auth.test.mjs tests/site-config.test.mjs",
+    "test:e2e": "node --test --test-concurrency=1 tests/forms-e2e.test.mjs tests/friends-e2e.test.mjs",
+    "test:db": "node --test supabase/tests/leg01-db.test.mjs",
+    "test:sql": "node --test supabase/tests/leg01-sql.test.mjs"
   }
 }

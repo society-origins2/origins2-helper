@@ -5,7 +5,8 @@
    Status der Namen: NAMES_CHECKED_EN / NAMES_PROVISIONAL_DE in data.js
    ===================================================================== */
 
-const TR_KEY = "o2h.translate";       // { who, entries: { id: { de, en, deOk, enOk } } }
+const TR_KEY = "o2h.translate";       // { langs, entries: { id: { de, en, deOk, enOk } } } – kein Name mehr (Anmeldung)
+                                      // Entwürfe je Konto unter TR_KEY + ":" + Konto-ID; TR_KEY selbst = Altbestand vor der Anmeldung
 const TR_LANG_KEY = "o2h.lang";        // gleiche Sprache wie auf der Website
 
 const TR_TEXT = {
@@ -14,8 +15,8 @@ const TR_TEXT = {
     intro: "Viele Namen im Helper sind nur vorläufig übersetzt. Schau im Spiel nach, wie das Item wirklich heißt, und trag es hier ein – am Ende erzeugst du eine Datei und schickst sie uns.",
     step1: "Item im Spiel suchen (Tooltip beim Drüberfahren) – Sprache im Client passend umstellen.",
     step2: "Richtigen Namen eintragen oder mit „stimmt“ bestätigen. Felder leer lassen, wenn du es nicht weißt.",
-    step3: "Deinen Namen eintragen und „Direkt senden“ – fertig. Klappt das nicht: Datei herunterladen und auf Discord an xZcRiTiCaLZz schicken.",
-    who: "Dein Name (Ingame oder Discord)", done: "Einträge", reset: "Alles leeren", download: "Datei herunterladen", send: "Direkt senden",
+    step3: "„Direkt senden“ klicken (dein Anzeigename geht automatisch mit) – fertig. Klappt das nicht: Datei herunterladen und auf Discord an xZcRiTiCaLZz schicken.",
+    who: "Du sendest als", done: "Einträge", reset: "Alles leeren", download: "Datei herunterladen", send: "Direkt senden",
     sendOk: "Gesendet – vielen Dank! Deine Einträge bleiben hier gespeichert, du kannst später weitermachen.",
     sendFail: "Senden hat nicht geklappt – lade die Datei herunter und schick sie auf Discord an xZcRiTiCaLZz.",
     sendOff: "Direkt senden ist gerade nicht möglich – bitte die Datei herunterladen.", wait: "Bitte warte noch {a} Sekunden.",
@@ -28,7 +29,7 @@ const TR_TEXT = {
     myLangs: "Meine Sprachen", l_de: "Deutsch", l_en: "Englisch", l_ro: "Rumänisch", l_tr: "Türkisch", ref: "Vorlage",
     okBtn: "stimmt", okTitle: "Der aktuelle Name ist richtig",
     empty: "Hier ist nichts mehr zu tun – danke! Unter „Alle“ kannst du auch geprüfte Namen ansehen.",
-    needWho: "Bitte trag zuerst deinen Namen ein, damit wir wissen, von wem die Datei ist.",
+    needWho: "Bitte melde dich zuerst an.",
     nothing: "Du hast noch nichts eingetragen oder bestätigt.",
     fileOk: "Datei erzeugt: {a} – schick sie jetzt auf Discord an xZcRiTiCaLZz.",
     resetAsk: "Wirklich alle deine Eingaben löschen?", resetDone: "Alle Eingaben gelöscht.",
@@ -39,8 +40,8 @@ const TR_TEXT = {
     intro: "Many names in the Helper are only provisional translations. Check in the game what the item is really called and enter it here – at the end you create a file and send it to us.",
     step1: "Find the item in the game (tooltip on hover) – switch the client to the matching language.",
     step2: "Enter the correct name or confirm it with “correct”. Leave fields empty if you don't know.",
-    step3: "Enter your name and click “Send directly” – done. If that fails: download the file and send it to xZcRiTiCaLZz on Discord.",
-    who: "Your name (in-game or Discord)", done: "entries", reset: "Clear all", download: "Download file", send: "Send directly",
+    step3: "Click “Send directly” (your display name is sent along automatically) – done. If that fails: download the file and send it to xZcRiTiCaLZz on Discord.",
+    who: "You are sending as", done: "entries", reset: "Clear all", download: "Download file", send: "Send directly",
     sendOk: "Sent – thank you! Your entries stay saved here so you can continue later.",
     sendFail: "Sending failed – download the file and send it to xZcRiTiCaLZz on Discord.",
     sendOff: "Sending directly isn't possible right now – please download the file.", wait: "Please wait {a} more seconds.",
@@ -53,7 +54,7 @@ const TR_TEXT = {
     myLangs: "My languages", l_de: "German", l_en: "English", l_ro: "Romanian", l_tr: "Turkish", ref: "Reference",
     okBtn: "correct", okTitle: "The current name is correct",
     empty: "Nothing left to do here – thank you! Under “All” you can also see checked names.",
-    needWho: "Please enter your name first so we know who the file is from.",
+    needWho: "Please sign in first.",
     nothing: "You haven't entered or confirmed anything yet.",
     fileOk: "File created: {a} – now send it to xZcRiTiCaLZz on Discord.",
     resetAsk: "Really delete all your entries?", resetDone: "All entries deleted.",
@@ -64,8 +65,8 @@ const TR_TEXT = {
     intro: "Multe nume din Helper sunt traduse doar provizoriu sau lipsesc. Verifică în joc cum se numește de fapt obiectul și scrie-l aici – la final trimiți totul cu un singur clic.",
     step1: "Caută obiectul în joc (tooltip la trecerea cu mouse-ul) – setează clientul în limba potrivită.",
     step2: "Scrie numele corect sau confirmă-l cu „corect”. Lasă câmpul gol dacă nu știi.",
-    step3: "Scrie-ți numele și apasă „Trimite direct” – gata. Dacă nu merge: descarcă fișierul și trimite-l pe Discord lui xZcRiTiCaLZz.",
-    who: "Numele tău (în joc sau Discord)", done: "intrări", reset: "Șterge tot", download: "Descarcă fișierul", send: "Trimite direct",
+    step3: "Apasă „Trimite direct” (numele tău afișat se trimite automat) – gata. Dacă nu merge: descarcă fișierul și trimite-l pe Discord lui xZcRiTiCaLZz.",
+    who: "Trimiți ca", done: "intrări", reset: "Șterge tot", download: "Descarcă fișierul", send: "Trimite direct",
     sendOk: "Trimis – mulțumim! Intrările tale rămân salvate aici, poți continua mai târziu.",
     sendFail: "Trimiterea nu a reușit – descarcă fișierul și trimite-l pe Discord lui xZcRiTiCaLZz.",
     sendOff: "Trimiterea directă nu e posibilă acum – te rugăm descarcă fișierul.", wait: "Te rugăm să mai aștepți {a} secunde.",
@@ -77,7 +78,7 @@ const TR_TEXT = {
     myLangs: "Limbile mele", l_de: "Germană", l_en: "Engleză", l_ro: "Română", l_tr: "Turcă", ref: "Model",
     okBtn: "corect", okTitle: "Numele actual este corect",
     empty: "Nu mai e nimic de făcut aici – mulțumim! La „Toate” poți vedea și numele verificate.",
-    needWho: "Te rugăm să scrii mai întâi numele tău, ca să știm de la cine vine fișierul.",
+    needWho: "Te rugăm să te autentifici mai întâi.",
     nothing: "Încă nu ai scris sau confirmat nimic.",
     fileOk: "Fișier creat: {a} – trimite-l acum pe Discord lui xZcRiTiCaLZz.",
     resetAsk: "Sigur ștergi toate intrările tale?", resetDone: "Toate intrările au fost șterse."
@@ -87,8 +88,8 @@ const TR_TEXT = {
     intro: "Helper'daki birçok ad sadece geçici olarak çevrildi veya eksik. Oyunda eşyanın gerçek adına bak ve buraya yaz – sonunda hepsini tek tıkla gönderirsin.",
     step1: "Eşyayı oyunda bul (üzerine gelince çıkan bilgi kutusu) – istemcinin dilini uygun şekilde değiştir.",
     step2: "Doğru adı yaz veya „doğru” ile onayla. Bilmiyorsan alanı boş bırak.",
-    step3: "Adını yaz ve „Doğrudan gönder”e tıkla – bitti. Olmazsa: dosyayı indir ve Discord'da xZcRiTiCaLZz'ye gönder.",
-    who: "Adın (oyun içi veya Discord)", done: "kayıt", reset: "Hepsini temizle", download: "Dosyayı indir", send: "Doğrudan gönder",
+    step3: "„Doğrudan gönder”e tıkla (görünen adın otomatik gönderilir) – bitti. Olmazsa: dosyayı indir ve Discord'da xZcRiTiCaLZz'ye gönder.",
+    who: "Gönderen", done: "kayıt", reset: "Hepsini temizle", download: "Dosyayı indir", send: "Doğrudan gönder",
     sendOk: "Gönderildi – çok teşekkürler! Kayıtların burada kayıtlı kalır, daha sonra devam edebilirsin.",
     sendFail: "Gönderilemedi – dosyayı indir ve Discord'da xZcRiTiCaLZz'ye gönder.",
     sendOff: "Doğrudan gönderme şu an mümkün değil – lütfen dosyayı indir.", wait: "Lütfen {a} saniye daha bekle.",
@@ -100,7 +101,7 @@ const TR_TEXT = {
     myLangs: "Dillerim", l_de: "Almanca", l_en: "İngilizce", l_ro: "Rumence", l_tr: "Türkçe", ref: "Örnek",
     okBtn: "doğru", okTitle: "Mevcut ad doğru",
     empty: "Burada yapılacak bir şey kalmadı – teşekkürler! „Hepsi” altında kontrol edilmiş adları da görebilirsin.",
-    needWho: "Lütfen önce adını yaz, böylece dosyanın kimden geldiğini bilelim.",
+    needWho: "Lütfen önce giriş yap.",
     nothing: "Henüz bir şey yazmadın veya onaylamadın.",
     fileOk: "Dosya oluşturuldu: {a} – şimdi Discord'da xZcRiTiCaLZz'ye gönder.",
     resetAsk: "Tüm kayıtların gerçekten silinsin mi?", resetDone: "Tüm kayıtlar silindi."
@@ -135,13 +136,31 @@ function statusOf(it, lang) {
 }
 
 /* ---------- Speicher ---------- */
-function load() { try { return JSON.parse(localStorage.getItem(TR_KEY) || "{}"); } catch { return {}; } }
-let state = load(); state.entries = state.entries || {};
-/* Sprachen, an denen dieser Helfer arbeitet (Standard nach Seitensprache) */
-if (!Array.isArray(state.langs) || !state.langs.length) state.langs = TL === "ro" ? ["ro"] : TL === "tr" ? ["tr"] : ["de", "en"];
+/* Entwürfe gehören dem angemeldeten Konto: Bei Kontowechsel auf einem geteilten Browser
+   sieht und sendet niemand die Entwürfe eines anderen. Ohne Anmeldung gibt es keine. */
+let trUid = "";
+const parse = raw => { try { const v = JSON.parse(raw || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; } };
+function load(uid) {
+  if (!uid) return {};
+  try {
+    const own = localStorage.getItem(TR_KEY + ":" + uid);
+    if (own !== null) return parse(own);
+    const legacy = localStorage.getItem(TR_KEY);              // Altbestand (vor der Anmeldung, ohne Konto) einmalig übernehmen
+    if (legacy !== null) { localStorage.removeItem(TR_KEY); return parse(legacy); }
+  } catch {}
+  return {};
+}
+function fresh(v) {
+  v.entries = v.entries && typeof v.entries === "object" && !Array.isArray(v.entries) ? v.entries : {};
+  delete v.who;                                                // alter, frei eingetippter Name wird nicht mehr gespeichert
+  /* Sprachen, an denen dieser Helfer arbeitet (Standard nach Seitensprache) */
+  if (!Array.isArray(v.langs) || !v.langs.length) v.langs = TL === "ro" ? ["ro"] : TL === "tr" ? ["tr"] : ["de", "en"];
+  return v;
+}
+let state = fresh({});
 const myLangs = () => NAME_LANGS.filter(l => state.langs.includes(l));
 const needsWork = it => myLangs().some(l => statusOf(it, l) !== "ok");
-function save() { try { localStorage.setItem(TR_KEY, JSON.stringify(state)); } catch {} }
+function save() { if (!trUid) return; try { localStorage.setItem(TR_KEY + ":" + trUid, JSON.stringify(state)); } catch {} }
 const entryDone = e => e && NAME_LANGS.some(l => e[l] || e[l + "Ok"]);
 const doneCount = () => Object.values(state.entries).filter(entryDone).length;
 
@@ -218,11 +237,26 @@ function setEntry(id, patch) {
 
 function msg(text, bad) { const m = $("tr-msg"); m.textContent = text; m.classList.toggle("is-bad", !!bad); }
 
+/* ---------- Anmeldung (js/friends-auth.js): ganzes Werkzeug nur für angemeldete Freunde (LEG-01, E6) ---------- */
+const trMe = () => { const s = window.FriendsAuth ? window.FriendsAuth.state() : null; return s && s.state === "friend" ? s.name : ""; };
+function applyAuth() {
+  const name = trMe();
+  const s = window.FriendsAuth ? window.FriendsAuth.state() : null;
+  const uid = s && s.state === "friend" && typeof s.userId === "string" ? s.userId : "";
+  if (uid !== trUid) {                                         // An-/Abmelden oder anderes Konto: dessen Entwürfe laden
+    trUid = uid; state = fresh(load(uid));
+    if (!uid) msg("");
+    applyTexts(); render();
+  }
+  document.documentElement.classList.toggle("fa-friend", !!name);
+  $("tr-me").textContent = name;
+}
+
 /* ---------- Datei erzeugen / senden ---------- */
 const TR_SEND_KEY = "o2h.translateSent", TR_COOLDOWN_SEC = 60;
 function buildFile() {
-  const who = $("tr-who").value.trim();
-  if (!who) { msg(tt("needWho"), true); $("tr-who").focus(); return null; }
+  const who = trMe();
+  if (!who) { msg(tt("needWho"), true); return null; }
   const items = ITEMS.filter(it => entryDone(state.entries[it.id])).map(it => {
     const e = state.entries[it.id], out = { id: it.id };
     NAME_LANGS.forEach(l => {
@@ -243,6 +277,7 @@ function buildFile() {
   return { who, name, data, blob: new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }) };
 }
 function download() {
+  if (!trMe()) { msg(tt("needWho"), true); return; }
   const f = buildFile(); if (!f) return;
   const { name } = f;
   const url = URL.createObjectURL(f.blob);
@@ -253,14 +288,15 @@ function download() {
 /* Direkt in den Discord-Kanal schicken – über den Formular-Worker (../js/forms-api.js).
    Der Worker prüft die Datei, schreibt sie neu und hängt sie an die Discord-Nachricht. */
 async function sendDirect() {
-  if (!(typeof formsReady === "function" && formsReady("translation"))) { msg(tt("sendOff"), true); return; }
+  if (!(typeof formsReady === "function" && formsReady("translation")) || !window.FriendsAuth || !window.FriendsAuth.enabled) { msg(tt("sendOff"), true); return; }
+  if (!trMe()) { msg(tt("needWho"), true); return; }
   let last = 0; try { last = +localStorage.getItem(TR_SEND_KEY) || 0; } catch {}
   const wait = Math.ceil((last + TR_COOLDOWN_SEC * 1000 - Date.now()) / 1000);
   if (wait > 0) { msg(tt("wait", wait), true); return; }
   const f = buildFile(); if (!f) return;
   const btn = $("tr-send"); btn.disabled = true; btn.classList.add("is-busy");
   try {
-    const r = await formsSend("translation", { who: f.who }, [new File([f.blob], f.name, { type: "application/json" })]);
+    const r = await formsSend("translation", {}, [new File([f.blob], f.name, { type: "application/json" })], { auth: () => window.FriendsAuth.freshToken() });
     if (r.status === 429) { msg(tt("wait", r.retryAfter || 60), true); return; }
     if (!r.ok) { msg(r.message || tt("sendFail"), true); return; }
     try { localStorage.setItem(TR_SEND_KEY, String(Date.now())); } catch {}
@@ -271,10 +307,10 @@ async function sendDirect() {
 
 /* ---------- Start ---------- */
 function init() {
-  applyTexts();
-  $("tr-who").value = state.who || "";
+  applyTexts(); save();
   render();
-  $("tr-who").addEventListener("input", e => { state.who = e.target.value.trim(); save(); msg(""); });
+  if (window.FriendsAuth) { window.FriendsAuth.mount($("tr-auth")); window.FriendsAuth.onChange(applyAuth); }
+  applyAuth();
   $("tr-list").addEventListener("input", e => {
     const inp = e.target.closest("input[data-id]"); if (!inp) return;
     setEntry(inp.dataset.id, { [inp.dataset.lang]: inp.value.trim() });
@@ -307,7 +343,7 @@ function init() {
   document.querySelectorAll(".lang-switch [data-lang]").forEach(b => b.addEventListener("click", () => {
     TL = b.dataset.lang;
     try { localStorage.setItem(TR_UI_KEY, TL); if (TL === "de" || TL === "en") localStorage.setItem(TR_LANG_KEY, TL); } catch {}
-    applyTexts(); render();
+    applyTexts(); render(); if (window.FriendsAuth) window.FriendsAuth.refresh();
   }));
 }
 init();

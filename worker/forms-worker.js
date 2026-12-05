@@ -19,6 +19,14 @@
      ALLOWED_ORIGINS      z. B. https://society-origins2.github.io
      FEEDBACK_OPEN        "1" = Bug-/Ideenmeldungen annehmen. Fehlt oder anders → 503 not_open
                           (Freischaltung erst nach rechtlicher Klärung LEG-01)
+     SUPABASE_URL         z. B. https://<projekt>.supabase.co   (für die Anmeldung der Freunde)
+     SUPABASE_PUBLISHABLE_KEY  öffentlicher Publishable Key (sb_publishable_…) – KEIN Secret-/Service-Key
+     SUPABASE_LEGACY_HS256 nur falls das Projekt noch alte HS256-Schlüssel nutzt: "1" = solche Tokens
+                          beim Supabase-Auth-Server prüfen lassen (kein JWT-Secret im Worker!)
+     FRIENDS_OPEN         "1" = Freunde-Formulare (wiki-*, translation) nehmen an. Ausdrückliche
+                          serverseitige Freischaltung (Phase 2), unabhängig von den Seitenschaltern.
+   Ohne FRIENDS_OPEN = "1" oder ohne SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY bleiben die
+   Freunde-Formulare geschlossen (503 not_open) – geprüft wird dann gar nicht erst.
    Optionale Bindung:
      RATE_LIMITER         Workers Rate Limiting (siehe Anleitung)
 
@@ -35,8 +43,12 @@
    Zugang (Projektleitungsentscheidung LEG-01, 2026-12-05):
      feedback                  öffentlich, aber erst mit FEEDBACK_OPEN = "1"
      promoter, helper          abgeschaltet (404 disabled) – Code bleibt für später
-     wiki-*, translation       nur eingeladene Freunde; bis zur Anmeldung (Phase 2)
-                               geschlossen (503 not_open)
+     wiki-*, translation       nur eingeladene Freunde (Phase 2): Header
+                               "Authorization: Bearer <Supabase-Access-Token>"; der Worker prüft
+                               die Signatur (JWKS, ES256/RS256), iss/aud/role/exp und fragt die
+                               Freundesliste LIVE ab (RPC freund_profil). Der Name („Von“) kommt
+                               aus der Liste, nie aus dem Formular. Kein Turnstile nötig.
+   Tokens und Header werden nie protokolliert oder weitergegeben (außer an Supabase zur Prüfung).
    ===================================================================== */
 
 const DEFAULT_ORIGINS = "https://society-origins2.github.io";
@@ -80,8 +92,9 @@ const ICON_SKIP_TEXT = "nicht benötigt (Teil einer Ingame-Textur o. Ä.)";   //
    long      = Felder mit größerer Obergrenze (Zeichen)
    access    = "public" | "disabled" | "freund"
                disabled: sofort 404, ohne Körper zu lesen, ohne Turnstile, ohne Discord
-               freund:   nur eingeladene Freunde (Phase 1: geschlossen, 503 not_open)
-   gate      = Text-Variable, die "1" sein muss, damit ein öffentliches Formular annimmt
+               freund:   nur eingeladene Freunde mit gültiger Anmeldung (siehe oben)
+   gate      = Text-Variable, die "1" sein muss, damit das Formular überhaupt annimmt
+               (geprüft vor Anmeldung, Spam-Bremse und Körper)
    captcha   = true: nimmt nur an, wenn TURNSTILE_SECRET gesetzt ist (sonst 503 not_configured) –
                ein öffentliches Formular ist nie ohne serverseitigen Bot-Schutz offen */
 const FORMS = {
@@ -91,13 +104,13 @@ const FORMS = {
                    fields: ["ingame", "discord", "url", "code", "lang"] },
   helper:        { access: "disabled", secrets: ["WEBHOOK_HELPER"],   rate: [2, 600], global: [20, 60], minFillMs: 5000, files: { min: 1, max: 1, kind: "image" }, build: buildHelper,
                    fields: ["ingame", "discord", "age", "since", "level", "time", "guild", "about", "tasks", "langs", "consent", "lang"], multi: ["tasks", "langs"] },
-  "wiki-upload": { access: "freund", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 2000, files: { min: 1, max: 10, kind: "image", total: MAX_MESSAGE_FILES }, build: buildWikiUpload,
+  "wiki-upload": { access: "freund", gate: "FRIENDS_OPEN", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 2000, files: { min: 1, max: 10, kind: "image", total: MAX_MESSAGE_FILES }, build: buildWikiUpload,
                    fields: ["who", "pack", "note", "names", "lang", "consent", "part", "parts", "total", "offset"] },
-  "wiki-event":  { access: "freund", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiEvent,
+  "wiki-event":  { access: "freund", gate: "FRIENDS_OPEN", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiEvent,
                    fields: ["kind", "who", "pack", "pfad", "art", "stelle", "text", "frage"] },
-  "wiki-icons":  { access: "freund", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [6, 600],  global: [30, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiIcons,
+  "wiki-icons":  { access: "freund", gate: "FRIENDS_OPEN", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [6, 600],  global: [30, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiIcons,
                    fields: ["who", "rows"], long: { rows: 120000 } },
-  translation:   { access: "freund", secrets: ["WEBHOOK_TRANSLATION", "WEBHOOK_FEEDBACK"], rate: [3, 600], global: [20, 60], minFillMs: 0, files: { min: 1, max: 1, kind: "json", maxSize: 1 * MB }, build: buildTranslation,
+  translation:   { access: "freund", gate: "FRIENDS_OPEN", secrets: ["WEBHOOK_TRANSLATION", "WEBHOOK_FEEDBACK"], rate: [3, 600], global: [20, 60], minFillMs: 0, files: { min: 1, max: 1, kind: "json", maxSize: 1 * MB }, build: buildTranslation,
                    fields: ["who"] }
 };
 
@@ -120,7 +133,7 @@ async function handle(request, env) {
   const cors = originOk ? {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   } : { "Vary": "Origin" };
@@ -136,12 +149,21 @@ async function handle(request, env) {
   if (form.access === "disabled") return json({ error: "disabled" }, 404, cors);
   if (request.method !== "POST") return json({ error: "method" }, 405, cors);
   if (!originOk) return json({ error: "forbidden" }, 403, cors);
-  // Freunde-Formulare: bis zur Anmeldung über Supabase (Phase 2) geschlossen
-  if (form.access !== "public") return json({ error: "not_open" }, 503, cors);
   // Öffentliche Formulare nur nach ausdrücklicher Freischaltung (fail closed)
   if (form.gate && env[form.gate] !== "1") return json({ error: "not_open" }, 503, cors);
   // … und nie ohne wirksamen Bot-Schutz: ohne TURNSTILE_SECRET bleibt es zu (fail closed)
   if (form.captcha && !env.TURNSTILE_SECRET) return json({ error: "not_configured" }, 503, cors);
+  // Freunde-Formulare: Anmeldung und Freundesliste prüfen, bevor irgendetwas gelesen wird
+  let friend = null;
+  if (form.access === "freund") {
+    // Frühe Bremse für Anmeldeversuche (vor JWT-/JWKS-Prüfung und Profilabfrage):
+    // ungültige oder massenhafte Tokens kosten so kein Kontingent bei Supabase
+    const authWait = await authLimited(request.headers.get("CF-Connecting-IP") || "unknown");
+    if (authWait) return json({ error: "rate_limited", retry_after: authWait }, 429, cors);
+    const a = await checkFriend(request, env);
+    if (a.error) return json({ error: a.error }, a.status, cors);
+    friend = a;
+  } else if (form.access !== "public") return json({ error: "not_open" }, 503, cors);
 
   const hook = form.secrets.map(k => env[k]).find(v => typeof v === "string" && /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\//.test(v));
   if (!hook) return json({ error: "not_configured" }, 503, cors);
@@ -153,7 +175,7 @@ async function handle(request, env) {
 
   // Spam-Bremse (vor dem Einlesen des Körpers)
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const limited = await rateLimited(env, m[1], ip, form);
+  const limited = await rateLimited(env, m[1], friend ? "konto:" + friend.sub : ip, form);
   if (limited) return json({ error: "rate_limited", retry_after: limited }, 429, cors);
 
   // Körper mit harter Größengrenze einlesen – auch ohne oder mit falschem Content-Length
@@ -168,6 +190,9 @@ async function handle(request, env) {
   const shapeErr = checkShape(fd, form);
   if (shapeErr) return json({ error: shapeErr }, 400, cors);
 
+  // Bei Freunden kommt der Name aus dem Konto – ein mitgeschicktes "who" ist ein Fehler
+  if (friend && fd.has("who")) return json({ error: "unexpected_field" }, 400, cors);
+
   // Bot-Falle (unsichtbares Feld): still „Erfolg“ melden, nichts senden
   if (str(fd, "website")) return json({ ok: true }, 200, cors);
 
@@ -178,8 +203,9 @@ async function handle(request, env) {
     return json({ error: "too_fast", retry_after: wait }, 400, cors);
   }
 
-  // Bot-Schutz mit Cloudflare Turnstile (Pflicht, sobald TURNSTILE_SECRET gesetzt ist)
-  if (env.TURNSTILE_SECRET) {
+  // Bot-Schutz mit Cloudflare Turnstile (Pflicht, sobald TURNSTILE_SECRET gesetzt ist;
+  // angemeldete Freunde sind bereits geprüft)
+  if (env.TURNSTILE_SECRET && !friend) {
     const hosts = allowed.map(o => { try { return new URL(o).hostname; } catch { return ""; } }).filter(Boolean);
     const ok = await verifyTurnstile(env.TURNSTILE_SECRET, str(fd, "_token"), ip, hosts);
     if (!ok) return json({ error: "captcha" }, 403, cors);
@@ -192,7 +218,7 @@ async function handle(request, env) {
 
   // Felder prüfen und Discord-Nachricht(en) bauen
   let messages;
-  try { messages = await form.build(fd, files); }
+  try { messages = await form.build(fd, files, friend ? { who: friend.name } : null); }
   catch (e) { return json({ error: e instanceof Invalid ? e.message : "bad_request" }, 400, cors); }
 
   for (let i = 0; i < messages.length; i++) {
@@ -247,6 +273,15 @@ async function rateLimited(env, name, ip, form) {
   const now = Date.now();
   return countHit("ip:" + name + ":" + who, form.rate[0], form.rate[1], now)
       || countHit("all:" + name, form.global[0], form.global[1], now);
+}
+
+/* Anmeldeversuche an Freunde-Formulare: je IP und je Instanz, großzügig für echte Nutzung
+   (Konto-Limits der Formulare greifen danach zusätzlich) */
+const AUTH_RATE = [60, 60], AUTH_GLOBAL = [600, 60];
+async function authLimited(ip) {
+  const now = Date.now();
+  return countHit("auth:" + await ipKey(ip), AUTH_RATE[0], AUTH_RATE[1], now)
+      || countHit("auth:all", AUTH_GLOBAL[0], AUTH_GLOBAL[1], now);
 }
 
 /* nur für Tests: Blick in den Zähler (enthält keine IP-Adressen) */
@@ -474,8 +509,11 @@ async function buildHelper(fd, files) {
   }, [img])];
 }
 
-async function buildWikiUpload(fd, files) {
-  const who = field(fd, "who", { min: 1, max: 40 });
+/* Name: bei angemeldeten Freunden aus der Freundesliste, sonst (nur Testkopie) aus dem Formular */
+const whoOf = (fd, ctx, min) => ctx && ctx.who ? ctx.who : field(fd, "who", { min, max: 40 });
+const footerOf = ctx => ctx && ctx.who ? VERIFIED : UNVERIFIED;
+async function buildWikiUpload(fd, files, ctx) {
+  const who = whoOf(fd, ctx, 1);
   const pack = field(fd, "pack", { min: 1, max: 300 });
   const note = field(fd, "note", { max: 800, line: false });
   const names = field(fd, "names", { max: 2000, line: false });
@@ -498,6 +536,7 @@ async function buildWikiUpload(fd, files) {
       { name: "Sprache", value: lang.toUpperCase(), inline: true }
     ],
     image: { url: `attachment://${imgs[0].name}` },
+    footer: footerOf(ctx),
     timestamp: new Date().toISOString()
   };
   if (desc) embed.description = cut(desc, 3500);
@@ -505,32 +544,37 @@ async function buildWikiUpload(fd, files) {
 }
 
 const UNVERIFIED = { text: "Angabe aus dem Formular – nicht mit der Datenbank abgeglichen" };
-async function buildWikiEvent(fd) {
+const VERIFIED = { text: "Name aus der Freundesliste (angemeldet)" };
+/* Ereignisse (übernommen/freigegeben/Kommentar/Antwort) meldet die Seite selbst: Der Name ist
+   geprüft, das Ereignis selbst wird NICHT mit der Datenbank abgeglichen – maßgeblich ist die DB */
+const EVENT_VERIFIED = { text: VERIFIED.text + " · Ereignis von der Seite gemeldet – nicht mit der Datenbank abgeglichen" };
+async function buildWikiEvent(fd, files, ctx) {
   const kind = pick(fd, "kind", ["take", "release", "comment", "answer"]);
-  const who = field(fd, "who", { min: 1, max: 40 });
+  const who = whoOf(fd, ctx, 1);
+  const footer = ctx && ctx.who ? EVENT_VERIFIED : UNVERIFIED;
   const pack = field(fd, "pack", { min: 1, max: 300 });
   const pfad = kind === "release" ? "" : noTicks(field(fd, "pfad", { min: 1, max: 200 }));
   const ts = new Date().toISOString();
-  if (kind === "take") return [message({ title: "🙋 Paket übernommen", color: 0x7fd99a, timestamp: ts, footer: UNVERIFIED,
+  if (kind === "take") return [message({ title: "🙋 Paket übernommen", color: 0x7fd99a, timestamp: ts, footer,
     fields: [{ name: "Paket", value: cut(pack, 300) }, { name: "Von", value: cut(who, 100), inline: true }, { name: "Pfad", value: "`" + pfad + "`", inline: true }] })];
-  if (kind === "release") return [message({ title: "↩️ Paket freigegeben", color: 0xe6a23c, timestamp: ts, footer: UNVERIFIED,
+  if (kind === "release") return [message({ title: "↩️ Paket freigegeben", color: 0xe6a23c, timestamp: ts, footer,
     fields: [{ name: "Paket", value: cut(pack, 300) }, { name: "Von", value: cut(who, 100), inline: true }] })];
   const text = field(fd, "text", { min: 3, max: 1000, line: false });
   if (kind === "comment") {
     const art = pick(fd, "art", WIKI_COMMENT_KINDS);
     const stelle = field(fd, "stelle", { max: 200 });
-    return [message({ title: "💬 Wiki-Daten: " + art, color: 0x6aa9ff, timestamp: ts, footer: UNVERIFIED,
+    return [message({ title: "💬 Wiki-Daten: " + art, color: 0x6aa9ff, timestamp: ts, footer,
       fields: [{ name: "Paket", value: cut(pack, 300) }, { name: "Von", value: cut(who, 100), inline: true }, { name: "Pfad", value: "`" + pfad + "`", inline: true },
         ...(stelle ? [{ name: "Bezug", value: cut(stelle, 200) }] : []), { name: "Text", value: cut(text, 1000) }] })];
   }
   const frage = field(fd, "frage", { min: 1, max: 600, line: false });
-  return [message({ title: "❓ Antwort auf offene Frage", color: 0x6aa9ff, timestamp: ts, footer: UNVERIFIED,
+  return [message({ title: "❓ Antwort auf offene Frage", color: 0x6aa9ff, timestamp: ts, footer,
     fields: [{ name: "Paket", value: cut(pack, 300) }, { name: "Von", value: cut(who, 100), inline: true }, { name: "Pfad", value: "`" + pfad + "`", inline: true },
       { name: "Frage", value: cut(frage, 600) }, { name: "Antwort", value: cut(text, 1000) }] })];
 }
 
-async function buildWikiIcons(fd) {
-  const who = field(fd, "who", { min: 2, max: 40 });
+async function buildWikiIcons(fd, files, ctx) {
+  const who = whoOf(fd, ctx, 2);
   let rows;
   try { rows = JSON.parse(str(fd, "rows")); } catch { fail("invalid_rows"); }
   if (!Array.isArray(rows) || !rows.length || rows.length > 500) fail("invalid_rows");
@@ -551,12 +595,12 @@ async function buildWikiIcons(fd) {
   return chunks.map((c, i) => message({
     title: "🖼️ Icon-Namen" + (chunks.length > 1 ? ` (${i + 1}/${chunks.length})` : ""), color: 0xe0b852, description: c,
     fields: [{ name: "Von", value: cut(who, 100), inline: true }, { name: "Anzahl", value: String(rows.length), inline: true }],
-    timestamp: new Date().toISOString()
+    footer: footerOf(ctx), timestamp: new Date().toISOString()
   }));
 }
 
-async function buildTranslation(fd, files) {
-  const who = field(fd, "who", { min: 1, max: 40 });
+async function buildTranslation(fd, files, ctx) {
+  const who = whoOf(fd, ctx, 1);
   let data;
   try { data = JSON.parse(await files[0].text()); } catch { fail("bad_file"); }
   if (!data || typeof data !== "object" || !Array.isArray(data.items) || !data.items.length || data.items.length > 3000) fail("bad_file");
@@ -591,9 +635,133 @@ async function buildTranslation(fd, files) {
       { name: "Neu", value: NAME_LANGS.map(l => `${l.toUpperCase()} ${cnt(l, "neu")}`).join(" · "), inline: false },
       { name: "Bestätigt", value: NAME_LANGS.map(l => `${l.toUpperCase()} ${cnt(l, "bestaetigt")}`).join(" · "), inline: false }
     ],
-    footer: { text: "Datei im Anhang – zum Übernehmen an Claude geben" },
+    footer: { text: footerOf(ctx).text + " · Datei im Anhang – zum Übernehmen an Claude geben" },
     timestamp: now
   }, [{ blob: new Blob([JSON.stringify(clean, null, 2)], { type: "application/json" }), name }])];
+}
+
+
+/* =====================================================================
+   Anmeldung der Freunde (Supabase Auth)
+   ---------------------------------------------------------------------
+   1) Token-Signatur lokal prüfen: nur ES256/RS256 mit Schlüssel aus dem
+      JWKS des Projekts (<SUPABASE_URL>/auth/v1/.well-known/jwks.json).
+      HS256 (alte Projekte) nur mit SUPABASE_LEGACY_HS256 = "1" – dann
+      prüft der Supabase-Auth-Server das Token; ein JWT-Secret liegt NIE
+      im Worker. alg "none" und alles andere: abgelehnt.
+   2) Claims streng: iss, aud = authenticated, role = authenticated, exp,
+      iat/nbf nicht in der Zukunft, sub als UUID, keine anonyme Sitzung.
+   3) Freundesliste LIVE: RPC freund_profil mit dem Token des Nutzers.
+      Supabase nicht erreichbar → 503 (fail closed), kein Freund → 403.
+   ===================================================================== */
+const JWT_ALGS = { ES256: { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256", kty: "EC" },
+                   RS256: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256", kty: "RSA" } };
+const JWKS_TTL_MS = 10 * 60 * 1000, JWKS_RETRY_MS = 30 * 1000, AUTH_TIMEOUT_MS = 5000, SKEW_S = 60;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+let JWKS = { base: "", keys: new Map(), at: 0, forcedAt: 0 };
+let JWKS_LOADING = null;   // { base, force, promise }: gleichzeitige Abrufe teilen sich eine Anfrage
+
+const b64uBytes = s => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const b64uJson = s => JSON.parse(new TextDecoder().decode(b64uBytes(s)));
+const supaBase = env => String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+
+async function loadJwks(base, force) {
+  const now = Date.now();
+  // force (unbekannte kid): höchstens alle 30 s außer der Reihe nachladen
+  if (JWKS.base === base && (force ? now - JWKS.forcedAt < JWKS_RETRY_MS : now - JWKS.at < JWKS_TTL_MS)) return JWKS.keys;
+  if (JWKS_LOADING && JWKS_LOADING.base === base && (JWKS_LOADING.force || !force)) return JWKS_LOADING.promise;
+  const promise = fetchJwks(base, force, now);
+  JWKS_LOADING = { base, force, promise };
+  try { return await promise; } finally { if (JWKS_LOADING && JWKS_LOADING.promise === promise) JWKS_LOADING = null; }
+}
+async function fetchJwks(base, force, now) {
+  const res = await fetch(base + "/auth/v1/.well-known/jwks.json", { signal: AbortSignal.timeout(AUTH_TIMEOUT_MS) });
+  if (!res.ok) throw new Error("jwks");
+  const data = await res.json();
+  const keys = new Map();
+  for (const k of (data && Array.isArray(data.keys) ? data.keys : [])) {
+    const alg = k.alg || (k.kty === "EC" ? "ES256" : k.kty === "RSA" ? "RS256" : "");
+    const spec = JWT_ALGS[alg];
+    if (!spec || !k.kid || k.kty !== spec.kty || (k.use && k.use !== "sig") || (spec.namedCurve && k.crv !== spec.namedCurve)) continue;
+    try {
+      const { kid, alg: _a, use: _u, key_ops: _o, ext: _e, ...jwk } = k;
+      const key = await crypto.subtle.importKey("jwk", jwk, spec.namedCurve ? { name: spec.name, namedCurve: spec.namedCurve } : { name: spec.name, hash: spec.hash }, false, ["verify"]);
+      keys.set(kid, { alg, key });
+    } catch {}
+  }
+  JWKS = { base, keys, at: now, forcedAt: force ? now : (JWKS.base === base ? JWKS.forcedAt : 0) };
+  return keys;
+}
+
+function claimsOk(p, base) {
+  const now = Math.floor(Date.now() / 1000);
+  if (!p || typeof p !== "object") return false;
+  if (p.iss !== base + "/auth/v1") return false;
+  const aud = Array.isArray(p.aud) ? p.aud : [p.aud];
+  if (!aud.includes("authenticated")) return false;
+  if (p.role !== "authenticated") return false;
+  if (typeof p.exp !== "number" || p.exp <= now) return false;
+  if (typeof p.iat === "number" && p.iat > now + SKEW_S) return false;
+  if (typeof p.nbf === "number" && p.nbf > now + SKEW_S) return false;
+  if (typeof p.sub !== "string" || !UUID_RE.test(p.sub)) return false;
+  if (p.is_anonymous === true) return false;
+  return true;
+}
+
+/* Liefert die geprüften Claims oder null */
+async function verifyToken(token, env) {
+  const base = supaBase(env);
+  if (typeof token !== "string" || token.length > 4096) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3 || parts.some(x => !/^[A-Za-z0-9_-]+$/.test(x))) return null;
+  let head, payload;
+  try { head = b64uJson(parts[0]); payload = b64uJson(parts[1]); } catch { return null; }
+  if (!head || typeof head.alg !== "string") return null;
+  if (!claimsOk(payload, base)) return null;
+
+  const spec = JWT_ALGS[head.alg];
+  if (spec) {
+    if (typeof head.kid !== "string") return null;
+    let keys = await loadJwks(base, false);
+    if (!keys.has(head.kid)) keys = await loadJwks(base, true);     // Schlüsselwechsel: einmal neu laden
+    const k = keys.get(head.kid);
+    if (!k || k.alg !== head.alg) return null;
+    const ok = await crypto.subtle.verify(spec.namedCurve ? { name: spec.name, hash: spec.hash } : { name: spec.name },
+      k.key, b64uBytes(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
+    return ok ? payload : null;
+  }
+  if (head.alg === "HS256" && env.SUPABASE_LEGACY_HS256 === "1") {
+    // Altes Verfahren: Signatur prüft der Supabase-Auth-Server (kein Secret im Worker)
+    const res = await fetch(base + "/auth/v1/user", { headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + token }, signal: AbortSignal.timeout(AUTH_TIMEOUT_MS) });
+    if (res.status === 401 || res.status === 403) return null;
+    if (!res.ok) throw new Error("auth_unavailable");
+    const u = await res.json().catch(() => null);
+    return u && u.id === payload.sub ? payload : null;
+  }
+  return null;
+}
+
+async function checkFriend(request, env) {
+  const base = supaBase(env);
+  if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(base)) return { error: "not_open", status: 503 };
+  if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(String(env.SUPABASE_PUBLISHABLE_KEY || ""))) return { error: "not_open", status: 503 };
+  const m = (request.headers.get("Authorization") || "").match(/^Bearer ([^\s]+)$/);
+  if (!m) return { error: "auth_required", status: 401 };
+  let claims;
+  try { claims = await verifyToken(m[1], env); } catch { return { error: "auth_unavailable", status: 503 }; }
+  if (!claims) return { error: "auth_invalid", status: 401 };
+  let res;
+  try {
+    res = await fetch(base + "/rest/v1/rpc/freund_profil", { method: "POST", body: "{}", signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
+      headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + m[1], "Content-Type": "application/json" } });
+  } catch { return { error: "auth_unavailable", status: 503 }; }
+  if (res.status === 401 || res.status === 403) return { error: "auth_invalid", status: 401 };
+  if (!res.ok) return { error: "auth_unavailable", status: 503 };
+  const prof = await res.json().catch(() => undefined);
+  if (prof === null) return { error: "no_access", status: 403 };
+  const name = prof && typeof prof.anzeigename === "string" ? oneLine(prof.anzeigename) : "";
+  if ([...name].length < 2 || [...name].length > 40) return { error: "auth_unavailable", status: 503 };
+  return { sub: claims.sub, name };
 }
 
 
