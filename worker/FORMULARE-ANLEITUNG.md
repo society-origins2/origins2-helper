@@ -105,9 +105,12 @@ Projektleitungsentscheidung vom 2026-12-05: Helfer und Promoter sind ausschließ
 ## 9. Anmeldung der Freunde (LEG-01, Phase 2)
 Wiki-Sammelstelle und Übersetzer sind nur für angemeldete Freunde (Discord-Login über Supabase). Die Formulare `wiki-upload`, `wiki-event`, `wiki-icons` und `translation` nimmt der Worker nur mit gültigem Zugriffstoken eines Freundes an:
 - **Einstellungen (Text, kein Secret):** `SUPABASE_URL` (`https://<projekt-ref>.supabase.co`) und `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`). Fehlt eins davon, antworten diese Formulare mit `503 not_open`. Niemals einen Secret-/Service-Key oder ein JWT-Secret eintragen.
+- **Freischaltung:** `FRIENDS_OPEN = 1` (Text). Erst damit nehmen diese vier Formulare überhaupt an – unabhängig von den Schaltern auf der Seite. Das ist die **tatsächliche serverseitige Freischaltung**; ohne den Wert antwortet der Worker `503 not_open`, bevor er Tokens prüft oder etwas liest.
 - **Prüfung je Sendung:** Signatur des Tokens mit dem öffentlichen Schlüssel des Projekts (JWKS, ES256/RS256), Aussteller, Zielgruppe, Rolle, Ablaufzeit; danach fragt der Worker mit dem Token des Nutzers `freund_profil` ab. Nur wer **jetzt** aktiv auf der Freundesliste steht, kommt durch. Ist Supabase nicht erreichbar: `503 auth_unavailable` (im Zweifel abgelehnt).
 - **Name:** kommt aus der Freundesliste, nicht aus dem Formular. Ein mitgeschicktes Feld `who` wird abgelehnt (`400 unexpected_field`). Diese Discord-Nachrichten tragen den Hinweis **„Name aus der Freundesliste (angemeldet)“**.
+- **Ereignisse** (Paket übernommen/freigegeben, Kommentar, Antwort) meldet die Seite selbst; der Worker gleicht sie **nicht** mit der Datenbank ab. Ihre Nachrichten tragen deshalb zusätzlich „Ereignis von der Seite gemeldet – nicht mit der Datenbank abgeglichen“. Maßgeblich ist immer der Stand in der Datenbank.
 - **Turnstile** entfällt für angemeldete Freunde; die Bremse zählt je Konto statt je IP.
+- **Frühe Anmelde-Bremse:** Vor der Token-Prüfung zählt der Worker Anmeldeversuche (60 je IP und Minute, 600 je Instanz und Minute). Massenhaft ungültige Tokens erreichen Supabase so nur begrenzt. Gleichzeitige Abrufe der öffentlichen Schlüssel (JWKS) werden zu einem zusammengefasst.
 - `SUPABASE_LEGACY_HS256 = 1` nur, falls das Projekt noch den alten HS256-Schlüssel nutzt: Dann prüft der Worker solche Tokens beim Auth-Server (`/auth/v1/user`), ohne Secret.
 - Tokens werden nicht geloggt und nicht weitergegeben.
 

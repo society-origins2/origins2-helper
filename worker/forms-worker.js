@@ -22,7 +22,10 @@
      SUPABASE_PUBLISHABLE_KEY  öffentlicher Publishable Key (sb_publishable_…) – KEIN Secret-/Service-Key
      SUPABASE_LEGACY_HS256 nur falls das Projekt noch alte HS256-Schlüssel nutzt: "1" = solche Tokens
                           beim Supabase-Auth-Server prüfen lassen (kein JWT-Secret im Worker!)
-   Ohne SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY bleiben die Freunde-Formulare geschlossen (503 not_open).
+     FRIENDS_OPEN         "1" = Freunde-Formulare (wiki-*, translation) nehmen an. Ausdrückliche
+                          serverseitige Freischaltung (Phase 2), unabhängig von den Seitenschaltern.
+   Ohne FRIENDS_OPEN = "1" oder ohne SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY bleiben die
+   Freunde-Formulare geschlossen (503 not_open) – geprüft wird dann gar nicht erst.
    Optionale Bindung:
      RATE_LIMITER         Workers Rate Limiting (siehe Anleitung)
 
@@ -89,7 +92,8 @@ const ICON_SKIP_TEXT = "nicht benötigt (Teil einer Ingame-Textur o. Ä.)";   //
    access    = "public" | "disabled" | "freund"
                disabled: sofort 404, ohne Körper zu lesen, ohne Turnstile, ohne Discord
                freund:   nur eingeladene Freunde mit gültiger Anmeldung (siehe oben)
-   gate      = Text-Variable, die "1" sein muss, damit ein öffentliches Formular annimmt */
+   gate      = Text-Variable, die "1" sein muss, damit das Formular überhaupt annimmt
+               (geprüft vor Anmeldung, Spam-Bremse und Körper) */
 const FORMS = {
   feedback:      { access: "public", gate: "FEEDBACK_OPEN", secrets: ["WEBHOOK_FEEDBACK"], rate: [3, 600], global: [30, 60], minFillMs: 3000, files: { min: 0, max: 1, kind: "image" }, build: buildFeedback,
                    fields: ["type", "area", "text", "discord", "page", "device", "lang"] },
@@ -97,13 +101,13 @@ const FORMS = {
                    fields: ["ingame", "discord", "url", "code", "lang"] },
   helper:        { access: "disabled", secrets: ["WEBHOOK_HELPER"],   rate: [2, 600], global: [20, 60], minFillMs: 5000, files: { min: 1, max: 1, kind: "image" }, build: buildHelper,
                    fields: ["ingame", "discord", "age", "since", "level", "time", "guild", "about", "tasks", "langs", "consent", "lang"], multi: ["tasks", "langs"] },
-  "wiki-upload": { access: "freund", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 2000, files: { min: 1, max: 10, kind: "image", total: MAX_MESSAGE_FILES }, build: buildWikiUpload,
+  "wiki-upload": { access: "freund", gate: "FRIENDS_OPEN", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 2000, files: { min: 1, max: 10, kind: "image", total: MAX_MESSAGE_FILES }, build: buildWikiUpload,
                    fields: ["who", "pack", "note", "names", "lang", "consent", "part", "parts", "total", "offset"] },
-  "wiki-event":  { access: "freund", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiEvent,
+  "wiki-event":  { access: "freund", gate: "FRIENDS_OPEN", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [20, 600], global: [60, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiEvent,
                    fields: ["kind", "who", "pack", "pfad", "art", "stelle", "text", "frage"] },
-  "wiki-icons":  { access: "freund", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [6, 600],  global: [30, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiIcons,
+  "wiki-icons":  { access: "freund", gate: "FRIENDS_OPEN", secrets: ["WEBHOOK_WIKI", "WEBHOOK_FEEDBACK"], rate: [6, 600],  global: [30, 60], minFillMs: 0, files: { min: 0, max: 0 }, build: buildWikiIcons,
                    fields: ["who", "rows"], long: { rows: 120000 } },
-  translation:   { access: "freund", secrets: ["WEBHOOK_TRANSLATION", "WEBHOOK_FEEDBACK"], rate: [3, 600], global: [20, 60], minFillMs: 0, files: { min: 1, max: 1, kind: "json", maxSize: 1 * MB }, build: buildTranslation,
+  translation:   { access: "freund", gate: "FRIENDS_OPEN", secrets: ["WEBHOOK_TRANSLATION", "WEBHOOK_FEEDBACK"], rate: [3, 600], global: [20, 60], minFillMs: 0, files: { min: 1, max: 1, kind: "json", maxSize: 1 * MB }, build: buildTranslation,
                    fields: ["who"] }
 };
 
@@ -147,6 +151,10 @@ async function handle(request, env) {
   // Freunde-Formulare: Anmeldung und Freundesliste prüfen, bevor irgendetwas gelesen wird
   let friend = null;
   if (form.access === "freund") {
+    // Frühe Bremse für Anmeldeversuche (vor JWT-/JWKS-Prüfung und Profilabfrage):
+    // ungültige oder massenhafte Tokens kosten so kein Kontingent bei Supabase
+    const authWait = await authLimited(request.headers.get("CF-Connecting-IP") || "unknown");
+    if (authWait) return json({ error: "rate_limited", retry_after: authWait }, 429, cors);
     const a = await checkFriend(request, env);
     if (a.error) return json({ error: a.error }, a.status, cors);
     friend = a;
@@ -260,6 +268,15 @@ async function rateLimited(env, name, ip, form) {
   const now = Date.now();
   return countHit("ip:" + name + ":" + who, form.rate[0], form.rate[1], now)
       || countHit("all:" + name, form.global[0], form.global[1], now);
+}
+
+/* Anmeldeversuche an Freunde-Formulare: je IP und je Instanz, großzügig für echte Nutzung
+   (Konto-Limits der Formulare greifen danach zusätzlich) */
+const AUTH_RATE = [60, 60], AUTH_GLOBAL = [600, 60];
+async function authLimited(ip) {
+  const now = Date.now();
+  return countHit("auth:" + await ipKey(ip), AUTH_RATE[0], AUTH_RATE[1], now)
+      || countHit("auth:all", AUTH_GLOBAL[0], AUTH_GLOBAL[1], now);
 }
 
 /* nur für Tests: Blick in den Zähler (enthält keine IP-Adressen) */
@@ -523,10 +540,13 @@ async function buildWikiUpload(fd, files, ctx) {
 
 const UNVERIFIED = { text: "Angabe aus dem Formular – nicht mit der Datenbank abgeglichen" };
 const VERIFIED = { text: "Name aus der Freundesliste (angemeldet)" };
+/* Ereignisse (übernommen/freigegeben/Kommentar/Antwort) meldet die Seite selbst: Der Name ist
+   geprüft, das Ereignis selbst wird NICHT mit der Datenbank abgeglichen – maßgeblich ist die DB */
+const EVENT_VERIFIED = { text: VERIFIED.text + " · Ereignis von der Seite gemeldet – nicht mit der Datenbank abgeglichen" };
 async function buildWikiEvent(fd, files, ctx) {
   const kind = pick(fd, "kind", ["take", "release", "comment", "answer"]);
   const who = whoOf(fd, ctx, 1);
-  const footer = footerOf(ctx);
+  const footer = ctx && ctx.who ? EVENT_VERIFIED : UNVERIFIED;
   const pack = field(fd, "pack", { min: 1, max: 300 });
   const pfad = kind === "release" ? "" : noTicks(field(fd, "pfad", { min: 1, max: 200 }));
   const ts = new Date().toISOString();
@@ -634,6 +654,7 @@ const JWT_ALGS = { ES256: { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256",
 const JWKS_TTL_MS = 10 * 60 * 1000, JWKS_RETRY_MS = 30 * 1000, AUTH_TIMEOUT_MS = 5000, SKEW_S = 60;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let JWKS = { base: "", keys: new Map(), at: 0, forcedAt: 0 };
+let JWKS_LOADING = null;   // { base, force, promise }: gleichzeitige Abrufe teilen sich eine Anfrage
 
 const b64uBytes = s => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
 const b64uJson = s => JSON.parse(new TextDecoder().decode(b64uBytes(s)));
@@ -643,6 +664,12 @@ async function loadJwks(base, force) {
   const now = Date.now();
   // force (unbekannte kid): höchstens alle 30 s außer der Reihe nachladen
   if (JWKS.base === base && (force ? now - JWKS.forcedAt < JWKS_RETRY_MS : now - JWKS.at < JWKS_TTL_MS)) return JWKS.keys;
+  if (JWKS_LOADING && JWKS_LOADING.base === base && (JWKS_LOADING.force || !force)) return JWKS_LOADING.promise;
+  const promise = fetchJwks(base, force, now);
+  JWKS_LOADING = { base, force, promise };
+  try { return await promise; } finally { if (JWKS_LOADING && JWKS_LOADING.promise === promise) JWKS_LOADING = null; }
+}
+async function fetchJwks(base, force, now) {
   const res = await fetch(base + "/auth/v1/.well-known/jwks.json", { signal: AbortSignal.timeout(AUTH_TIMEOUT_MS) });
   if (!res.ok) throw new Error("jwks");
   const data = await res.json();

@@ -105,10 +105,12 @@
     if (text.length < 3) return say(msg, t("badText"));
     const wait = waitFor(WS_LAST_KEY + "Answer", 5); if (wait > 0) return say(msg, wt("eWait", wait));
     btn.classList.add("is-busy");
+    const g = wsGen;
     try {
       const res = await sbPost("kommentar_senden", { p_pfad: p, p_art: "kommentar", p_stelle: keyOf(q), p_text: text });
       if (!res.ok) throw new Error(res.status);
       const r = await res.json();
+      if (g !== wsGen) return;                                   // inzwischen ab-/umgemeldet
       if (r === "limit") return say(msg, wt("cLimit"));
       if (r !== "ok") return say(msg, wt("cBad"));
       try { localStorage.setItem(WS_LAST_KEY + "Answer", String(Date.now())); } catch {}

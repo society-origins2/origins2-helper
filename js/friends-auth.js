@@ -97,24 +97,53 @@
     return data && typeof data === "object" ? data : null;
   }
 
-  async function check(session) {
-    if (!session || !session.access_token || !session.user) { set({ state: "signed_out" }); return; }
+  /* Jede Auth-Änderung (Ereignis, Abmelden, neue Prüfung) erhöht die Generation.
+     Eine Profilprüfung übernimmt ihr Ergebnis nur, wenn sie danach noch die neueste
+     ist UND die aktuelle Sitzung noch zum selben Konto gehört (Abmelden oder
+     Kontowechsel in einem anderen Tab während der Prüfung). */
+  let gen = 0, ownSignOut = 0;
+  async function localSignOut() {
+    ownSignOut++;
+    try { await client.auth.signOut({ scope: "local" }); } catch {} finally { ownSignOut--; }
+  }
+  async function currentUserId() {
+    try { const { data } = await client.auth.getSession(); return (data && data.session && data.session.user && data.session.user.id) || ""; }
+    catch { return ""; }
+  }
+  async function check(session, g = ++gen) {
+    if (!session || !session.access_token || !session.user) { if (g === gen) set({ state: "signed_out" }); return; }
+    const uid = session.user.id;
     let p;
     try { p = await profile(); }
     catch (e) {
-      if (e.status === 401 || e.status === 403) { await client.auth.signOut({ scope: "local" }).catch(() => {}); set({ state: "signed_out" }); }
+      if (g !== gen) return;
+      if (e.status === 401 || e.status === 403) { await localSignOut(); if (g === gen) set({ state: "signed_out" }); }
       else set({ state: "error" });
       return;
     }
-    if (!p || typeof p.anzeigename !== "string") {
-      await client.auth.signOut({ scope: "local" }).catch(() => {});   // Sitzung ohne Zugang nicht behalten
-      set({ state: "no_access" });
+    if (g !== gen) return;                                       // überholt (Abmelden, anderes Konto, neue Prüfung)
+    if (await currentUserId() !== uid || g !== gen) {            // Sitzung inzwischen weg oder anderes Konto
+      if (g === gen) recheck();
       return;
     }
-    token = session.access_token;
-    set({ state: "friend", name: p.anzeigename, role: p.rolle === "admin" ? "admin" : "freund", userId: session.user.id });
+    if (!p || typeof p.anzeigename !== "string") {
+      await localSignOut();                                      // Sitzung ohne Zugang nicht behalten
+      if (g === gen) set({ state: "no_access" });
+      return;
+    }
+    const { data } = await client.auth.getSession().catch(() => ({ data: null }));
+    if (g !== gen) return;
+    token = (data && data.session && data.session.user && data.session.user.id === uid && data.session.access_token) || session.access_token;
+    set({ state: "friend", name: p.anzeigename, role: p.rolle === "admin" ? "admin" : "freund", userId: uid });
+  }
+  /* Neu prüfen: sofort keine Freundesrechte mehr anzeigen, dann aktuelle Sitzung prüfen */
+  function recheck() {
+    const g = ++gen;
+    set({ state: "loading" });
+    return client.auth.getSession().then(r => check(r.data && r.data.session, g)).catch(() => { if (g === gen) set({ state: "error" }); });
   }
 
+  let started = false;
   async function init() {
     if (!ENABLED) return state();
     const returnError = readReturnError();
@@ -123,12 +152,30 @@
         auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "o2h.auth" }
       });
       client.auth.onAuthStateChange((event, session) => {
-        // hier nichts awaiten (supabase-js-Sperre); nur Token nachführen
-        if (event === "SIGNED_OUT") { if (st.state === "friend") set({ state: "signed_out" }); return; }
-        if (event === "TOKEN_REFRESHED" && session && st.state === "friend") token = session.access_token;
+        // hier nichts awaiten (supabase-js-Sperre); Prüfungen laufen danach
+        if (ownSignOut) return;                                  // eigenes Abmelden in check(): Ergebnis setzt check()
+        const uid = session && session.user ? session.user.id : "";
+        if (event === "SIGNED_OUT" || (!session && event !== "INITIAL_SESSION")) {
+          gen++;                                                 // laufende Prüfungen verwerfen
+          if (st.state === "friend" || st.state === "loading") set({ state: "signed_out" });
+          return;
+        }
+        if (event === "INITIAL_SESSION" || !uid) return;         // Start prüft init() selbst
+        if (st.state === "friend" && uid !== st.userId) {        // anderes Konto (z. B. Anmeldung in anderem Tab)
+          gen++; token = ""; set({ state: "loading" });
+          setTimeout(recheck, 0);
+          return;
+        }
+        if (st.state === "friend") {                             // gleiches Konto: nur Token nachführen
+          if (session.access_token) token = session.access_token;
+          if (event === "USER_UPDATED") setTimeout(recheck, 0);  // Kontodaten geändert: Zugang neu prüfen
+          return;
+        }
+        if (event === "SIGNED_IN" && started && st.state !== "loading") setTimeout(recheck, 0);   // Anmeldung in anderem Tab
       });
       const { data, error } = await client.auth.getSession();
       cleanUrl();
+      started = true;
       if (error || !data || !data.session) { set({ state: returnError ? "denied" : "signed_out" }); return state(); }
       await check(data.session);
     } catch {
@@ -148,18 +195,23 @@
   }
   async function signOut() {
     if (!client) return;
-    try { await client.auth.signOut({ scope: "local" }); } catch {}
-    set({ state: "signed_out" });
+    gen++; token = "";
+    set({ state: "signed_out" });                                // sofort, nicht erst nach der Antwort
+    await localSignOut();
   }
   /* Aktuelles Zugriffstoken (vorher ggf. erneuert). Leer, wenn kein Freund. */
   async function freshToken() {
     if (!client || st.state !== "friend") return "";
+    const uid = st.userId, g = gen;
     try {
       const { data } = await client.auth.getSession();
-      if (data && data.session && data.session.access_token) token = data.session.access_token;
-      else { set({ state: "signed_out" }); return ""; }
+      if (g !== gen || st.state !== "friend" || st.userId !== uid) return "";
+      const s = data && data.session;
+      if (!s || !s.access_token || !s.user) { gen++; set({ state: "signed_out" }); return ""; }
+      if (s.user.id !== uid) { recheck(); return ""; }          // anderes Konto: nie mit dessen Token als uid senden
+      token = s.access_token;
     } catch {}
-    return token;
+    return st.state === "friend" && st.userId === uid ? token : "";
   }
 
   /* ---------- Anzeige: kleine Karte mit Status und Knöpfen ---------- */
@@ -186,7 +238,7 @@
       box.append(b);
     } else if (s === "error") {
       const b = el("button", "btn-ghost-sq", tx("retry")); b.type = "button";
-      b.addEventListener("click", () => { set({ state: "loading" }); client ? client.auth.getSession().then(r => check(r.data && r.data.session)).catch(() => set({ state: "error" })) : init(); });
+      b.addEventListener("click", () => { client ? recheck() : init(); });
       box.append(b);
     }
     if (s !== "closed" && s !== "loading") {

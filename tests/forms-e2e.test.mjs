@@ -87,7 +87,7 @@ async function page({ configured = true, turnstile = false, noLocalWait = false,
     ctx.requests.push(req.url());
     const headers = { ...req.headers(), origin: base, "cf-connecting-ip": "203.0." + Math.floor(++ipNo / 250) + "." + (ipNo % 250) };
     const res = await worker.fetch(new Request(req.url(), { method: req.method(), headers, body: req.method() === "POST" ? req.postDataBuffer() : undefined }),
-      { ...HOOKS, ALLOWED_ORIGINS: base, ...(real ? {} : { FEEDBACK_OPEN: "1" }), ...(turnstile ? { TURNSTILE_SECRET: "test-secret" } : {}) });
+      { ...HOOKS, ALLOWED_ORIGINS: base, ...(real ? {} : { FEEDBACK_OPEN: "1", FRIENDS_OPEN: "1" }), ...(turnstile ? { TURNSTILE_SECRET: "test-secret" } : {}) });
     await r.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
   });
   const p = await ctx.newPage();

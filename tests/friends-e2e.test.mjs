@@ -31,6 +31,7 @@ const png = name => ({ name, mimeType: "image/png", buffer: PNG });
 const enc = new TextEncoder();
 const b64u = b => Buffer.from(b).toString("base64url");
 const VERIFIED = "Name aus der Freundesliste (angemeldet)";
+const EVENT_VERIFIED = VERIFIED + " · Ereignis von der Seite gemeldet – nicht mit der Datenbank abgeglichen";
 
 let server, base, browser, discord, SB, ES, ipNo = 0;
 const ANNA = "11111111-1111-4111-8111-111111111111";   // Freundin
@@ -59,6 +60,8 @@ function fakeSupabase(ctx) {
     const req = r.request(), u = new URL(req.url()), h = req.headers();
     const log = { method: req.method(), path: u.pathname, search: u.search, auth: h.authorization || "", apikey: h.apikey || "", body: req.postData() || "" };
     ctx.sb.push(log);
+    const hold = ctx.hold && ctx.hold(u);   // Test hält diese Antwort zurück (verspätete Antworten)
+    if (hold) await hold;
     const json = (data, status = 200) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
     const friend = FRIENDS[subOf(log.auth)];
     // --- Auth
@@ -130,7 +133,7 @@ async function page({ friend = null, oauth = "ok", login = true, settings = true
     ctx.requests.push({ url: req.url(), auth: req.headers().authorization || "" });
     const headers = { ...req.headers(), origin: base, "cf-connecting-ip": "198.51.100." + (++ipNo % 250) };
     const res = await realWorker.fetch(new Request(req.url(), { method: req.method(), headers, body: req.method() === "POST" ? req.postDataBuffer() : undefined }),
-      { ...HOOKS, ALLOWED_ORIGINS: base, SUPABASE_URL: SB, SUPABASE_PUBLISHABLE_KEY: WORKER_KEY, TURNSTILE_SECRET: "test-secret" });
+      { ...HOOKS, ALLOWED_ORIGINS: base, FRIENDS_OPEN: "1", SUPABASE_URL: SB, SUPABASE_PUBLISHABLE_KEY: WORKER_KEY, TURNSTILE_SECRET: "test-secret" });
     await r.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
   });
   if (friend) {   // bereits angemeldet: Sitzung wie supabase-js sie speichert
@@ -286,7 +289,7 @@ describe("LEG-01 Phase 2: Freunde-Anmeldung im Browser", { skip: !chromium && "P
     }
     const [take, release] = discord.calls.slice(before).map(c => c.payload.embeds[0]);
     assert.match(take.title, /übernommen/i); assert.match(release.title, /freigegeben/i);
-    assert.ok([take, release].every(e => e.footer.text === VERIFIED));
+    assert.ok([take, release].every(e => e.footer.text === EVENT_VERIFIED));
     assert.ok(JSON.stringify(take).includes("Anna"));
     assert.ok(p.ctx.requests.every(r => subOf(r.auth) === ANNA), "Worker-Anfrage ohne Token");
     assert.ok(p.ctx.requests.every(r => !/eyJ/.test(r.url)), "Token in der Adresse");
@@ -344,7 +347,7 @@ describe("LEG-01 Phase 2: Freunde-Anmeldung im Browser", { skip: !chromium && "P
     const [comment, answer] = discord.calls.slice(before).map(c => c.payload.embeds[0]);
     assert.ok(!JSON.stringify(comment).includes("@here"));
     assert.ok(JSON.stringify(answer).includes("Er heißt Testboss."));
-    assert.ok([comment, answer].every(e => e.footer.text === VERIFIED));
+    assert.ok([comment, answer].every(e => e.footer.text === EVENT_VERIFIED));
     assert.deepEqual(p.errors, []);
     await p.ctx.close();
   });
@@ -375,6 +378,114 @@ describe("LEG-01 Phase 2: Freunde-Anmeldung im Browser", { skip: !chromium && "P
     await p.ctx.close();
   });
 
+  /* --- Befund P1 ChatGPT 2 (HQ #13): verspätete Antworten, Abmelden, paralleles Öffnen --- */
+  function holder(p, match) {
+    let open; const gate = new Promise(r => { open = r; });
+    p.ctx.hold = u => (match(u) ? gate : null);
+    return () => { p.ctx.hold = null; open(); };
+  }
+  const settle = p => p.waitForTimeout(400);
+
+  test("Abmelden während Freundesdaten laden: späte Antwort füllt nichts wieder auf", async () => {
+    const p = await page({ friend: ANNA });
+    await openWiki(p);
+    await p.click("#ws-open");
+    const release = holder(p, u => /\/rest\/v1\/(wiki_pakete|wiki_seiten)$/.test(u.pathname));
+    await p.evaluate(() => { loadLive(); });
+    await p.waitForTimeout(150);
+    await p.click("#ws-auth [data-fa-logout]");
+    await p.waitForFunction(() => window.FriendsAuth.state().state === "signed_out");
+    release(); await settle(p);
+    assert.equal(await shown(p, ".ws-leaf-who, [data-view], [data-take]"), 0, "Namen/Aktionen nach dem Abmelden");
+    assert.deepEqual(await p.evaluate(() => [PUB.size, ALL_LEAVES.filter(c => c.w || c.wid).length]), [0, 0]);
+    assert.ok(!(await p.textContent("#ws-tree")).includes("Bert"));
+    assert.deepEqual(p.errors, []);
+    await p.ctx.close();
+  });
+
+  test("Abmelden bei offenem Datendialog: Inhalt und Eingaben weg, späte Antwort zeigt nichts", async () => {
+    const p = await page({ friend: ANNA });
+    await openWiki(p);
+    const release = holder(p, u => u.pathname === "/rest/v1/wiki_kommentare");
+    await p.evaluate(pf => { openData(pf); }, p.ctx.leaves[0]);
+    await p.fill("#ws-c-text", "Halb geschriebener Kommentar");
+    await p.check("#ws-c-consent");
+    await p.evaluate(() => window.FriendsAuth.signOut());
+    release(); await settle(p);
+    assert.equal(await p.evaluate(() => document.getElementById("ws-data-dlg").open), false);
+    assert.equal(await p.evaluate(() => document.getElementById("ws-data-body").innerHTML), "");
+    assert.equal(await p.inputValue("#ws-c-text"), "");
+    assert.equal(await p.isChecked("#ws-c-consent"), false);
+    assert.equal(await p.textContent("#ws-c-me"), "");
+    const html = await p.content();
+    assert.ok(!html.includes("Alter Kommentar") && !html.includes("Wie heißt der Boss?"), "private Daten im Dokument");
+    assert.deepEqual(p.errors, []);
+    await p.ctx.close();
+  });
+
+  test("zwei Pakete schnell nacheinander öffnen: die ältere Antwort überschreibt die Ansicht nicht", async () => {
+    const p = await page({ friend: ANNA });
+    await openWiki(p);
+    const [first, second] = p.ctx.leaves;
+    const release = holder(p, u => u.pathname === "/rest/v1/wiki_seiten" && u.search.includes(encodeURIComponent(first)));
+    await p.evaluate(pf => { openData(pf); }, first);
+    await p.waitForTimeout(100);
+    await p.evaluate(pf => openData(pf), second);
+    await p.waitForSelector("#ws-c-list");
+    await p.evaluate(() => { document.getElementById("ws-c-list").dataset.marke = "zweites"; });
+    release(); await settle(p);
+    assert.equal(await p.evaluate(() => dataPfad), second);
+    assert.equal(await p.evaluate(() => document.getElementById("ws-c-list")?.dataset.marke), "zweites", "Ansicht durch alte Antwort ersetzt");
+    assert.equal(await p.textContent("#ws-data-title"), await p.evaluate(pf => pathLabels(BY_P.get(pf)).join(" › "), second));
+    assert.deepEqual(p.errors, []);
+    await p.ctx.close();
+  });
+
+  test("zwei Tabs: Abmelden im zweiten Tab – erster Tab sendet nichts mehr unter dem alten Konto", async () => {
+    const p = await page({ friend: ANNA });
+    await openWiki(p);
+    assert.equal(await authState(p), "friend");
+    const p2 = await p.ctx.newPage();
+    await p2.goto(base + "/wiki-sammeln/index.html");
+    assert.equal(await p2.evaluate(() => window.FriendsAuth.ready.then(() => window.FriendsAuth.state().state)), "friend");
+    await p2.click("#ws-auth [data-fa-logout]");
+    await p2.waitForFunction(() => window.FriendsAuth.state().state === "signed_out");
+    const before = p.ctx.requests.length;
+    const tokenNow = await p.evaluate(() => window.FriendsAuth.freshToken());
+    assert.equal(tokenNow, "", "Tab 1 liefert weiter ein Token");
+    const r = await p.evaluate(() => formsSend("wiki-event", { kind: "release", pack: "X" }, [], wsAuth));
+    assert.equal(r.error, "auth_required");
+    assert.equal(p.ctx.requests.length, before, "Anfrage an den Worker");
+    await p.waitForFunction(() => window.FriendsAuth.state().state !== "friend");
+    assert.equal(await shown(p, ".ws-leaf-who, #ws-send, [data-take]"), 0);
+    assert.deepEqual(p.errors, []);
+    await p.ctx.close();
+  });
+
+  test("Übersetzer: Entwürfe gehören dem Konto – fremde Entwürfe werden nicht übernommen", async () => {
+    const p = await page({ friend: ANNA });
+    await p.ctx.addInitScript(([fremd]) => {
+      if (sessionStorage.getItem("tr-seeded")) return;
+      localStorage.setItem("o2h.translate:" + fremd, JSON.stringify({ langs: ["de", "en"], entries: { x: { en: "Fremder Entwurf" } } }));
+      localStorage.setItem("o2h.translate", JSON.stringify({ langs: ["de", "en"], entries: { y: { en: "Alter Entwurf" } } }));
+      sessionStorage.setItem("tr-seeded", "1");
+    }, [FREMD]);
+    await p.goto(base + "/uebersetzen/index.html");
+    assert.equal(await authState(p), "friend");
+    const st = await p.evaluate(() => state.entries);
+    assert.ok(!JSON.stringify(st).includes("Fremder Entwurf"), "Entwurf eines anderen Kontos übernommen");
+    assert.equal(st.y && st.y.en, "Alter Entwurf", "Altbestand ohne Konto nicht übernommen");
+    assert.equal(await p.evaluate(() => localStorage.getItem("o2h.translate")), null, "Altbestand bleibt kontolos liegen");
+    await p.evaluate(() => { setEntry(ITEMS[0].id, { en: "Annas Entwurf" }); });
+    assert.match(await p.evaluate(a => localStorage.getItem("o2h.translate:" + a), ANNA), /Annas Entwurf/);
+    assert.match(await p.evaluate(f => localStorage.getItem("o2h.translate:" + f), FREMD), /Fremder Entwurf/, "fremder Entwurf überschrieben");
+    await p.evaluate(() => window.FriendsAuth.signOut());
+    await p.waitForFunction(() => window.FriendsAuth.state().state === "signed_out");
+    assert.deepEqual(await p.evaluate(() => state.entries), {}, "Entwürfe nach dem Abmelden noch geladen");
+    assert.deepEqual(p.errors, []);
+    await p.ctx.close();
+  });
+
   test("Übersetzer: ohne Anmeldung ganz verborgen; als Freundin senden (Name aus der Liste)", async () => {
     const p1 = await page();
     await p1.goto(base + "/uebersetzen/index.html");
@@ -399,7 +510,7 @@ describe("LEG-01 Phase 2: Freunde-Anmeldung im Browser", { skip: !chromium && "P
     assert.equal(file.von, "Anna");
     assert.equal(file.items[0].en.neu, "Test Name");
     assert.ok(c.payload.embeds[0].footer.text.startsWith(VERIFIED));
-    assert.ok(!(await p.evaluate(() => localStorage.getItem("o2h.translate") || "")).includes("Anna"), "Name im Übersetzer-Speicher");
+    assert.ok(!(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("o2h.translate")).map(k => localStorage.getItem(k)).join(""))).includes("Anna"), "Name im Übersetzer-Speicher");
     assert.deepEqual(p.errors, []);
     await p.ctx.close();
   });

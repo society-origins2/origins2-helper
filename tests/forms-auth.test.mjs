@@ -78,7 +78,8 @@ describe("Freunde-Anmeldung im Worker", () => {
     assert.equal(call.url, HOOKS.WEBHOOK_WIKI);
     const von = call.payload.embeds[0].fields.find(f => f.name === "Von");
     assert.equal(von.value, "Anna");
-    assert.equal(call.payload.embeds[0].footer.text, "Name aus der Freundesliste (angemeldet)");
+    // Name geprüft, Ereignis selbst nicht: beide Hinweise (Befund P2 ChatGPT 2, HQ #13)
+    assert.equal(call.payload.embeds[0].footer.text, "Name aus der Freundesliste (angemeldet) · Ereignis von der Seite gemeldet – nicht mit der Datenbank abgeglichen");
     assert.equal(mock.discord.verifications.length, 0, "kein Turnstile für Freunde");
     assert.ok(!JSON.stringify(call.payload).includes(mock.log.tokens[0].slice(0, 20)), "Token an Discord");
   });
@@ -226,6 +227,47 @@ describe("Freunde-Anmeldung im Worker", () => {
       assert.equal(res.status, 503); assert.deepEqual(await body(res), { error: "not_open" });
     }
     assert.equal(mock.log.jwks + mock.log.rpc, 0);
+  });
+
+  /* --- Befunde P2 ChatGPT 2 (HQ #13, 2026-12-05) --- */
+  test("FRIENDS_OPEN fehlt/≠ \"1\": 503 not_open vor jeder Prüfung – kein JWKS, keine RPC, nichts gelesen", async () => {
+    const { base } = project(); const sub = uuid();
+    mock = mockSupabase(base, { jwks: async () => [await pub(ES, "es1", "ES256")], friends: { [sub]: { anzeigename: "Anna" } } });
+    const t = "Bearer " + await sign({ base, claims: { sub } });
+    const { FRIENDS_OPEN, ...closed } = envFor(base);
+    for (const env of [closed, { ...closed, FRIENDS_OPEN: "0" }, { ...closed, FRIENDS_OPEN: "true" }, { ...closed, FRIENDS_OPEN: "" }]) {
+      for (const form of ["wiki-upload", "wiki-event", "wiki-icons", "translation"]) {
+        const res = await worker.fetch(req(form, EVENT, t), env);
+        assert.equal(res.status, 503, form); assert.deepEqual(await body(res), { error: "not_open" });
+      }
+    }
+    assert.equal(mock.log.jwks + mock.log.rpc, 0);
+    assert.equal(mock.discord.calls.length, 0);
+  });
+
+  test("frühe Anmelde-Bremse je IP: ungültige Tokens erreichen JWKS/RPC nur begrenzt", async () => {
+    const { base } = project();
+    mock = mockSupabase(base, { jwks: async () => [await pub(ES, "es1", "ES256")] });
+    const ip = "203.0.113.77", codes = [];
+    const bad = "Bearer " + await sign({ base, key: ES_OTHER.privateKey });   // falsche Signatur
+    for (let i = 0; i < 65; i++) codes.push((await worker.fetch(req("wiki-event", EVENT, bad, { ip }), envFor(base))).status);
+    assert.equal(codes.filter(c => c === 401).length, 60);
+    assert.deepEqual(codes.slice(60), [429, 429, 429, 429, 429]);
+    // andere IP ist nicht betroffen
+    assert.equal((await worker.fetch(req("wiki-event", EVENT, bad, { ip: "203.0.113.78" }), envFor(base))).status, 401);
+  });
+
+  test("gleichzeitige Anfragen mit unbekanntem Schlüssel teilen sich einen JWKS-Abruf", async () => {
+    const { base } = project(); const sub = uuid();
+    let release; const gate = new Promise(r => { release = r; });
+    mock = mockSupabase(base, { jwks: async () => { await gate; return [await pub(ES, "es1", "ES256")]; }, friends: { [sub]: { anzeigename: "Anna" } } });
+    const t = "Bearer " + await sign({ base, claims: { sub } });
+    const all = Promise.all(Array.from({ length: 8 }, () => worker.fetch(req("wiki-event", EVENT, t), envFor(base))));
+    await new Promise(r => setTimeout(r, 50));
+    release();
+    const codes = (await all).map(r => r.status);
+    assert.deepEqual(codes, Array(8).fill(200));
+    assert.equal(mock.log.jwks, 1, "JWKS mehrfach gleichzeitig abgerufen");
   });
 
   test("CORS erlaubt den Authorization-Header", async () => {

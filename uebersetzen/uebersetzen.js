@@ -6,6 +6,7 @@
    ===================================================================== */
 
 const TR_KEY = "o2h.translate";       // { langs, entries: { id: { de, en, deOk, enOk } } } – kein Name mehr (Anmeldung)
+                                      // Entwürfe je Konto unter TR_KEY + ":" + Konto-ID; TR_KEY selbst = Altbestand vor der Anmeldung
 const TR_LANG_KEY = "o2h.lang";        // gleiche Sprache wie auf der Website
 
 const TR_TEXT = {
@@ -135,13 +136,31 @@ function statusOf(it, lang) {
 }
 
 /* ---------- Speicher ---------- */
-function load() { try { return JSON.parse(localStorage.getItem(TR_KEY) || "{}"); } catch { return {}; } }
-let state = load(); state.entries = state.entries || {}; delete state.who;   // alter, frei eingetippter Name wird nicht mehr gespeichert
-/* Sprachen, an denen dieser Helfer arbeitet (Standard nach Seitensprache) */
-if (!Array.isArray(state.langs) || !state.langs.length) state.langs = TL === "ro" ? ["ro"] : TL === "tr" ? ["tr"] : ["de", "en"];
+/* Entwürfe gehören dem angemeldeten Konto: Bei Kontowechsel auf einem geteilten Browser
+   sieht und sendet niemand die Entwürfe eines anderen. Ohne Anmeldung gibt es keine. */
+let trUid = "";
+const parse = raw => { try { const v = JSON.parse(raw || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; } };
+function load(uid) {
+  if (!uid) return {};
+  try {
+    const own = localStorage.getItem(TR_KEY + ":" + uid);
+    if (own !== null) return parse(own);
+    const legacy = localStorage.getItem(TR_KEY);              // Altbestand (vor der Anmeldung, ohne Konto) einmalig übernehmen
+    if (legacy !== null) { localStorage.removeItem(TR_KEY); return parse(legacy); }
+  } catch {}
+  return {};
+}
+function fresh(v) {
+  v.entries = v.entries && typeof v.entries === "object" && !Array.isArray(v.entries) ? v.entries : {};
+  delete v.who;                                                // alter, frei eingetippter Name wird nicht mehr gespeichert
+  /* Sprachen, an denen dieser Helfer arbeitet (Standard nach Seitensprache) */
+  if (!Array.isArray(v.langs) || !v.langs.length) v.langs = TL === "ro" ? ["ro"] : TL === "tr" ? ["tr"] : ["de", "en"];
+  return v;
+}
+let state = fresh({});
 const myLangs = () => NAME_LANGS.filter(l => state.langs.includes(l));
 const needsWork = it => myLangs().some(l => statusOf(it, l) !== "ok");
-function save() { try { localStorage.setItem(TR_KEY, JSON.stringify(state)); } catch {} }
+function save() { if (!trUid) return; try { localStorage.setItem(TR_KEY + ":" + trUid, JSON.stringify(state)); } catch {} }
 const entryDone = e => e && NAME_LANGS.some(l => e[l] || e[l + "Ok"]);
 const doneCount = () => Object.values(state.entries).filter(entryDone).length;
 
@@ -222,6 +241,13 @@ function msg(text, bad) { const m = $("tr-msg"); m.textContent = text; m.classLi
 const trMe = () => { const s = window.FriendsAuth ? window.FriendsAuth.state() : null; return s && s.state === "friend" ? s.name : ""; };
 function applyAuth() {
   const name = trMe();
+  const s = window.FriendsAuth ? window.FriendsAuth.state() : null;
+  const uid = s && s.state === "friend" && typeof s.userId === "string" ? s.userId : "";
+  if (uid !== trUid) {                                         // An-/Abmelden oder anderes Konto: dessen Entwürfe laden
+    trUid = uid; state = fresh(load(uid));
+    if (!uid) msg("");
+    applyTexts(); render();
+  }
   document.documentElement.classList.toggle("fa-friend", !!name);
   $("tr-me").textContent = name;
 }

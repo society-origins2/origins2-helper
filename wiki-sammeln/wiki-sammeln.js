@@ -127,6 +127,10 @@ const WS_OPEN = typeof WIKI_OPEN !== "undefined" && WIKI_OPEN === true;
 const SB_ON = WS_OPEN && !!(SB_URL && SB_KEY);
 const FA = window.FriendsAuth || null;
 let WS_ME = null;                                   // { name, role, userId } des angemeldeten Freundes
+/* Konto-Generation: steigt bei jedem An-/Abmelden und Kontowechsel. Antworten, die
+   unter einer älteren Generation angefordert wurden, werden verworfen – so können
+   verspätete Freundesdaten nach dem Abmelden oder für ein anderes Konto nicht erscheinen. */
+let wsGen = 0;
 const isFriend = () => !!(WS_ME && FA && FA.isFriend());
 /* Einziger Weg zu Supabase: ohne freigeschaltete Sammelstelle geht keine Anfrage hinaus */
 function sbFetch(url, init) { return SB_ON ? fetch(url, init) : Promise.reject(new Error("geschlossen")); }
@@ -138,26 +142,27 @@ const sbPost = (fn, body) => sbFetch(SB_URL + "/rest/v1/rpc/" + fn, { method: "P
 const KOMMENTAR_SPALTEN = "pfad,art,stelle,name,text,erstellt,erledigt";
 async function loadLive() {
   if (!SB_ON) return;
-  const friend = isFriend();
+  const friend = isFriend(), g = wsGen;
   try {
     const path = friend ? "wiki_pakete?select=pfad,status,bearbeiter,bearbeiter_id&ist_paket=eq.true&limit=1000"
                         : "wiki_fortschritt?select=pfad,status&ist_paket=eq.true&limit=1000";
     const res = await sbFetch(SB_URL + "/rest/v1/" + path, { headers: sbHead() });
     if (!res.ok) return;
     const rows = await res.json();
-    if (!Array.isArray(rows)) return;
+    if (!Array.isArray(rows) || g !== wsGen) return;              // inzwischen ab-/umgemeldet
     rows.forEach(r => { const c = BY_P.get(r.pfad); if (c && isLeaf(c)) { c.s = r.status; c.w = friend ? (r.bearbeiter || "") : ""; c.wid = friend ? (r.bearbeiter_id || "") : ""; } });
     renderTotal(); if (!document.querySelector("#ws-tree details:focus-within") && !takeCat) renderTree();
   } catch {}
-  if (friend) loadPublished();
+  if (friend && g === wsGen) loadPublished();
 }
 const PUB = new Map();   // pfad -> { geprueft, q } – nur für angemeldete Freunde
 async function loadPublished() {
   if (!isFriend()) return;
+  const g = wsGen;
   try {
     const res = await sbFetch(SB_URL + "/rest/v1/wiki_seiten?select=pfad,geprueft,offen&limit=1000", { headers: sbHead() });
     if (!res.ok) return;
-    const rows = await res.json(); if (!Array.isArray(rows)) return;
+    const rows = await res.json(); if (!Array.isArray(rows) || g !== wsGen || !isFriend()) return;
     const sig = () => [...PUB].map(([k, v]) => k + v.q).join("|"), before = sig();
     rows.forEach(r => PUB.set(r.pfad, { geprueft: !!r.geprueft, q: Array.isArray(r.offen) ? r.offen.length : 0 }));
     if (sig() !== before && !document.querySelector("#ws-tree details:focus-within") && !takeCat) renderTree();
@@ -295,8 +300,10 @@ document.addEventListener("click", async e => {
       rl.classList.add("is-sure"); rl.textContent = wt("releaseSure"); setTimeout(() => { if (rl.isConnected) { rl.classList.remove("is-sure"); rl.textContent = wt("release"); } }, 5000); return;
     }
     rl.disabled = true;
+    const g = wsGen;
     try {
       const r = await releaseLive(c.p);
+      if (g !== wsGen) return;                                       // inzwischen ab-/umgemeldet
       if (r === "nicht_deins") { rl.disabled = false; await loadLive(); say(wt("notYours"), true); return; }
       if (r !== "ok") throw new Error(r);
       c.s = "offen"; c.w = ""; c.wid = "";
@@ -395,9 +402,11 @@ $("ws-form").addEventListener("submit", async e => {
   };
 
   const btn = $("ws-submit"); btn.classList.add("is-busy");
+  const g = wsGen;
   try {
     for (let n = 0; n < chunks.length; n++) {
       if (n) await new Promise(r => setTimeout(r, 1200));
+      if (g !== wsGen) return;                                   // ab-/umgemeldet: Rest nicht unter anderem Konto senden
       await postChunk(chunks[n], n);
     }
     try { localStorage.setItem(WS_LAST_KEY, String(Date.now())); } catch {}
@@ -431,10 +440,11 @@ $("ws-take-form").addEventListener("submit", async e => {
   let last = 0; try { last = +localStorage.getItem(WS_LAST_KEY + "Take") || 0; } catch {}
   const wait = Math.ceil((last + 15000 - Date.now()) / 1000);
   if (wait > 0) return err(wt("eWait", wait));
-  const full = pathNames(takeCat).join(" › ");
+  const full = pathNames(takeCat).join(" › "), g = wsGen;
   const btn = $("ws-take-go"); btn.classList.add("is-busy");
   try {
     let r; try { r = await claimLive(takeCat.p); } catch { r = "fehler"; }
+    if (g !== wsGen || !takeCat) return;                         // inzwischen ab-/umgemeldet
     if (r === "vergeben") { await loadLive(); closeTake(); say(wt("takeTaken"), true); return; }
     if (r === "limit") return err(wt("takeLimit"));
     if (r !== "ok") throw new Error(r);
@@ -450,7 +460,7 @@ $("ws-take-form").addEventListener("submit", async e => {
 
 /* ---------- Erfasste Daten ansehen + Korrekturen/Kommentare ---------- */
 const dataDlg = $("ws-data-dlg");
-let dataPfad = null, dataTitle = "";
+let dataPfad = null, dataTitle = "", dataSeq = 0;   // dataSeq: nur die zuletzt geöffnete Ansicht wird gefüllt
 const prettyKey = k => String(k).replace(/_/g, " ").replace(/^\w/, ch => ch.toUpperCase());
 const isObj = v => v && typeof v === "object" && !Array.isArray(v);
 function renderVal(v, depth) {
@@ -493,6 +503,8 @@ let dataOpen = [];
 const otherComments = (rows, open) => { const k = wsQuestions.keys(open); return rows.filter(r => !k.has(r.stelle)); };
 async function openData(pfad) {
   const c = BY_P.get(pfad); if (!c) return;
+  const seq = ++dataSeq, g = wsGen;
+  const stale = () => seq !== dataSeq || g !== wsGen || dataPfad !== pfad || !isFriend();
   dataPfad = pfad; dataTitle = pathLabels(c).join(" › ");
   $("ws-data-title").textContent = dataTitle;
   $("ws-data-body").innerHTML = `<p class="wd-nil">${wt("dLoading")}</p>`;
@@ -503,6 +515,7 @@ async function openData(pfad) {
   try {
     const q = encodeURIComponent(pfad);
     const [pg, cm] = await Promise.all([sbGet("wiki_seiten?pfad=eq." + q + "&select=*"), sbGet("wiki_kommentare?pfad=eq." + q + "&select=" + KOMMENTAR_SPALTEN + "&order=erstellt.asc&limit=200")]);
+    if (stale()) return;                                         // anderes Paket geöffnet, geschlossen oder abgemeldet
     const p = pg[0]; if (!p) throw new Error("none");
     const badge = p.geprueft ? `<span class="ws-st ws-st-geprueft">${wt("dChecked")}</span>` : `<span class="ws-st ws-st-arbeit">${wt("dDraft")}</span>`;
     const open = Array.isArray(p.offen) ? p.offen : [];
@@ -513,9 +526,9 @@ async function openData(pfad) {
       ${entries.map(e => `<div class="wd-entry">${isObj(e.name) && (e.name[WL] || e.name.en) ? `<h4>${esc(e.name[WL] || e.name.en)}</h4>` : ""}${renderVal(e.daten, 0)}</div>`).join("")}
       <h3 class="wd-h">${wt("cTitle")}</h3><div id="ws-c-list">${commentsHtml(otherComments(cm, open))}</div>`;
     dataOpen = open; wsQuestions.render($("wq-box"), pfad, open, cm);
-  } catch { $("ws-data-body").innerHTML = `<p class="ws-err">${wt("dLoadFail")}</p>`; }
+  } catch { if (!stale()) $("ws-data-body").innerHTML = `<p class="ws-err">${wt("dLoadFail")}</p>`; }
 }
-function closeData() { if (dataDlg.close) dataDlg.close(); else dataDlg.removeAttribute("open"); dataPfad = null; }
+function closeData() { if (dataDlg.close) dataDlg.close(); else dataDlg.removeAttribute("open"); dataPfad = null; dataSeq++; }
 $("ws-data-close").addEventListener("click", closeData);
 document.addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) openData(b.dataset.view); });
 $("ws-c-form").addEventListener("submit", async e => {
@@ -531,34 +544,47 @@ $("ws-c-form").addEventListener("submit", async e => {
   const wait = Math.ceil((last + 20000 - Date.now()) / 1000);
   if (wait > 0) return err(wt("eWait", wait));
   const btn = $("ws-c-go"); btn.classList.add("is-busy");
+  const pfad = dataPfad, title = dataTitle, g = wsGen;
   try {
-    const res = await sbPost("kommentar_senden", { p_pfad: dataPfad, p_art: art, p_stelle: stelle, p_text: text });
+    const res = await sbPost("kommentar_senden", { p_pfad: pfad, p_art: art, p_stelle: stelle, p_text: text });
     if (!res.ok) throw new Error(res.status);
     const r = await res.json();
+    if (g !== wsGen) return;                                     // inzwischen ab-/umgemeldet: Ansicht ist geleert
     if (r === "limit") return err(wt("cLimit"));
     if (r !== "ok") return err(wt("cBad"));
     try { localStorage.setItem(WS_LAST_KEY + "Comment", String(Date.now())); } catch {}
-    if (WS_SEND_ON) formsSend("wiki-event", { kind: "comment", art, pack: String(dataTitle).slice(0, 300), pfad: dataPfad.slice(0, 200), stelle, text }, [], wsAuth);
+    if (WS_SEND_ON) formsSend("wiki-event", { kind: "comment", art, pack: String(title).slice(0, 300), pfad: pfad.slice(0, 200), stelle, text }, [], wsAuth);
+    if (dataPfad !== pfad) return;                               // Dialog inzwischen für ein anderes Paket
     $("ws-c-text").value = ""; $("ws-c-stelle").value = "";
     $("ws-c-ok").textContent = wt("cOk"); $("ws-c-ok").hidden = false;
-    const cm = await sbGet("wiki_kommentare?pfad=eq." + encodeURIComponent(dataPfad) + "&select=" + KOMMENTAR_SPALTEN + "&order=erstellt.asc&limit=200").catch(() => null);
-    if (cm && $("ws-c-list")) $("ws-c-list").innerHTML = commentsHtml(otherComments(cm, dataOpen));
+    const cm = await sbGet("wiki_kommentare?pfad=eq." + encodeURIComponent(pfad) + "&select=" + KOMMENTAR_SPALTEN + "&order=erstellt.asc&limit=200").catch(() => null);
+    if (cm && g === wsGen && dataPfad === pfad && $("ws-c-list")) $("ws-c-list").innerHTML = commentsHtml(otherComments(cm, dataOpen));
   } catch { err(wt("cFail")); }
   finally { btn.classList.remove("is-busy"); }
 });
 
 /* ---------- Anmeldung (js/friends-auth.js) ---------- */
+/* Private Inhalte vollständig verwerfen: Namen, Daten- und Kommentaransicht,
+   Dialogfelder und noch nicht gesendete Formulareingaben (geteilter Rechner, Kontowechsel) */
+function clearPrivate() {
+  PUB.clear(); ALL_LEAVES.forEach(c => { c.w = ""; c.wid = ""; });
+  dataOpen = [];
+  if (dataDlg.open) closeData(); else { dataPfad = null; dataSeq++; }
+  if (takeDlg.open) closeTake(); else takeCat = null;
+  $("ws-data-title").textContent = ""; $("ws-data-body").replaceChildren();
+  $("ws-c-text").value = ""; $("ws-c-stelle").value = ""; $("ws-c-consent").checked = false;
+  $("ws-c-me").textContent = ""; $("ws-c-err").textContent = ""; $("ws-c-ok").hidden = true;
+  $("ws-take-me").textContent = ""; $("ws-take-consent").checked = false; $("ws-take-err").textContent = "";
+  wsFiles = []; $("ws-note").value = ""; $("ws-names").value = ""; $("ws-consent").checked = false; $("ws-ok").hidden = true; formError("");
+}
 function applyAuth(s) {
-  const was = !!WS_ME;
+  const before = WS_ME ? WS_ME.userId : null;
   WS_ME = s && s.state === "friend" ? { name: s.name, role: s.role, userId: s.userId } : null;
+  const changed = before !== (WS_ME ? WS_ME.userId : null);   // An-/Abmelden oder anderes Konto
   document.documentElement.classList.toggle("fa-friend", !!WS_ME && WS_OPEN);
-  if (!WS_ME) {                                     // Freundesdaten beim Abmelden sofort verwerfen
-    PUB.clear(); ALL_LEAVES.forEach(c => { c.w = ""; c.wid = ""; });
-    if (dataDlg.open) closeData();
-    if (takeDlg.open) closeTake();
-  }
+  if (changed) { wsGen++; clearPrivate(); }                     // laufende Antworten verwerfen
   renderAll();
-  if (was !== !!WS_ME) loadLive();
+  if (changed) loadLive();
 }
 const authBox = $("ws-auth");
 if (authBox) authBox.hidden = !WS_OPEN;

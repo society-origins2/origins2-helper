@@ -34,6 +34,7 @@ set local lock_timeout = '5s';
 -- 1. Freundesliste
 -- ---------------------------------------------------------------------
 create schema freunde;
+comment on schema freunde is 'o2h:leg01-phase2';   -- Markierung: Wiederanlauf/Rückweg prüfen darauf
 revoke all on schema freunde from public, anon, authenticated;
 
 create table freunde.zugang (
@@ -131,6 +132,8 @@ grant execute on function freunde.vor_kontoanlage(jsonb) to supabase_auth_admin;
 -- 4. Tabellen: Konto-Bezug, RLS, Rechte
 -- ---------------------------------------------------------------------
 alter table public.wiki_pakete     add column if not exists bearbeiter_id uuid references auth.users (id) on delete set null;
+-- "seit" (Zeitpunkt der Übernahme) wie die alten RPCs pflegen; fehlt die Spalte, wird sie ergänzt
+alter table public.wiki_pakete     add column if not exists seit timestamptz;
 alter table public.wiki_kommentare add column if not exists autor_id      uuid references auth.users (id) on delete set null;
 create index if not exists wiki_pakete_bearbeiter_id_idx on public.wiki_pakete (bearbeiter_id) where bearbeiter_id is not null;
 create index if not exists wiki_kommentare_autor_zeit_idx on public.wiki_kommentare (autor_id, erstellt) where autor_id is not null;
@@ -221,7 +224,7 @@ begin
   if not found then return 'fehler'; end if;
   if st is distinct from 'offen' then return 'vergeben'; end if;
   update public.wiki_pakete
-     set status = 'arbeit', bearbeiter = ich.anzeigename, bearbeiter_id = ich.user_id
+     set status = 'arbeit', bearbeiter = ich.anzeigename, bearbeiter_id = ich.user_id, seit = now()
    where pfad = p_pfad;
   return 'ok';
 end
@@ -246,7 +249,7 @@ begin
   if r.status is distinct from 'arbeit' then return 'fehler'; end if;
   if r.bearbeiter_id is distinct from ich.user_id and ich.rolle <> 'admin' then return 'nicht_deins'; end if;
   update public.wiki_pakete
-     set status = 'offen', bearbeiter = null, bearbeiter_id = null
+     set status = 'offen', bearbeiter = null, bearbeiter_id = null, seit = null
    where pfad = p_pfad;
   return 'ok';
 end
@@ -301,6 +304,46 @@ begin
     from unnest(array['public.wiki_kommentare', 'public.wiki_pakete', 'public.wiki_seiten']) t
     cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p
     where has_table_privilege('anon', t, p)
+    union all
+    -- anon: auch keine Spaltenrechte (has_table_privilege sieht Spalten-Grants nicht)
+    select format('anon Spalte %s %s', t, p)
+    from unnest(array['public.wiki_kommentare', 'public.wiki_pakete', 'public.wiki_seiten']) t
+    cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES']) p
+    where has_any_column_privilege('anon', t, p)
+    union all
+    select format('authenticated Spalte %s %s', t, p)
+    from unnest(array['public.wiki_kommentare', 'public.wiki_pakete', 'public.wiki_seiten']) t
+    cross join unnest(array['INSERT', 'UPDATE', 'REFERENCES']) p
+    where has_any_column_privilege('authenticated', t, p)
+    union all
+    -- Positiv: was gehen MUSS
+    select format('fehlt: authenticated SELECT %s', t)
+    from unnest(array['public.wiki_kommentare', 'public.wiki_pakete', 'public.wiki_seiten']) t
+    where not has_table_privilege('authenticated', t, 'SELECT')
+    union all
+    select format('fehlt: %s SELECT wiki_fortschritt', r) from unnest(array['anon', 'authenticated']) r
+    where not has_table_privilege(r, 'public.wiki_fortschritt', 'SELECT')
+    union all
+    select format('fehlt: authenticated EXECUTE %s', f)
+    from unnest(array['public.claim_paket(text)', 'public.release_paket(text)', 'public.kommentar_senden(text,text,text,text)',
+                      'public.freund_profil()', 'public.ist_freund()']) f
+    where to_regprocedure(f) is null or not has_function_privilege('authenticated', to_regprocedure(f), 'EXECUTE')
+    union all
+    -- RLS an und genau die eine Lese-Policy je Tabelle
+    select format('RLS aus: %s', c.oid::regclass) from pg_class c
+    where c.oid in ('public.wiki_kommentare'::regclass, 'public.wiki_pakete'::regclass, 'public.wiki_seiten'::regclass)
+      and not c.relrowsecurity
+    union all
+    select format('Policies %s: %s', t, coalesce(string_agg(format('%s/%s/%s/%s', pol.policyname, pol.cmd, pol.roles, pol.permissive), ', '), 'keine'))
+    from unnest(array['wiki_kommentare', 'wiki_pakete', 'wiki_seiten']) t
+    left join pg_policies pol on pol.schemaname = 'public' and pol.tablename = t
+    group by t
+    having count(pol.policyname) <> 1
+        or bool_or(pol.policyname <> 'freunde lesen' or pol.cmd <> 'SELECT' or pol.roles <> array['authenticated']::name[] or pol.permissive <> 'PERMISSIVE')
+    union all
+    select format('seit hat Typ %s', format_type(a.atttypid, a.atttypmod)) from pg_attribute a
+    where a.attrelid = 'public.wiki_pakete'::regclass and a.attname = 'seit' and not a.attisdropped
+      and a.atttypid not in ('timestamptz'::regtype, 'timestamp'::regtype)
     union all
     -- authenticated: nur SELECT (Zeilen über RLS)
     select format('authenticated %s %s', t, p)
