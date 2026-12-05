@@ -4,22 +4,22 @@
 (function () {
   const T = {
     de: {
-      hint: "Jede Frage kannst du einzeln beantworten. Name und Zustimmung gibst du nur einmal an.", lang: "",
-      who: "Dein Name", consent: "Ich bin einverstanden, dass mein Name und meine Antworten hier öffentlich angezeigt und an den Discord der Gilde geschickt werden (siehe Datenschutz).",
+      hint: "Jede Frage kannst du einzeln beantworten. Die Zustimmung gibst du nur einmal an.", lang: "",
+      who: "Du antwortest als", consent: "Ich bin einverstanden, dass mein Anzeigename und meine Antworten den anderen angemeldeten Freunden angezeigt und an den Discord der Gilde geschickt werden (siehe Datenschutz).",
       q: "Frage {a}", st0: "offen", st1: "1 Antwort", stn: "{a} Antworten", done: "✓ erledigt", answer: "✍ Antworten", cancel: "Schließen", ph: "Deine Antwort zu dieser Frage", send: "Antwort senden",
       zoom: "Bildausschnitt aus dem Wiki – antippen zum Vergrößern", alt: "Ausschnitt zur Frage {a}", close: "Schließen",
-      bad: "Bitte oben deinen Namen angeben (2–40 Zeichen).", badText: "Bitte schreib eine Antwort (3–1000 Zeichen).", noc: "Bitte setz oben den Haken bei der Zustimmung.",
+      bad: "Bitte melde dich zuerst an.", badText: "Bitte schreib eine Antwort (3–1000 Zeichen).", noc: "Bitte setz oben den Haken bei der Zustimmung.",
       ok: "Danke! Deine Antwort ist gespeichert.",
       icons: "🖼 Icons benennen ({a})", iconCard: "Unbenannte Icons aus diesem Paket", iconHint: "Trag nur ein, was du sicher weißt. Die Namen werden geprüft und später eingetragen.",
       iph: "Name im Spiel", img: "Bild {a}", skip: "Nicht benötigt", skipOn: "✓ Nicht benötigt", isend: "Namen senden", ibad: "Trag mindestens einen Namen ein oder markiere ein Icon als nicht benötigt.",
       iok: "Gesendet – vielen Dank!", sent: "gesendet: {a}"
     },
     en: {
-      hint: "You can answer each question on its own. Enter your name and consent just once.", lang: "The questions themselves are written in German.",
-      who: "Your name", consent: "I agree that my name and answers are shown publicly here and sent to the guild's Discord (see privacy page).",
+      hint: "You can answer each question on its own. Give your consent just once.", lang: "The questions themselves are written in German.",
+      who: "You are answering as", consent: "I agree that my display name and answers are shown to the other signed-in friends and sent to the guild's Discord (see privacy page).",
       q: "Question {a}", st0: "open", st1: "1 answer", stn: "{a} answers", done: "✓ done", answer: "✍ Answer", cancel: "Close", ph: "Your answer to this question", send: "Send answer",
       zoom: "Crop from the wiki – tap to enlarge", alt: "Crop for question {a}", close: "Close",
-      bad: "Please enter your name above (2–40 characters).", badText: "Please write an answer (3–1000 characters).", noc: "Please tick the consent box above.",
+      bad: "Please sign in first.", badText: "Please write an answer (3–1000 characters).", noc: "Please tick the consent box above.",
       ok: "Thanks! Your answer has been saved.",
       icons: "🖼 Name icons ({a})", iconCard: "Unnamed icons from this package", iconHint: "Only fill in what you are sure about. Names are checked and added later.",
       iph: "Name in game", img: "Image {a}", skip: "Not needed", skipOn: "✓ Not needed", isend: "Send names", ibad: "Enter at least one name or mark an icon as not needed.",
@@ -67,9 +67,9 @@
       const icons = window.wsIconApi ? window.wsIconApi.unnamed(p) : [];
       const inQuestion = list.some(q => meta[q] && meta[q].icons);
       if (!list.length && !icons.length) { el.innerHTML = `<p class="wd-nil">${wt("dNone")}</p>`; return; }
-      let who = ""; try { who = $("ws-who").value.trim() || localStorage.getItem(WS_WHO_KEY) || ""; } catch {}
+      const who = isFriend() && WS_ME ? WS_ME.name : "";
       el.innerHTML = `<p class="wd-hint">${t("hint")} ${t("lang")}</p>
-        <div class="wq-me"><label class="field"><span class="field-label">${t("who")}</span><input id="wq-who" class="field-input text" maxlength="40" autocomplete="off" value="${esc(who)}"></label>
+        <div class="wq-me"><p class="ws-me-line">${t("who")} <b>${esc(who)}</b></p>
           <label class="ws-consent"><input type="checkbox" id="wq-consent"><span>${t("consent")}</span></label>
           <a class="ws-privacy" href="../datenschutz/index.html">${wt("privacy")}</a></div>
         ${icons.length && !inQuestion ? `<section class="wq-card"><div class="wq-head"><b>${t("iconCard")}</b></div>${iconsHtml(icons)}</section>` : ""}
@@ -90,8 +90,8 @@
 
   function say(el, text, good) { el.textContent = text || ""; el.classList.toggle("is-ok", !!good); }
   function checkMe(msg) {
-    const who = $("wq-who").value.trim();
-    if (who.length < 2 || who.length > 40) { say(msg, t("bad")); $("wq-who").focus(); return null; }
+    const who = isFriend() && WS_ME ? WS_ME.name : "";
+    if (!who) { say(msg, t("bad")); return null; }
     if (!$("wq-consent").checked) { say(msg, t("noc")); $("wq-consent").focus(); return null; }
     return who;
   }
@@ -106,17 +106,16 @@
     const wait = waitFor(WS_LAST_KEY + "Answer", 5); if (wait > 0) return say(msg, wt("eWait", wait));
     btn.classList.add("is-busy");
     try {
-      const res = await sbFetch(SB_URL + "/rest/v1/rpc/kommentar_senden", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" },
-        body: JSON.stringify({ p_pfad: p, p_art: "kommentar", p_stelle: keyOf(q), p_name: who, p_text: text }) });
+      const res = await sbPost("kommentar_senden", { p_pfad: p, p_art: "kommentar", p_stelle: keyOf(q), p_text: text });
       if (!res.ok) throw new Error(res.status);
       const r = await res.json();
       if (r === "limit") return say(msg, wt("cLimit"));
       if (r !== "ok") return say(msg, wt("cBad"));
-      try { localStorage.setItem(WS_LAST_KEY + "Answer", String(Date.now())); localStorage.setItem(WS_WHO_KEY, who); } catch {}
-      if (WS_SEND_ON) formsSend("wiki-event", { kind: "answer", who, pack: String(title).slice(0, 300), pfad: p.slice(0, 200), frage: String(q).slice(0, 600), text });
+      try { localStorage.setItem(WS_LAST_KEY + "Answer", String(Date.now())); } catch {}
+      if (WS_SEND_ON) formsSend("wiki-event", { kind: "answer", pack: String(title).slice(0, 300), pfad: p.slice(0, 200), frage: String(q).slice(0, 600), text }, [], wsAuth);
       area.value = ""; card.querySelector(".wq-form").hidden = true; toggleLabel(card);
       say(msg, t("ok"), true);
-      const cm = await sbGet("wiki_kommentare?pfad=eq." + encodeURIComponent(p) + "&select=*&order=erstellt.asc&limit=200").catch(() => null);
+      const cm = await sbGet("wiki_kommentare?pfad=eq." + encodeURIComponent(p) + "&select=" + KOMMENTAR_SPALTEN + "&order=erstellt.asc&limit=200").catch(() => null);
       if (cm && card.isConnected) { card.querySelector(".wq-answers").innerHTML = answersHtml(q, cm); card.querySelector("[data-status]").innerHTML = statusHtml(q, cm); }
     } catch { say(msg, wt("cFail")); }
     finally { btn.classList.remove("is-busy"); }
@@ -137,7 +136,7 @@
     const wait = waitFor("o2h.iconLast", 10); if (wait > 0) return say(msg, wt("eWait", wait));
     btn.classList.add("is-busy");
     try {
-      await window.wsIconApi.send(rows, who);
+      await window.wsIconApi.send(rows);
       const sent = readSent();
       rows.forEach(r => {
         sent[r.id] = r.skip ? t("skip") : r.name;

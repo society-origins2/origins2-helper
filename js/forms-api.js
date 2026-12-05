@@ -43,13 +43,19 @@ const FORMS_TEXT = {
     captcha: "Die Sicherheitsprüfung hat nicht geklappt – bitte noch einmal senden.",
     too_fast: "Bitte warte noch einen Moment und sende dann noch einmal.",
     too_large: "Die Sendung ist zu groß.",
-    network: "Keine Verbindung – bitte später noch einmal versuchen."
+    network: "Keine Verbindung – bitte später noch einmal versuchen.",
+    auth_required: "Bitte melde dich zuerst an.",
+    auth_invalid: "Deine Anmeldung ist abgelaufen – bitte melde dich neu an.",
+    no_access: "Dein Konto ist für diesen Bereich nicht freigeschaltet."
   },
   en: {
     captcha: "The security check failed – please send again.",
     too_fast: "Please wait a moment, then send again.",
     too_large: "The upload is too large.",
-    network: "No connection – please try again later."
+    network: "No connection – please try again later.",
+    auth_required: "Please sign in first.",
+    auth_invalid: "Your sign-in has expired – please sign in again.",
+    no_access: "Your account is not approved for this area."
   }
 };
 
@@ -138,17 +144,26 @@ const formsSleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* Schickt ein Formular an den Worker.
    fields: { name: Wert | [Werte] }   files: [File | Blob]
+   opts.auth: async () => Zugriffstoken – für Freundes-Formulare (Phase 2).
+              Dann geht das Token als Authorization-Header mit, Turnstile entfällt,
+              und der Name kommt serverseitig aus der Freundesliste (kein „who“).
    Antwort: { ok, status, error, retryAfter, message } – wirft nie */
-async function formsSend(form, fields, files) {
+async function formsSend(form, fields, files, opts) {
   if (!formsReady(form)) return { ok: false, status: 0, error: "not_configured", message: "" };
+  const auth = opts && typeof opts.auth === "function" ? opts.auth : null;
   const since = () => Date.now() - (FORMS_OPENED[form] || FORMS_PAGE_T0);
   for (let attempt = 0; attempt < 2; attempt++) {
     // Mindest-Ausfüllzeit lokal abwarten (höchstens ein paar Sekunden)
     const rest = (FORMS_MIN_FILL_MS[form] || 0) - since() + 150;
     if (rest > 0) await formsSleep(rest);
-    let token = "";
-    try { token = await formsToken(); }
-    catch { return { ok: false, status: 0, error: "captcha", message: formsText("captcha") }; }
+    let token = "", bearer = "";
+    if (auth) {
+      try { bearer = await auth(); } catch {}
+      if (!bearer) return { ok: false, status: 401, error: "auth_required", message: formsText("auth_required") };
+    } else {
+      try { token = await formsToken(); }
+      catch { return { ok: false, status: 0, error: "captcha", message: formsText("captcha") }; }
+    }
     const body = new FormData();
     Object.entries(fields || {}).forEach(([k, v]) => {
       if (v === undefined || v === null) return;
@@ -160,7 +175,9 @@ async function formsSend(form, fields, files) {
     (files || []).forEach(f => body.append("files", f, f.name || "datei"));
     let res, data = {};
     try {
-      res = await fetch(FORMS_API_URL.replace(/\/+$/, "") + "/submit/" + form, { method: "POST", body });
+      const init = { method: "POST", body };
+      if (bearer) init.headers = { Authorization: "Bearer " + bearer };
+      res = await fetch(FORMS_API_URL.replace(/\/+$/, "") + "/submit/" + form, init);
       try { data = await res.json(); } catch {}
     } catch {
       return { ok: false, status: 0, error: "network", message: formsText("network") };

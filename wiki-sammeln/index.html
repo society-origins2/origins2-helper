@@ -11,8 +11,8 @@
   <link rel="icon" href="../assets/favicon.png">
   <link rel="stylesheet" href="../css/fonts.css?v=20261126-6">
   <link rel="stylesheet" href="../css/tailwind.css?v=20261126-6">
-  <link rel="stylesheet" href="../css/theme.css?v=20261204-12">
-  <link rel="stylesheet" href="wiki-sammeln.css?v=20261205-p1">
+  <link rel="stylesheet" href="../css/theme.css?v=20261205-p2">
+  <link rel="stylesheet" href="wiki-sammeln.css?v=20261205-p2">
 </head>
 <body class="min-h-screen bg-ink-950 text-parch-100 font-sans antialiased">
 
@@ -38,6 +38,8 @@
     <p class="eyebrow" data-t="eyebrow">Für Helfer</p>
     <h1 class="section-title ws-title" data-t="title">Wiki-Daten sammeln</h1>
     <p id="ws-closed" class="ws-closed" role="status" data-t="closed">Nur für persönlich eingeladene Freunde. Die Sammelstelle ist derzeit geschlossen – es werden keine Daten geladen oder gesendet.</p>
+    <div id="ws-auth" class="fa-card panel" hidden></div>
+    <p id="ws-public" class="ws-closed" role="note" data-t="publicNote" hidden>Öffentlich siehst du nur den Fortschritt – ohne Namen.</p>
     <p class="ws-intro" data-t="intro">Damit der Helper echte Werte aus dem Origins2-Wiki zeigen kann, brauchen wir Screenshots aller Wiki-Bereiche. Such dir ein freies Paket aus, mach die Bilder und schick sie uns.</p>
 
     <aside class="ws-lang" role="note">
@@ -79,18 +81,18 @@
     </div>
     <p class="ws-msg" id="ws-msg" role="status"></p>
 
-    <div class="ws-icons-bar"><button type="button" class="btn-gold" id="wi-open"><span id="wi-open-t">Unbenannte Icons benennen</span> <b id="wi-count"></b></button>
+    <div class="ws-icons-bar fa-only"><button type="button" class="btn-gold" id="wi-open"><span id="wi-open-t">Unbenannte Icons benennen</span> <b id="wi-count"></b></button>
       <span class="ws-icons-hint" id="wi-hint"></span> <a class="ws-icons-hint" id="wi-tr" href="../uebersetzen/index.html" style="text-decoration:underline"></a></div>
 
     <div id="ws-tree" class="ws-tree"></div>
 
-    <section class="ws-send panel" id="ws-send">
+    <section class="ws-send panel fa-only" id="ws-send">
       <h2 class="ws-tips-title" data-t="sendTitle">Screenshots direkt senden</h2>
       <p class="ws-send-intro" data-t="sendIntro">Du kannst deine Bilder hier direkt an unseren Discord schicken – ohne Umweg.</p>
       <form id="ws-form" novalidate>
         <div class="ws-form-grid">
-          <label class="field"><span class="field-label" data-t="fWho">Dein Name (Ingame oder Discord)</span>
-            <input id="ws-who" class="field-input text" maxlength="40" autocomplete="off"></label>
+          <div class="field"><span class="field-label" data-t="fWho">Du sendest als</span>
+            <b id="ws-me" class="ws-me"></b></div>
           <label class="field"><span class="field-label" data-t="fPack">Paket</span>
             <select id="ws-pack" class="field-input text"></select></label>
         </div>
@@ -125,8 +127,7 @@
       <h2 class="ws-tips-title" data-t="takeTitle">Paket übernehmen</h2>
       <p class="ws-lang-note" data-t="langShort">Nur Screenshots auf Englisch!</p>
       <p class="ws-dlg-for"><span data-t="takeFor">Du übernimmst:</span> <b id="ws-take-pack"></b></p>
-      <label class="field"><span class="field-label" data-t="fWho">Dein Name (Ingame oder Discord)</span>
-        <input id="ws-take-who" class="field-input text" maxlength="40" autocomplete="off"></label>
+      <p class="ws-me-line"><span data-t="fWho">Du sendest als</span> <b id="ws-take-me"></b></p>
       <input type="text" id="ws-take-website" class="ws-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <label class="ws-consent"><input type="checkbox" id="ws-take-consent"><span data-t="takeConsent">Ich bin einverstanden, dass mein Name und das Paket an den Discord der Gilde geschickt werden (siehe Datenschutz).</span></label>
       <p class="ws-err" id="ws-take-err" role="alert"></p>
@@ -142,8 +143,7 @@
     <div id="ws-data-body"></div>
     <form id="ws-c-form" class="wd-form" novalidate>
       <h3 class="wd-h" data-t="cAdd">Korrektur oder Kommentar abgeben</h3>
-      <label class="field"><span class="field-label" data-t="fWho">Dein Name</span>
-        <input id="ws-c-who" class="field-input text" maxlength="40" autocomplete="off"></label>
+      <p class="ws-me-line"><span data-t="fWho">Du sendest als</span> <b id="ws-c-me"></b></p>
       <label class="field"><span class="field-label" data-t="cArt">Art</span>
         <select id="ws-c-art" class="field-input text"><option value="korrektur" data-t="cKorrektur">Korrektur</option><option value="kommentar" data-t="cKommentar">Kommentar</option><option value="frage" data-t="cFrage">Frage</option></select></label>
       <label class="field"><span class="field-label" data-t="cStelle">Worauf bezieht es sich? (optional)</span>
@@ -166,8 +166,7 @@
       <span class="ws-icons-hint" id="wi-filled"></span></div>
     <div id="wi-grid" class="wi-grid"></div>
     <form id="wi-form" class="wd-form" novalidate>
-      <label class="field"><span class="field-label" id="wi-who-l"></span>
-        <input id="wi-who" class="field-input text" maxlength="40" autocomplete="off"></label>
+      <p class="ws-me-line"><span id="wi-who-l"></span> <b id="wi-me"></b></p>
       <input type="text" id="wi-website" class="ws-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <label class="ws-consent"><input type="checkbox" id="wi-consent"><span id="wi-consent-t"></span></label>
       <p class="ws-err" id="wi-err" role="alert"></p><p class="ws-ok" id="wi-ok" role="status" hidden></p>
@@ -176,12 +175,15 @@
     </form>
   </dialog>
 
-  <script src="../js/forms-api.js?v=20261205-p1"></script>   <!-- Formular-Worker (FORMS_API_URL) -->
-  <script src="wiki-config.js?v=20261205-p1"></script>
+  <script src="../vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>   <!-- lokal, fest auf 2.120.0 (MIT) -->
+  <script src="../js/friends-config.js?v=20261205-p2"></script>
+  <script src="../js/friends-auth.js?v=20261205-p2"></script>   <!-- Discord-Anmeldung für Freunde -->
+  <script src="../js/forms-api.js?v=20261205-p2"></script>   <!-- Formular-Worker (FORMS_API_URL) -->
+  <script src="wiki-config.js?v=20261205-p2"></script>
   <script src="wiki-baum.js?v=20261201-2"></script>
-  <script src="wiki-sammeln.js?v=20261205-p1"></script>
-  <script src="wiki-icons.js?v=20261205-2"></script>
-  <script src="wiki-fragen.js?v=20261205-p1"></script>   <!-- offene Fragen als Karten -->
+  <script src="wiki-sammeln.js?v=20261205-p2"></script>
+  <script src="wiki-icons.js?v=20261205-p2"></script>
+  <script src="wiki-fragen.js?v=20261205-p2"></script>   <!-- offene Fragen als Karten -->
   <script src="../js/season.js?v=20261204-12"></script>   <!-- Weihnachtsmodus: Schnee + Lichterkette (ohne Baum) -->
   <script src="wiki-party.js?v=20261202-5"></script>
 </body>

@@ -6,8 +6,8 @@
       title: "Unbenannte Icons", close: "Schließen",
       intro: "Trag nur ein, was du sicher weißt – leere Felder bleiben einfach leer. Schreib den Namen so, wie er im Spiel steht (Tooltip: Maus über das Item).",
       all: "Auch schon benannte anzeigen", filled: "{a} ausgefüllt", ph: "Name im Spiel", where: "Fundort", img: "Bild", named: "Name",
-      who: "Dein Name", consent: "Ich bin einverstanden, dass mein Name und meine Eingaben an den Discord der Gilde geschickt werden.",
-      send: "Namen senden", bad: "Bitte gib deinen Namen (2–40 Zeichen) an und trag mindestens einen Icon-Namen ein oder markiere ein Icon als nicht benötigt.",
+      who: "Du sendest als", consent: "Ich bin einverstanden, dass mein Anzeigename und meine Eingaben an den Discord der Gilde geschickt werden (siehe Datenschutz).",
+      send: "Namen senden", bad: "Bitte trag mindestens einen Icon-Namen ein oder markiere ein Icon als nicht benötigt.", login: "Bitte melde dich zuerst an.",
       noc: "Bitte stimme der Übermittlung an Discord zu.", wait: "Bitte warte noch {a} Sekunden.", fail: "Senden hat nicht geklappt – schick die Namen bitte direkt auf Discord an xZcRiTiCaLZz.",
       ok: "Gesendet – vielen Dank! Die Namen werden geprüft und dann eingetragen.", none: "Alle Icons sind benannt – danke!", cnt: "{a} offen", tr: "Schon vorhandene Item-Namen übersetzen →", skip: "Nicht benötigt", skipOn: "Als nicht benötigt markiert", skipTxt: "nicht benötigt (Teil einer Ingame-Textur o. Ä.)"
     },
@@ -16,8 +16,8 @@
       title: "Unnamed icons", close: "Close",
       intro: "Only fill in what you are sure about – empty fields stay empty. Use the name as it appears in the game (tooltip: hover over the item).",
       all: "Also show named ones", filled: "{a} filled in", ph: "Name in game", where: "Found in", img: "Image", named: "Name",
-      who: "Your name", consent: "I agree that my name and my entries are sent to the guild's Discord.",
-      send: "Send names", bad: "Please enter your name (2–40 characters) and at least one icon name or mark an icon as not needed.",
+      who: "You are sending as", consent: "I agree that my display name and my entries are sent to the guild's Discord (see privacy page).",
+      send: "Send names", bad: "Please enter at least one icon name or mark an icon as not needed.", login: "Please sign in first.",
       noc: "Please agree to the transfer to Discord.", wait: "Please wait {a} more seconds.", fail: "Sending failed – please send the names to xZcRiTiCaLZz on Discord.",
       ok: "Sent – thank you! The names will be checked and added.", none: "All icons are named – thanks!", cnt: "{a} open", tr: "Translate existing item names →", skip: "Not needed", skipOn: "Marked as not needed", skipTxt: "not needed (part of an in-game texture etc.)"
     }
@@ -26,7 +26,8 @@
   const t = (k, a) => String(T[L][k] ?? T.de[k] ?? k).split("{a}").join(a ?? "");
   const q = id => document.getElementById(id);
   const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const KEY_LAST = "o2h.iconLast", KEY_WHO = (typeof WS_WHO_KEY !== "undefined" ? WS_WHO_KEY : "o2h.wikiWho");
+  const KEY_LAST = "o2h.iconLast";
+  const me = () => (typeof isFriend === "function" && isFriend() && WS_ME ? WS_ME.name : "");
   let ICONS = [], COLS = 20;
 
   function label(p) {
@@ -61,7 +62,7 @@
   }
   function openDlg() {
     setStatic(); render();
-    try { q("wi-who").value = q("wi-who").value || localStorage.getItem(KEY_WHO) || ""; } catch {}
+    q("wi-me").textContent = me();
     q("wi-err").textContent = ""; q("wi-ok").hidden = true;
     const d = q("wi-dlg"); if (d.showModal) d.showModal(); else d.setAttribute("open", "");
   }
@@ -79,13 +80,14 @@
 
   // Namen an den Discord schicken (auch von wiki-fragen.js benutzt). Die Zeilen liest icon-namen.ps1,
   // deshalb steht "nicht benoetigt" dort immer auf Deutsch.
-  async function send(rows, who) {
+  async function send(rows) {
     if (!(typeof WS_SEND_ON !== "undefined" && WS_SEND_ON)) throw new Error("kein Formular-Worker");
+    if (!me()) { const e = new Error("login"); e.userText = t("login"); throw e; }
     const byId = Object.fromEntries(ICONS.map(i => [i.id, i]));
     const list = rows.map(r => { const s = byId[r.id] && byId[r.id].q && byId[r.id].q[0]; return { id: r.id, skip: !!r.skip, name: r.skip ? "" : r.name, src: s ? `${s.p}, #${s.b}` : "" }; });
-    const res = await formsSend("wiki-icons", { who, rows: JSON.stringify(list) });
+    const res = await formsSend("wiki-icons", { rows: JSON.stringify(list) }, [], wsAuth);
     if (!res.ok) { const e = new Error(res.status); e.userText = res.message; throw e; }
-    try { localStorage.setItem(KEY_LAST, String(Date.now())); localStorage.setItem(KEY_WHO, who); } catch {}
+    try { localStorage.setItem(KEY_LAST, String(Date.now())); } catch {}
   }
 
   q("wi-form").addEventListener("submit", async e => {
@@ -93,10 +95,10 @@
     const err = x => { q("wi-err").textContent = x || ""; };
     err(""); q("wi-ok").hidden = true;
     if (q("wi-website").value.trim()) return;
-    const who = q("wi-who").value.trim();
+    if (!me()) return err(t("login"));
     const rows = [...q("wi-grid").querySelectorAll("input[data-id]")].filter(i => !SKIP.has(i.dataset.id)).map(i => ({ id: i.dataset.id, name: i.value.trim() })).filter(r => r.name)
       .concat([...SKIP].map(id => ({ id, skip: true })));
-    if (who.length < 2 || who.length > 40 || !rows.length) return err(t("bad"));
+    if (!rows.length) return err(t("bad"));
     if (!q("wi-consent").checked) return err(t("noc"));
     if (!(typeof WS_SEND_ON !== "undefined" && WS_SEND_ON)) return err(t("fail"));
     let last = 0; try { last = +localStorage.getItem(KEY_LAST) || 0; } catch {}
@@ -104,9 +106,9 @@
     if (wait > 0) return err(t("wait", wait));
     const btn = q("wi-go"); btn.classList.add("is-busy");
     try {
-      await send(rows, who);
+      await send(rows);
       q("wi-grid").querySelectorAll("input[data-id]").forEach(i => { i.value = ""; }); SKIP.clear(); render();
-       q("wi-ok").textContent = t("ok"); q("wi-ok").hidden = false; if (window.wsCelebrate) wsCelebrate(who, true);
+       q("wi-ok").textContent = t("ok"); q("wi-ok").hidden = false; if (window.wsCelebrate) wsCelebrate(me(), true);
     } catch (e) { err((e && e.userText) || t("fail")); }
     finally { btn.classList.remove("is-busy"); }
   });
