@@ -95,6 +95,13 @@ Merkt Cloudflare bei einem Besucher etwas, erscheint unten auf der Seite kurz ei
 
 ---
 
+## 8. Stand „nur auf Einladung“ (LEG-01, Phase 1)
+Projektleitungsentscheidung vom 2026-12-05: Helfer und Promoter sind ausschließlich persönlich eingeladene Freunde.
+- **Bewerbungen** (`promoter`, `helper`) sind im Worker abgeschaltet: Antwort `404 {"error":"disabled"}`, ohne den Inhalt zu lesen. Der Code bleibt für später. Die Secrets `WEBHOOK_HELPER` und `WEBHOOK_PROMOTER` können bei Cloudflare gelöscht werden.
+- **Wiki-Sammelstelle und Übersetzer** (`wiki-upload`, `wiki-event`, `wiki-icons`, `translation`) bleiben bis zur Anmeldung (Phase 2) geschlossen: `503 {"error":"not_open"}`.
+- **Bug-/Ideenmeldungen** nimmt der Worker nur an, wenn die Text-Variable `FEEDBACK_OPEN` genau `1` ist. Ohne sie antwortet er mit `503 not_open`. **Erst setzen, wenn LEG-01 rechtlich geklärt und freigegeben ist.** Auf der Seite muss zusätzlich `FORMS_ENABLED.feedback = true` in `js/forms-api.js` stehen.
+- Auf der Seite steuern `FORMS_ENABLED` (je Formular) und `APPLICATIONS_ENABLED` (Bewerbungs-Knöpfe) in `js/forms-api.js`, was sendet bzw. sichtbar ist. Standard: alles aus.
+
 ## Schutz gegen Spam und Missbrauch (was der Worker tut)
 
 - **Nur eure Seite – im Browser:** Anfragen mit fremdem `Origin` werden abgelehnt (`ALLOWED_ORIGINS`). Das hält fremde Webseiten ab, ist aber **keine Anmeldung**: Ein Skript außerhalb des Browsers kann den Origin fälschen.

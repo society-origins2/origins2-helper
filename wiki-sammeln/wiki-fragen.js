@@ -106,7 +106,7 @@
     const wait = waitFor(WS_LAST_KEY + "Answer", 5); if (wait > 0) return say(msg, wt("eWait", wait));
     btn.classList.add("is-busy");
     try {
-      const res = await fetch(SB_URL + "/rest/v1/rpc/kommentar_senden", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" },
+      const res = await sbFetch(SB_URL + "/rest/v1/rpc/kommentar_senden", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" },
         body: JSON.stringify({ p_pfad: p, p_art: "kommentar", p_stelle: keyOf(q), p_name: who, p_text: text }) });
       if (!res.ok) throw new Error(res.status);
       const r = await res.json();

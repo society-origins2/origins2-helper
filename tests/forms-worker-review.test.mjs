@@ -3,7 +3,7 @@
    Eigene Datei = eigener Prozess, damit die globale Bremse je Instanz frisch startet. */
 import test, { describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import worker from "../worker/forms-worker.js";
+import worker from "./worker-open.mjs";   // Kopie mit allen Formularen offen (nur Baustein-Tests)
 import { ENV, ORIGIN, VALID, TURNSTILE_OK, mockDiscord, makeRequest, image, body, freshIp } from "./helpers.mjs";
 
 let discord;
