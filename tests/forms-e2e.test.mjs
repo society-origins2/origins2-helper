@@ -336,13 +336,20 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
 
     test("Wiki-Sammelstelle geschlossen: Hinweis, keine Supabase- und keine Worker-Anfrage", async () => {
       const p = await page({ real: true });
+      await p.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("o2h.wikiClaims", JSON.stringify({ x: "Alt" })); localStorage.setItem("o2h.wikiWho", "Alt"); } });
       await p.goto(base + "/wiki-sammeln/index.html");
       await p.waitForFunction(() => document.getElementById("ws-closed") && !document.getElementById("ws-closed").hidden);
       assert.match(await p.textContent("#ws-closed"), /eingeladene Freunde/);
       await p.waitForTimeout(800);
-      // Versuch über die Oberfläche: Daten öffnen, Kommentar senden, Paket übernehmen
-      await p.evaluate(() => { try { openData(ALL_LEAVES[0].p); } catch {} });
+      // Nichts wirkt bedienbar: keine Übernehmen-/Daten-Knöpfe, Senden- und Icon-Bereich ausgeblendet
+      assert.equal(await p.$$eval("[data-take], [data-view]", els => els.length), 0, "Übernehmen/Daten-Knöpfe trotz geschlossener Sammelstelle");
+      assert.equal(await visible(p, "#ws-send, .ws-icons-bar, #wi-open"), 0, "Senden/Icons sichtbar");
+      // Alte, im Browser gespeicherte Namen werden entfernt
+      assert.deepEqual(await p.evaluate(() => [localStorage.getItem("o2h.wikiClaims"), localStorage.getItem("o2h.wikiWho")]), [null, null]);
+      // Versuch über die Oberfläche: Daten öffnen, Paket übernehmen, Icons öffnen – keine Dialoge
+      await p.evaluate(() => { for (const f of [() => openData(ALL_LEAVES[0].p), () => openTake(ALL_LEAVES[0].p), () => document.getElementById("wi-open").click()]) try { f(); } catch {} });
       await p.waitForTimeout(300);
+      assert.equal(await p.$$eval("dialog[open], .modal:not([hidden])", els => els.length), 0, "Dialog geöffnet");
       assert.deepEqual(p.ctx.supabase, [], "Supabase wurde kontaktiert");
       assert.equal(p.ctx.requests.length, 0, "Worker wurde kontaktiert");
       assert.deepEqual(p.errors, []);

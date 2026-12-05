@@ -68,7 +68,7 @@
   }
   function closeDlg() { const d = q("wi-dlg"); if (d.close) d.close(); else d.removeAttribute("open"); }
 
-  q("wi-open").addEventListener("click", openDlg);
+  q("wi-open").addEventListener("click", () => { if (typeof WIKI_OPEN !== "undefined" && WIKI_OPEN === true) openDlg(); });   // geschlossen: kein Dialog
   q("wi-close").addEventListener("click", closeDlg);
   q("wi-all").addEventListener("change", render);
   q("wi-grid").addEventListener("input", count);

@@ -251,6 +251,9 @@ function applyTexts() {
   const closedNote = document.getElementById("ws-closed"); if (closedNote) closedNote.hidden = WS_OPEN;
   const pubNote = document.getElementById("ws-public"); if (pubNote) pubNote.hidden = !WS_OPEN || isFriend();
   const me = document.getElementById("ws-me"); if (me) me.textContent = WS_ME ? WS_ME.name : "";
+  // geschlossen: Senden-Formular und Icon-Benennung gar nicht anbieten
+  ["ws-send"].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = !WS_OPEN; });
+  document.querySelectorAll(".ws-icons-bar").forEach(el => { el.hidden = !WS_OPEN; });
   document.querySelectorAll("[data-tp]").forEach(el => { el.placeholder = wt(el.dataset.tp); });
   document.querySelectorAll(".lang-switch [data-lang]").forEach(b => b.classList.toggle("is-active", b.dataset.lang === WL));
   document.title = wt("title") + " · Origins2 Helper by Society";
@@ -421,6 +424,7 @@ $("ws-form").addEventListener("submit", async e => {
 let takeCat = null;
 const takeDlg = $("ws-take-dlg");
 function openTake(c) {
+  if (!WS_OPEN) return;
   takeCat = c;
   $("ws-take-pack").textContent = pathLabels(c).join(" › ");
   $("ws-take-err").textContent = ""; $("ws-take-consent").checked = false;
@@ -502,6 +506,7 @@ function commentsHtml(rows) {
 let dataOpen = [];
 const otherComments = (rows, open) => { const k = wsQuestions.keys(open); return rows.filter(r => !k.has(r.stelle)); };
 async function openData(pfad) {
+  if (!WS_OPEN) return;
   const c = BY_P.get(pfad); if (!c) return;
   const seq = ++dataSeq, g = wsGen;
   const stale = () => seq !== dataSeq || g !== wsGen || dataPfad !== pfad || !isFriend();
