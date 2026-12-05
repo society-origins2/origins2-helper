@@ -140,6 +140,7 @@ function initEmbers() {
   if (!c || !c.getContext) return;
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const g = c.getContext("2d");
+  if (!g) return;                       // Canvas nicht verfügbar (z. B. Hardware-Beschleunigung aus)
   let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), parts = [], running = true;
   const resize = () => {
     const r = c.getBoundingClientRect(); W = r.width; H = r.height;
@@ -183,33 +184,42 @@ function initEmbers() {
   resize(); requestAnimationFrame(step);
 }
 
-/* ---------- Start ---------- */
+/* ---------- Start ----------
+   Jedes Werkzeug startet für sich: ein Fehler in einem Tool (z. B. beschädigter Speicher)
+   verhindert nicht mehr den Start von Navigation, Kalender, Skilltree usw. Fehler bleiben
+   in der Konsole sichtbar (kein stilles Verschlucken). */
+function safeInit(name, fn) {
+  if (typeof fn !== "function") return;
+  try { fn(); } catch (e) { console.error(`[Origins2 Helper] Start von ${name} fehlgeschlagen:`, e); }
+}
 document.addEventListener("DOMContentLoaded", () => {
-  initLangAndShare();
-  initImageFallbacks();
-  initBanner();
-  initEmbers();
-  initReferral();
-  initTabs();
-  if (typeof initStreamers === "function") initStreamers();
-  if (typeof initEvents === "function") initEvents();
-  if (typeof initUpp === "function") initUpp();
-  if (typeof initCalendar === "function") initCalendar();
-  if (typeof initChangelog === "function") initChangelog();
-  if (typeof initApply === "function") initApply();
-  if (typeof initFeedback === "function") initFeedback();
-  if (typeof initChat === "function") initChat();
-  initDataStand();
-  if (typeof initSkilltree === "function") initSkilltree();
-  if (typeof initFishPuzzle === "function") initFishPuzzle();
-  if (typeof initTeam === "function") initTeam();
-  if (typeof initRefInfo === "function") initRefInfo();
-  if (typeof initRunner === "function") initRunner();
-  layoutHeroCrew();
-  window.addEventListener("resize", () => { clearTimeout(window.__hcT); window.__hcT = setTimeout(layoutHeroCrew, 80); });
-  document.querySelectorAll(".hero-crew img, .hero-logo").forEach(i => { if (!i.complete) i.addEventListener("load", layoutHeroCrew, { once: true }); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutHeroCrew);
-  if (typeof initVisitors === "function") initVisitors();
+  safeInit("Sprache", typeof initLangAndShare === "function" && initLangAndShare);
+  safeInit("Bilder", typeof initImageFallbacks === "function" && initImageFallbacks);
+  safeInit("Banner", typeof initBanner === "function" && initBanner);
+  safeInit("Glut", typeof initEmbers === "function" && initEmbers);
+  safeInit("Referral", typeof initReferral === "function" && initReferral);
+  safeInit("Navigation", typeof initTabs === "function" && initTabs);
+  safeInit("Streamer", typeof initStreamers === "function" && initStreamers);
+  safeInit("Boss-Timer", typeof initEvents === "function" && initEvents);
+  safeInit("Upp-Rechner", typeof initUpp === "function" && initUpp);
+  safeInit("Kalender", typeof initCalendar === "function" && initCalendar);
+  safeInit("Changelog", typeof initChangelog === "function" && initChangelog);
+  safeInit("Bewerbung", typeof initApply === "function" && initApply);
+  safeInit("Feedback", typeof initFeedback === "function" && initFeedback);
+  safeInit("Chat", typeof initChat === "function" && initChat);
+  safeInit("Datenstand", typeof initDataStand === "function" && initDataStand);
+  safeInit("Skilltree", typeof initSkilltree === "function" && initSkilltree);
+  safeInit("Fischpuzzle", typeof initFishPuzzle === "function" && initFishPuzzle);
+  safeInit("Team", typeof initTeam === "function" && initTeam);
+  safeInit("Referral-Info", typeof initRefInfo === "function" && initRefInfo);
+  safeInit("Runner", typeof initRunner === "function" && initRunner);
+  safeInit("Hero", () => {
+    layoutHeroCrew();
+    window.addEventListener("resize", () => { clearTimeout(window.__hcT); window.__hcT = setTimeout(layoutHeroCrew, 80); });
+    document.querySelectorAll(".hero-crew img, .hero-logo").forEach(i => { if (!i.complete) i.addEventListener("load", layoutHeroCrew, { once: true }); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutHeroCrew);
+  });
+  safeInit("Besucher", typeof initVisitors === "function" && initVisitors);
 });
 
 /* Hero: Logo + Text mittig zwischen den Charakter-Gruppen links und rechts */

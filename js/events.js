@@ -222,6 +222,7 @@ function paintBells() {
 function ping(strong = false) {
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended" && audioCtx.resume) audioCtx.resume().catch(() => {});
     const notes = strong ? [880, 1175, 1568] : [988, 1319];
     notes.forEach((f, i) => {
       const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -387,8 +388,18 @@ function renderBossBoard() {
   if (m) m.innerHTML = BOSS_SCHEDULES.filter(s => s.type === "map").map(bossCard).join("");
 }
 
-/* ---------------- Sekundentakt ---------------- */
+/* ---------------- Sekundentakt ----------------
+   Alarme zeitstempelbasiert: gemerkt wird der absolute Spawn-Zeitpunkt. Wird er (oder die
+   5-Minuten-Grenze) zwischen zwei Ticks überschritten, klingelt es – auch wenn der Browser den
+   Takt im Hintergrund gedrosselt hat. Nach mehr als ALARM_LATE_MS Verspätung (z. B. Rechner
+   im Ruhezustand) bleibt es still. Mehrere offene Fenster: nur das erste klingelt (localStorage). */
 const _lastIn = {};
+const ALARM_LATE_MS = 90 * 1000;
+function alarmOnce(id, kind, atMs) {
+  const k = "o2h.bossAlarm." + id, v = kind + "|" + Math.round(atMs / 10000);
+  try { if (localStorage.getItem(k) === v) return false; localStorage.setItem(k, v); } catch {}
+  return true;
+}
 function tick() {
   const now = serverSecondsNow();
   const clock = document.getElementById("server-clock");
@@ -416,12 +427,16 @@ function tick() {
     });
 
     // Sound nur für Weltbosse: 5-Min-Warnung und Spawn
-    const prev = _lastIn[s.id];
-    if (ids.has(s.id) && prev !== undefined) {
-      if (prev > WARN_MINUTES * 60 && n.inSec <= WARN_MINUTES * 60) ping(false);
-      if (n.inSec > prev && prev <= 3) ping(true);
+    const prev = _lastIn[s.id], tMs = Date.now();
+    if (ids.has(s.id) && prev) {
+      const warnAt = prev.spawnAt - WARN_MINUTES * 60 * 1000;
+      if (tMs >= prev.spawnAt) {
+        if (tMs - prev.spawnAt <= ALARM_LATE_MS && alarmOnce(s.id, "spawn", prev.spawnAt)) ping(true);
+      } else if (prev.t < warnAt && tMs >= warnAt) {
+        if (tMs - warnAt <= ALARM_LATE_MS && alarmOnce(s.id, "warn", prev.spawnAt)) ping(false);
+      }
     }
-    _lastIn[s.id] = n.inSec;
+    _lastIn[s.id] = { t: tMs, spawnAt: tMs + n.inSec * 1000 };
   });
 
   // Live-Leiste (und Mini-Fenster) nach Restzeit sortieren
@@ -452,7 +467,7 @@ function initBells() {
 
 function initEvents() {
   if (BOSS_MINI) setupBossMini(false);
-  else if (typeof MINI_MODE !== "undefined" && MINI_TOOLS.some(x => x.mode === MINI_MODE) && localStorage.getItem(MINI_BOSSBAR_KEY) === "1") setupBossMini(true);
+  else if (typeof MINI_MODE !== "undefined" && MINI_TOOLS.some(x => x.mode === MINI_MODE) && (() => { try { return localStorage.getItem(MINI_BOSSBAR_KEY) === "1"; } catch { return false; } })()) setupBossMini(true);
   window.addEventListener("storage", e => { if (e.key === BOSS_HIDDEN_KEY) renderBossMini(); });
   renderTicker();
   renderBossBoard();
@@ -462,6 +477,10 @@ function initEvents() {
   if (pop) pop.addEventListener("click", () => openMiniWindow("boss", "bosse", t("boss.title"), BOSS_MINI_SIZES[bossOrient()]));
   // Glocken zwischen Seite und Mini-Fenster abgleichen
   window.addEventListener("storage", e => { if (e.key === SOUND_KEY) paintBells(); });
+  // Browser lassen Ton erst nach einer Nutzeraktion zu → vorhandenen Audiokontext bei Klick/Taste fortsetzen
+  const unlock = () => { if (audioCtx && audioCtx.state === "suspended" && audioCtx.resume) audioCtx.resume().catch(() => {}); };
+  document.addEventListener("pointerdown", unlock, { passive: true });
+  document.addEventListener("keydown", unlock);
   tick();
   // genau auf die Sekundengrenze ausrichten
   setTimeout(() => { tick(); setInterval(tick, 1000); }, 1000 - (Date.now() % 1000));

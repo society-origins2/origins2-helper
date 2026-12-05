@@ -88,19 +88,24 @@ function fishOpts(S, k, lux) {
 }
 
 /* ---------- Ab hier L unmöglich: erwartete Restversuche minimieren (für M/S) ---------- */
-let fishEM = null; // Uint8Array(1<<24), 0 = unbekannt
+let fishEM = null; // Uint16Array(1<<24): 0 = unbekannt, 0xFFFF = unerreichbar, sonst 1 + Wert·256
+/* Ein Wert, eine Darstellung: auch der erste (kalte) Aufruf liefert den gespeicherten, quantisierten
+   Wert – kalter und warmer Cache geben exakt dasselbe Ergebnis (vorher: erst ungekürzt, danach ≤ 31,75). */
 const FISH_PLN = FISH_NORMAL.map(s => FISH_PL[s].map(p => p.mask));
+const FISH_E_SCALE = 256, FISH_E_INF = 0xFFFF;
+function fishEDecode(c) { return c === FISH_E_INF ? Infinity : (c - 1) / FISH_E_SCALE; }
 function fishE(S) {
   if (!S) return 0;
-  if (!fishEM) fishEM = new Uint8Array(1 << 24);
-  const c = fishEM[S]; if (c) return (c - 1) / 8;
+  if (!fishEM) fishEM = new Uint16Array(1 << 24);
+  const c = fishEM[S]; if (c) return fishEDecode(c);
   const b = [];
   for (const L of FISH_PLN) { let m = Infinity; for (const p of L) if ((p & S) === p) { const v = fishE(S & ~p); if (v < m) m = v; } b.push(m); }
   b.sort((x, y) => x - y);
   let best = Infinity, sum = 0;
   for (let j = 0; j < 6; j++) { if (b[j] === Infinity) break; sum += b[j]; const e = (6 + sum) / (j + 1); if (e < best) best = e; }
-  fishEM[S] = Math.min(255, Math.round(best * 8) + 1);
-  return best;
+  const code = best === Infinity ? FISH_E_INF : Math.min(FISH_E_INF - 1, Math.round(best * FISH_E_SCALE) + 1);
+  fishEM[S] = code;
+  return fishEDecode(code);
 }
 /* Chance auf ≤ limit Versuche mit dieser Spielweise (Simulation) */
 function fishChanceE(S, used, lux, limit, n) {
@@ -156,7 +161,7 @@ function fishDecide(state, s) {
     const best = cands[0];
     const target = state.used + 1 <= tierM ? "M" : "S";
     const p = target === "M" ? fishChanceE(S & ~best.mask, state.used + 1, luxAfter, tierM, 400) : null;
-    return { best, target, p, e: best.e };
+    return { best, target, p, e: Number.isFinite(best.e) ? best.e : null };
   }
   // 4) Notlösung bei fast leerem Brett nach vielen Fehlversuchen: größtes Teil oben links
   const best = cands.length > 1 ? cands[1] : cands[0];
