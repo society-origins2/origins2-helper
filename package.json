@@ -4,7 +4,7 @@
   "description": "Nur für Tests – die Webseite selbst braucht keinen Build. Tests: npm test",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/forms-worker.test.mjs tests/forms-worker-review.test.mjs",
+    "test": "node --test tests/forms-worker.test.mjs tests/forms-worker-review.test.mjs tests/forms-access.test.mjs",
     "test:e2e": "node --test tests/forms-e2e.test.mjs"
   }
 }

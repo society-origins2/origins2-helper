@@ -65,7 +65,7 @@ async function submitFeedback(e) {
   err.textContent = "";
 
   if (fbVal("fb-website")) { showFeedbackDone(); return; }          // Bot-Falle
-  if (!formsReady()) { err.textContent = t("fb.notReady"); return; }
+  if (!formsReady("feedback")) { err.textContent = t("fb.notReady"); return; }
 
   let last = 0; try { last = +localStorage.getItem(FEEDBACK_KEY) || 0; } catch {}
   const wait = Math.ceil((last + FEEDBACK_COOLDOWN_SEC * 1000 - Date.now()) / 1000);
