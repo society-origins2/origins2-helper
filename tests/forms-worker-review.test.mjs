@@ -155,3 +155,38 @@ describe("Turnstile-Bot-Schutz (Review-Punkt 2)", () => {
     });
   });
 });
+
+describe("IP-Adressen im Rate-Limit (Review PR #2)", () => {
+  const T = () => globalThis[Symbol.for("origins2.forms.test")];
+  test("Zähler enthält keine IP-Adressen, nur gesalzene Kurzwerte", async () => {
+    discord = mockDiscord();
+    const ip = "198.51.100.77";
+    await run(makeRequest("feedback", VALID.feedback, [], { ip }));
+    const keys = [...T().hits().keys()];
+    assert.ok(keys.length > 0);
+    assert.ok(keys.every(k => !k.includes(ip) && !k.includes("198.51")), "IP im Schlüssel");
+    assert.ok(keys.some(k => /^ip:feedback:[0-9a-f]{24}$/.test(k)));
+    assert.ok(!JSON.stringify([...T().hits().values()]).includes(ip));
+  });
+  test("gleiche IP → gleicher Kurzwert (Bremse wirkt weiter)", async () => {
+    discord = mockDiscord();
+    const ip = freshIp();
+    const codes = [];
+    for (let i = 0; i < 4; i++) codes.push((await run(makeRequest("feedback", VALID.feedback, [], { ip }))).status);
+    assert.deepEqual(codes, [200, 200, 200, 429]);
+  });
+  test("abgelaufene Einträge werden weggeräumt", async () => {
+    discord = mockDiscord();
+    await run(makeRequest("wiki-event", { kind: "release", who: "A", pack: "P" }));
+    assert.ok(T().hits().size > 0);
+    T().sweep(Date.now() + 11 * 60 * 1000);          // nach Ablauf aller Zählzeiten (max. 10 min)
+    assert.equal(T().hits().size, 0);
+  });
+  test("noch laufende Einträge bleiben erhalten", async () => {
+    discord = mockDiscord();
+    await run(makeRequest("wiki-event", { kind: "release", who: "A", pack: "P" }));
+    const n = T().hits().size;
+    T().sweep(Date.now() + 2 * 60 * 1000);           // nach 2 min: 10-min-Fenster läuft noch
+    assert.ok(T().hits().size > 0 && T().hits().size <= n);
+  });
+});
