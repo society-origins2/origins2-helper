@@ -133,8 +133,12 @@ test("Leistung: PNG-Download klappt auch, wenn die Icon-Daten nicht ladbar sind"
   await ctx.close();
 });
 
-test("Suche: Übersetzer filtert die Liste und zeigt bei keinem Treffer einen Hinweis", { skip }, async () => {
+test("Suche: Übersetzer filtert die Liste und zeigt bei keinem Treffer einen Hinweis", { skip }, async t => {
   const { ctx, page, errors } = await open("/uebersetzen/");
+  // Nach LEG-01 Phase 2 liegt der Übersetzer komplett hinter dem Freundes-Login → dort nicht prüfbar
+  if (await page.evaluate(() => document.getElementById("tr-list")?.classList.contains("fa-only") && !document.documentElement.classList.contains("fa-friend"))) {
+    await ctx.close(); t.skip("Übersetzer nur nach Login (LEG-01 Phase 2)"); return;
+  }
   const rows = () => page.locator("#tr-list .tr-row").count();
   await page.check('input[name="tr-show"][value="all"]', { force: true }).catch(() => {});
   await page.waitForTimeout(100);
