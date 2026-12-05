@@ -189,22 +189,46 @@ async function handle(request, env) {
    2) immer: Zähler im Speicher je Worker-Instanz (je IP + „global“ je Instanz)
    Beides ist eine Bremse nach bestem Bemühen, keine garantierte Obergrenze.
    ===================================================================== */
-const HITS = new Map();
+/* Zähler im Arbeitsspeicher. Gespeichert wird NICHT die IP-Adresse, sondern ein
+   gekürzter SHA-256-Wert mit einem zufälligen Schlüssel, der nur im Speicher
+   dieser Instanz existiert (nicht umkehrbar, nicht über Instanzen verknüpfbar).
+   Abgelaufene Einträge werden bei jeder Anfrage weggeräumt (höchstens alle 30 s
+   ein Durchlauf); eine minutengenaue Löschung kann eine Worker-Instanz ohne
+   Anfragen aber nicht garantieren – sie verschwindet erst mit der Instanz. */
+const HITS = new Map();                   // key → { times: [...], until: Zeitpunkt, ab dem der Eintrag wertlos ist }
+const HIT_SALT = crypto.getRandomValues(new Uint8Array(16));
+let HITS_SWEPT = 0;
+async function ipKey(ip) {
+  const data = new Uint8Array([...HIT_SALT, ...new TextEncoder().encode(String(ip))]);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+  return [...hash.slice(0, 12)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function sweepHits(now) {
+  if (now - HITS_SWEPT < 30000) return;
+  HITS_SWEPT = now;
+  for (const [k, v] of HITS) if (v.until <= now) HITS.delete(k);
+}
 function countHit(key, max, sec, now) {
-  const list = (HITS.get(key) || []).filter(t => now - t < sec * 1000);
-  if (list.length >= max) { HITS.set(key, list); return Math.ceil((list[0] + sec * 1000 - now) / 1000) || 1; }
-  list.push(now); HITS.set(key, list);
+  sweepHits(now);
+  const win = sec * 1000;
+  const times = ((HITS.get(key) || {}).times || []).filter(t => now - t < win);
+  if (times.length >= max) { HITS.set(key, { times, until: times[times.length - 1] + win }); return Math.ceil((times[0] + win - now) / 1000) || 1; }
+  times.push(now); HITS.set(key, { times, until: now + win });
   if (HITS.size > 5000) for (const k of HITS.keys()) { HITS.delete(k); if (HITS.size < 4000) break; }
   return 0;
 }
 async function rateLimited(env, name, ip, form) {
+  const who = await ipKey(ip);
   if (env.RATE_LIMITER && typeof env.RATE_LIMITER.limit === "function") {
-    try { const { success } = await env.RATE_LIMITER.limit({ key: name + ":" + ip }); if (!success) return 60; } catch {}
+    try { const { success } = await env.RATE_LIMITER.limit({ key: name + ":" + who }); if (!success) return 60; } catch {}
   }
   const now = Date.now();
-  return countHit("ip:" + name + ":" + ip, form.rate[0], form.rate[1], now)
+  return countHit("ip:" + name + ":" + who, form.rate[0], form.rate[1], now)
       || countHit("all:" + name, form.global[0], form.global[1], now);
 }
+
+/* nur für Tests: Blick in den Zähler (enthält keine IP-Adressen) */
+globalThis[Symbol.for("origins2.forms.test")] = { hits: () => HITS, sweep: now => { HITS_SWEPT = 0; sweepHits(now); } };
 
 
 /* =====================================================================
