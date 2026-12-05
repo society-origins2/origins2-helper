@@ -23,4 +23,4 @@ Ohne Playwright werden die Browser-Tests **übersprungen** (nicht bestanden) –
 Nach LEG-01 Phase 2 (Website-PR #6) liegt der Übersetzer hinter dem Freundes-Login; der Such-Test wird dann übersprungen. Ein Test mit simuliertem Login gehört zu #6 (`tests/friends-e2e.test.mjs`).
 
 Die Tests prüfen Logik und Datenkonsistenz – **nicht**, ob Spielwerte stimmen (DATA-01).
-Die Einträge in `package.json` folgen beim Integrieren nach den LEG-01-PRs (dort wird `package.json` ebenfalls geändert).
+Seit dem Release-Kandidaten (REL-02) sind alle Seiten-Tests in `package.json` registriert: die schnellen in `npm test`, die Browser-Tests in `npm run test:e2e`.

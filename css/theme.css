@@ -708,7 +708,8 @@ a, button { -webkit-tap-highlight-color: transparent; }
 /* sehr schmale Handys (320 px): Monatsnavigation umbrechen statt seitlich überlaufen */
 @media (max-width: 359px) { .cal-nav { flex-wrap: wrap; } .cal-label { min-width: 7.5rem; } }
 
-.cal-layout { display: grid; gap: 1rem; }
+.cal-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }   /* Mobil: Spalte nie breiter als der Bildschirm (lange Tages-Events) */
+.cal-layout > * { min-width: 0; }
 @media (min-width: 900px) { .cal-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } .cal-day { position: sticky; top: 8.5rem; } }
 .cal-main { padding: 0.6rem; }
 

@@ -25,7 +25,7 @@ function fpGetWorker() {
   if (fpWorkerOk === false) return null;
   if (fpWorker) return fpWorker;
   try {
-    fpWorker = new Worker("js/fish-solver.js");
+    fpWorker = new Worker("js/fish-solver.js?v=20261205-rc1");   // gleicher ?v= wie in index.html
     fpWorker.onmessage = e => { const cb = fpPending.get(e.data.id); if (cb) { fpPending.delete(e.data.id); cb(e.data); } };
     fpWorker.onerror = () => { fpWorkerOk = false; fpWorker = null; fpPending.forEach(cb => cb({ ok: false })); fpPending.clear(); };
     fpWorkerOk = true;

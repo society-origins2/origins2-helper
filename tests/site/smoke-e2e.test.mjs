@@ -42,10 +42,11 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function open(path, { width = 1440, height = 900, locale = "de-DE" } = {}) {
+async function open(path, { width = 1440, height = 900, locale = "de-DE", time = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, locale, acceptDownloads: true });
   await ctx.route(u => !u.href.startsWith(base), r => r.abort());
   const page = await ctx.newPage();
+  if (time) await page.clock.setFixedTime(new Date(time));   // feste Uhrzeit für datumsabhängige Ansichten
   const errors = [], missing = [], requests = [];
   page.on("pageerror", e => errors.push(e.message));
   page.on("request", r => requests.push(r.url()));
@@ -58,6 +59,17 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
 
 const VIEWS = ["uebersicht", "upp-rechner", "skilltree", "bosse", "kalender", "event-helper", "guides", "team"];
 const PAGES = [...VIEWS.map(v => "/#" + v), "/wiki-sammeln/", "/uebersetzen/", "/datenschutz/"];
+
+// Datumsabhängig: Am 6. Dezember 2026 machte ein langer Tages-Event (nicht umbrechende Restzeit) die
+// Kalenderspalte bei 320 px um 7 px zu breit. Mit fester Uhrzeit unabhängig vom Testtag prüfbar.
+test("Kalender bei 320 px am 6. Dezember 2026 (DE/EN): kein Überlaufen", { skip }, async () => {
+  for (const [lang, locale] of [["de", "de-DE"], ["en", "en-GB"]]) for (const time of ["2026-12-06T12:00:00Z", "2026-12-06T19:30:00Z"]) {
+    const { ctx, page, errors } = await open(`/?lang=${lang}#kalender`, { width: 320, height: 740, locale, time });
+    assert.equal(await overflow(page), 0, `${lang} ${time}: seitlicher Überlauf`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
 
 for (const width of [1440, 390, 320]) {
   test(`Alle Ansichten bei ${width} px: keine Fehler, kein Überlaufen`, { skip }, async () => {

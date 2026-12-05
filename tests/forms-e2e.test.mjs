@@ -235,6 +235,9 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       const p = await page({ turnstile });
       await p.goto(base + "/index.html");
       await p.evaluate(() => openApply());
+      // Der Dialog setzt den Fokus nach 50 ms auf das erste Feld – erst danach ausfüllen, sonst landet
+      // Text unter Last im falschen Feld (Ursache des seltenen Fehlschlags „Bitte alle Felder ausfüllen“)
+      await p.waitForFunction(() => document.activeElement && document.activeElement.id === "ap-ingame");
       await p.fill("#ap-ingame", "Krieger");
       await p.fill("#ap-discord", "krieger_dc");
       await p.fill("#ap-url", "https://kick.com/krieger");
@@ -254,6 +257,9 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       const p = await page({ turnstile });
       await p.goto(base + "/index.html#team");
       await p.evaluate(() => openHelper());
+      // Der Dialog setzt den Fokus nach 50 ms auf das erste Feld – erst danach ausfüllen, sonst landet
+      // Text unter Last im falschen Feld (Ursache des seltenen Fehlschlags „Bitte alle Felder ausfüllen“)
+      await p.waitForFunction(() => document.activeElement && document.activeElement.id === "hp-ingame");
       await p.fill("#hp-ingame", "Schami");
       await p.fill("#hp-discord", "schami_dc");
       await p.selectOption("#hp-age", "18+");
