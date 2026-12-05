@@ -705,6 +705,8 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .cal-navbtn { width: 2rem; height: 2rem; border-radius: 8px; border: 1px solid var(--line); background: var(--color-ink-900); color: var(--color-gold-200); font-size: 1.1rem; line-height: 1; cursor: pointer; }
 .cal-navbtn:hover { border-color: var(--line-strong); }
 .cal-label { min-width: 9.5rem; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: 1.02rem; color: var(--color-parch-100); }
+/* sehr schmale Handys (320 px): Monatsnavigation umbrechen statt seitlich überlaufen */
+@media (max-width: 359px) { .cal-nav { flex-wrap: wrap; } .cal-label { min-width: 7.5rem; } }
 
 .cal-layout { display: grid; gap: 1rem; }
 @media (min-width: 900px) { .cal-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } .cal-day { position: sticky; top: 8.5rem; } }
@@ -910,9 +912,12 @@ body { position: relative; isolation: isolate; }
 .alt-hint { flex-basis: 100%; margin: 0; padding-left: 7.25rem; font-size: 0.72rem; color: var(--color-parch-500); }
 @media (max-width: 639px) {
   .upp-alt > .field-label { min-width: 100%; padding-top: 0; }
-  .alt-item { flex: 1 1 100%; justify-content: space-between; }
+  .alt-item { flex: 1 1 100%; justify-content: space-between; min-width: 0; }
+  .alt-name { white-space: normal; min-width: 0; }
   .alt-hint { padding-left: 0; }
 }
+/* sehr schmale Handys: Standard/Enigma-Schalter unter den Itemnamen statt Namen abzuschneiden */
+@media (max-width: 359px) { .alt-item { flex-wrap: wrap; row-gap: 0.35rem; } .alt-name { min-width: max-content; } }
 .is-mini-upp .upp-alt { margin-top: 0.6rem; padding-top: 0.6rem; gap: 0.35rem; }
 .is-mini-upp .upp-alt > .field-label { min-width: 100%; padding-top: 0; }
 .is-mini-upp .alt-item { flex: 1 1 100%; justify-content: space-between; padding: 0.2rem 0.3rem; }

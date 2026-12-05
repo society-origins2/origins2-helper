@@ -811,7 +811,8 @@ async function downloadPng() {
 
   // Zeilen
   const colW = (W - PAD * 2 - (cols - 1) * 18) / cols;
-  const icons = await Promise.all(d.items.map(i => loadImg((typeof ITEM_ICON_DATA !== "undefined" && ITEM_ICON_DATA[i.id]) || itemInfo(i.id).icon)));
+  if (typeof loadItemIconData === "function") await loadItemIconData();
+  const icons = await Promise.all(d.items.map(i => loadImg((typeof itemIconDataUrl === "function" && itemIconDataUrl(i.id)) || itemInfo(i.id).icon)));
   d.items.forEach((it, idx) => {
     const col = cols === 2 ? Math.floor(idx / rows) : 0, row = cols === 2 ? idx % rows : idx;
     const x = PAD + col * (colW + 18), y = HEAD + row * ROW;
