@@ -414,11 +414,13 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
         const names = await p.$$eval("#team-list .tm-name", els => els.map(e => e.textContent));
         const allowed = await p.evaluate(() => TEAM_MEMBERS.filter(m => m.public === true).map(m => m.name));
         assert.deepEqual(names, allowed);
+        // E8 (Projektleitung 2026-12-06): genau diese drei, Zustimmung liegt vor
+        assert.deepEqual(names, ["xZcRiTiCaLZz", "Lucid", "Akrios"]);
         assert.equal(await p.$$eval("#team-list .tm-join", els => els.length), 0);
         // Kopfbereich: nur Figuren von Personen mit Zustimmung
         const heroShown = await p.$$eval("[data-team-member]", els => els.filter(e => getComputedStyle(e).display !== "none").map(e => e.dataset.teamMember));
-        assert.deepEqual(heroShown, allowed.filter(n => heroShown.includes(n)));
         for (const n of heroShown) assert.ok(allowed.includes(n), n + " ohne Zustimmung im Kopfbereich");
+        if (size.width >= 1600) assert.deepEqual([...heroShown].sort(), ["Akrios", "Lucid"], "Figuren im Kopfbereich");
         // Direkt aufgerufene Dialoge öffnen sich nicht
         await p.evaluate(() => { openApply(); openHelper(); });
         assert.equal(await p.evaluate(() => document.getElementById("apply-dialog").hidden && document.getElementById("helper-dialog").hidden), true);

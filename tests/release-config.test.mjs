@@ -23,6 +23,11 @@ test("alle Zugänge bleiben geschlossen (Formulare, Bewerbungen, Sammelstelle)",
   assert.match(read("wiki-sammeln/wiki-config.js"), /^const WIKI_OPEN = false;$/m);
 });
 
+test("Team (E8): genau die drei bestätigten Personen öffentlich, keine weiteren Einträge", () => {
+  const team = constOf(read("js/team.js").match(/const TEAM_MEMBERS = \[[\s\S]*?\n\];/)[0], "TEAM_MEMBERS");
+  assert.deepEqual(JSON.parse(JSON.stringify(team.map(m => [m.name, m.public]))), [["xZcRiTiCaLZz", true], ["Lucid", true], ["Akrios", true]]);
+});
+
 test("Fischpuzzle-Worker nutzt denselben Cache-Versionsparameter wie index.html", () => {
   const html = read("index.html").match(/src="js\/fish-solver\.js\?v=([^"]+)"/);
   const worker = read("js/fishpuzzle.js").match(/new Worker\("js\/fish-solver\.js\?v=([^"]+)"\)/);

@@ -20,13 +20,12 @@ const TEAM_RANKS = {
 };
 
 const TEAM_MEMBERS = [
-  // Projektleitung: steht ohnehin öffentlich im Impressum/Footer – Zustimmung bitte bestätigen
+  // Zustimmung zur öffentlichen Anzeige liegt für alle drei vor (Projektleitung, HQ #17, 2026-12-06)
   { name: "xZcRiTiCaLZz", ranks: ["admin", "creator"], public: true,
     img: "assets/creator.webp", discordId: "432306996344258560" },
-  // Zustimmung zur öffentlichen Anzeige noch nicht bestätigt → verborgen
-  { name: "Lucid", ranks: ["creator"], public: false,
+  { name: "Lucid", ranks: ["creator"], public: true,
     img: "assets/team/lucid.png", link: "https://kick.com/drtraube" },
-  { name: "Akrios", ranks: ["helper"], public: false,
+  { name: "Akrios", ranks: ["helper"], public: true,
     img: "assets/team/akrios.png" }
 ];
 
