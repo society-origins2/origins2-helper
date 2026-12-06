@@ -61,7 +61,7 @@ const TR_TEXT = {
   },
   ro: {
     back: "Înapoi la site", eyebrow: "Pentru ajutoare", title: "Tradu numele obiectelor",
-    intro: "Multe nume din Helper sunt traduse doar provizoriu sau lipsesc. Verifică în joc cum se numește de fapt obiectul și scrie-l aici – la final trimiți totul cu un singur clic.",
+    intro: "Multe nume din Helper sunt traduse doar provizoriu sau lipsesc. Verifică în joc cum se numește de fapt obiectul și scrie-l aici – la final creezi un fișier și ni-l trimiți.",
     step1: "Caută obiectul în joc (tooltip la trecerea cu mouse-ul) – setează clientul în limba potrivită.",
     step2: "Scrie numele corect sau confirmă-l cu „corect”. Lasă câmpul gol dacă nu știi.",
     step3: "Scrie-ți numele, descarcă fișierul și trimite-l pe Discord lui xZcRiTiCaLZz. „Trimite direct” este dezactivat deocamdată – intrările tale rămân salvate în acest browser.",
@@ -84,7 +84,7 @@ const TR_TEXT = {
   },
   tr: {
     back: "Siteye dön", eyebrow: "Yardımcılar için", title: "Eşya adlarını çevir",
-    intro: "Helper'daki birçok ad sadece geçici olarak çevrildi veya eksik. Oyunda eşyanın gerçek adına bak ve buraya yaz – sonunda hepsini tek tıkla gönderirsin.",
+    intro: "Helper'daki birçok ad sadece geçici olarak çevrildi veya eksik. Oyunda eşyanın gerçek adına bak ve buraya yaz – sonunda bir dosya oluşturup bize gönderirsin.",
     step1: "Eşyayı oyunda bul (üzerine gelince çıkan bilgi kutusu) – istemcinin dilini uygun şekilde değiştir.",
     step2: "Doğru adı yaz veya „doğru” ile onayla. Bilmiyorsan alanı boş bırak.",
     step3: "Adını yaz, dosyayı indir ve Discord'da xZcRiTiCaLZz'ye gönder. „Doğrudan gönder” şimdilik kapalı – girdilerin bu tarayıcıda kayıtlı kalır.",

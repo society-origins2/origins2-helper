@@ -47,26 +47,52 @@ test("jede lokal mit ?v= eingebundene Datei existiert", () => {
   assert.ok(n > 20);
 });
 
-test("Changelog v0.10: zweisprachig, Datum offen (Projektleitung) – erscheint erst mit Datum, dann oben", () => {
-  const src = read("js/changelog.js");
-  const data = src.slice(0, src.indexOf("function clEsc"));
-  const draft = constOf(data, "CHANGELOG_ENTWURF");
-  const log = constOf(data, "CHANGELOG");
-  assert.equal(draft.version, "0.10", "vorgeschlagene Version");
-  assert.equal(draft.date, null, "Datum legt die Projektleitung bei der Veröffentlichung fest");
+// Changelog v0.10: Das Datum setzt die Projektleitung erst am tatsächlichen Veröffentlichungstag.
+// Die Tests gelten für beide Zustände – ohne Datum (Release-Kandidat) und mit Datum (finaler Stand) –
+// und prüfen jeweils beide Varianten, unabhängig davon, welcher Zustand gerade im Repository steht.
+const CL_SRC = read("js/changelog.js");
+const CL_DATA = CL_SRC.slice(0, CL_SRC.indexOf("function clEsc"));
+const DRAFT_DATE = /(const CHANGELOG_ENTWURF = \{\s*version: "0\.10",\s*)date: (?:null|"[^"]*")/;
+const withDate = d => CL_DATA.replace(DRAFT_DATE, "$1date: " + (d === null ? "null" : JSON.stringify(d)));
+const isIsoDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(d + "T00:00:00Z").toISOString().startsWith(d);
+
+test("Changelog v0.10: Eintrag zweisprachig und vollständig", () => {
+  assert.match(CL_DATA, DRAFT_DATE, "Entwurf v0.10 mit Datumsfeld");
+  const draft = constOf(CL_DATA, "CHANGELOG_ENTWURF");
+  assert.equal(draft.version, "0.10", "Version (Projektleitung 2026-12-06)");
   assert.ok(draft.title && draft.titleEn && draft.items.length > 0);
   for (const it of draft.items) {
     assert.ok(["new", "improved", "fixed"].includes(it.type), it.de);
     assert.ok(it.de.trim() && it.en.trim(), "DE/EN vollständig");
     assert.doesNotMatch(it.de + it.en, /black ?jack|catch the king|discord-login|discord login/i, "keine Ankündigung zurückgestellter/geschlossener Funktionen");
   }
-  assert.equal(log[0].version, "0.9", "ohne Datum bleibt v0.9 oben");
-  assert.ok(!log.some(v => v.version === draft.version));
-  // Freigabe simulieren: nur das Datum setzen
-  const released = constOf(data.replace(/(const CHANGELOG_ENTWURF = \{\s*version: "0\.10",\s*)date: null/, '$1date: "2026-12-06"'), "CHANGELOG");
-  assert.equal(released[0].version, "0.10");
-  assert.equal(released[0].date, "2026-12-06");
-  assert.equal(released[1].version, "0.9");
+});
+
+test("Changelog ohne Datum (Release-Kandidat): v0.10 verborgen, v0.9 oben", () => {
+  const log = constOf(withDate(null), "CHANGELOG");
+  assert.equal(log[0].version, "0.9");
+  assert.ok(!log.some(v => v.version === "0.10"));
+});
+
+test("Changelog mit Datum (finaler Stand): v0.10 oben mit diesem Datum, danach v0.9, kein Doppel", () => {
+  for (const d of ["2026-12-18", "2027-01-02"]) {
+    const log = constOf(withDate(d), "CHANGELOG");
+    assert.equal(log[0].version, "0.10"); assert.equal(log[0].date, d);
+    assert.equal(log[1].version, "0.9");
+    assert.equal(log.filter(v => v.version === "0.10").length, 1);
+  }
+});
+
+test("Changelog im Repository: gültiger Zustand; mit Datum auch Cache-Version von changelog.js nachgezogen", () => {
+  const { date } = constOf(CL_DATA, "CHANGELOG_ENTWURF");
+  const log = constOf(CL_DATA, "CHANGELOG");
+  if (date === null) { assert.equal(log[0].version, "0.9"); return; }
+  assert.ok(isIsoDate(date), "Datum im Format JJJJ-MM-TT: " + date);
+  assert.ok(date >= log[1].date, "Datum nicht vor v0.9");
+  assert.equal(log[0].version, "0.10");
+  // Beim Setzen des Datums muss die Cache-Version mitgezogen werden, sonst sehen Besucher den alten Stand
+  const v = read("index.html").match(/js\/changelog\.js\?v=([^"]+)"/)[1];
+  assert.ok(v.includes(date.replaceAll("-", "")), `changelog.js?v=${v} enthält das Veröffentlichungsdatum nicht`);
 });
 
 test("zurückgestellt sind nur Black Jack und Catch the King – Kernfunktionen bleiben", () => {
