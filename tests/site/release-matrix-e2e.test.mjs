@@ -289,12 +289,23 @@ test("Branding: Text-Fallback „ORIGINS2 HELPER“, wenn das Logo nicht lädt; 
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await ctx.route(u => !u.href.startsWith(base), r => r.abort());
   await ctx.route(/origins2-helper-logo\.webp/, r => r.abort());
+  await ctx.addInitScript(() => localStorage.setItem("o2h.xmas", "on"));
   const page = await ctx.newPage(); const errors = [];
   page.on("pageerror", e => errors.push(e.message));
-  await page.goto(base + "/", { waitUntil: "load" });
-  await page.waitForSelector(".hero-logo-wrap .logo-fallback");
-  assert.equal(await page.getAttribute(".logo-fallback", "aria-label"), "Origins2 Helper");
-  assert.equal((await page.textContent(".logo-fallback")).replace(/\s+/g, ""), "ORIGINS2HELPER");
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(base + "/", { waitUntil: "load" });
+    await page.waitForSelector(".hero-logo-wrap .logo-fallback");
+    await page.waitForSelector(".xmas-scene .xs-tree");
+    assert.equal(await page.getAttribute(".logo-fallback", "aria-label"), "Origins2 Helper");
+    assert.equal((await page.textContent(".logo-fallback")).replace(/\s+/g, ""), "ORIGINS2HELPER");
+    // Weihnachtsbaum darf den Schriftzug HELPER im Fallback nicht überdecken
+    const m = await page.evaluate(() => ({ helperBottom: document.querySelector(".logo-fallback small").getBoundingClientRect().bottom,
+      treeTop: document.querySelector(".xmas-scene .xs-tree").getBoundingClientRect().top,
+      overflow: document.documentElement.scrollWidth - window.innerWidth }));
+    assert.ok(m.treeTop >= m.helperBottom - 2, `Baum über dem Fallback-Schriftzug bei ${width}px: ${JSON.stringify(m)}`);
+    assert.ok(m.overflow <= 0, `kein seitliches Verschieben bei ${width}px`);
+  }
   for (const [href, type] of [["assets/favicon-32.png?v=20261206-brand", "image/png"], ["assets/favicon-16.png?v=20261206-brand", "image/png"],
     ["assets/apple-touch-icon.png?v=20261206-brand", "image/png"], ["assets/vorschau-helper.jpg", "image/jpeg"]]) {
     assert.ok(await page.$(`link[href="${href}"], meta[content$="${href}"]`), "eingebunden: " + href);

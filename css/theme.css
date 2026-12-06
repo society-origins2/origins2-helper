@@ -80,7 +80,7 @@ body {
 /* Logo-Platzhalter */
 .logo-fallback {
   display: inline-flex; align-items: center; justify-content: center;
-  height: 6rem; padding: 0 0.5rem;
+  min-height: 6rem; padding: 0 0.5rem;
 }
 .logo-fallback span {
   font-size: clamp(2.6rem, 9vw, 4.6rem); font-weight: 700; letter-spacing: 0.12em;
@@ -90,7 +90,10 @@ body {
 }
 .logo-fallback b { font-weight: 700; }
 .logo-fallback small { display: block; margin-top: -0.2em; text-align: center; font-size: 0.38em; letter-spacing: 0.5em; }
-@media (min-width: 640px) { .logo-fallback { height: 8rem; } }
+@media (min-width: 640px) { .logo-fallback { min-height: 8rem; } }
+/* Weihnachtsbaum rückt per negativem Rand unter das Logo; der Text-Fallback hat keine transparente Unterkante, daher Abstand ausgleichen */
+html.xmas .logo-fallback { margin-bottom: 50px; }
+@media (max-width: 639px) { html.xmas .logo-fallback { margin-bottom: 32px; } }
 
 .society-fallback {
   display: inline-flex; align-items: center; justify-content: center;
