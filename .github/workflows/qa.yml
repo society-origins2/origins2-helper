@@ -81,7 +81,7 @@ jobs:
 
       - name: Auswertung (keine Fehler, keine Skips, Mindestanzahl)
         if: ${{ !cancelled() }}
-        run: node tests/ci-check.mjs unit=reports/unit.tap:154 e2e=reports/e2e.tap:50
+        run: node tests/ci-check.mjs unit=reports/unit.tap:154 e2e=reports/e2e.tap:63
 
       - name: Testberichte hochladen
         if: ${{ !cancelled() }}

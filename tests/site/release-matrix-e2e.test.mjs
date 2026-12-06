@@ -1,0 +1,204 @@
+/* REL-02 – Release-Testmatrix v0.10: Lücken, die smoke-e2e / qa-fixes-e2e / forms-e2e nicht abdecken.
+   Gleiche Umgebung: lokaler Server, alle fremden Adressen blockiert (kein Internet, keine Datenbank).
+   - Übersetzer in DE/EN/RO/TR: Hinweise ohne Ein-Klick-Versprechen, Senden gesperrt ohne Anfrage,
+     Datei-Download, Eingaben bleiben im Browser
+   - Fischpuzzle Ende-zu-Ende mit echtem Web-Worker (Desktop + Mobil, DE/EN), Spielstand nach Neuladen
+   - Bosstimer: Countdown läuft mit der Uhr, Glocke bleibt nach Neuladen gespeichert
+   - Einstellungen nach Neuladen: Weihnachtsmodus, Kalenderansicht, Sprache
+   - Direktlinks auf jede Ansicht
+   Ausführen:  node --test tests/site/release-matrix-e2e.test.mjs   (braucht Playwright) */
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { join, extname, normalize } from "node:path";
+import { ROOT } from "./load-scripts.mjs";
+import { instrument } from "../e2e-artifacts.mjs";
+
+let chromium = null;
+try { ({ chromium } = createRequire(import.meta.url)("playwright")); } catch {}
+const skip = !chromium && "Playwright nicht installiert";
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ico": "image/x-icon" };
+let server, base, browser;
+
+before(async () => {
+  if (skip) return;
+  server = createServer(async (req, res) => {
+    let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    if (p.endsWith("/")) p += "index.html";
+    const file = normalize(join(ROOT, p));
+    if (!file.startsWith(normalize(ROOT))) { res.writeHead(403).end(); return; }
+    try { const body = await readFile(file); res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" }).end(body); }
+    catch { res.writeHead(404).end("not found"); }
+  });
+  await new Promise(r => server.listen(0, "127.0.0.1", r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  browser = instrument(await chromium.launch());
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+async function open(path, { width = 1440, height = 900, locale = "de-DE", clock = null } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, locale, acceptDownloads: true });
+  const foreign = [];
+  await ctx.route(u => !u.href.startsWith(base), r => { foreign.push(r.request().url()); return r.abort(); });
+  const page = await ctx.newPage();
+  if (clock) await page.clock.install({ time: new Date(clock) });
+  const errors = [], missing = [], requests = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("request", r => requests.push(r.url()));
+  page.on("response", r => { if (r.url().startsWith(base) && r.status() >= 400) missing.push(`${r.status()} ${r.url()}`); });
+  await page.goto(base + path, { waitUntil: "load" });
+  await page.waitForTimeout(300);
+  return { ctx, page, errors, missing, requests, foreign };
+}
+const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/* ---------- Übersetzer DE/EN/RO/TR ---------- */
+const ONE_CLICK = /einem Klick|one click|un singur clic|tek tık/i;
+const TR_EXPECT = {
+  de: { off: /vorerst gesperrt/, file: /Datei/ },
+  en: { off: /disabled for now/, file: /file/ },
+  ro: { off: /dezactivat[ăa]? deocamdat[ăa]/, file: /fișier/ },
+  tr: { off: /şimdilik kapalı/, file: /dosya/ }
+};
+for (const [lang, ex] of Object.entries(TR_EXPECT)) {
+  for (const width of [1280, 360]) {
+    test(`Übersetzer ${lang.toUpperCase()} bei ${width} px: Hinweise stimmen, Senden gesperrt ohne Anfrage, Datei-Download, Eingabe bleibt gespeichert`, { skip }, async () => {
+      const { ctx, page, errors, missing, foreign } = await open(`/uebersetzen/?lang=${lang}`, { width, height: 800 });
+      // DE/EN sind vollständig geprüft → „Zu erledigen“ leer; dann unter „Alle“ ein geprüftes Feld zum Korrigieren öffnen
+      await page.waitForSelector("#tr-list input[data-lang]:visible, #tr-list .tr-empty");
+      if (await page.$("#tr-list .tr-empty")) {
+        await page.check('#tr-show input[value="all"]', { force: true });
+        await page.click("#tr-list [data-fix]");
+      }
+      await page.waitForSelector("#tr-list input[data-lang]:visible");
+      assert.equal(await page.evaluate(() => document.documentElement.lang), lang);
+      const intro = await page.textContent('[data-t="intro"]');
+      const step3 = await page.textContent('[data-t="step3"]');
+      assert.doesNotMatch(intro, ONE_CLICK, "Einleitung verspricht Senden mit einem Klick");
+      assert.match(intro, ex.file, "Einleitung nennt die Datei");
+      assert.match(step3, /xZcRiTiCaLZz/); assert.match(step3, /Discord/); assert.match(step3, ex.off);
+      assert.ok((await overflow(page)) <= 0, "seitliches Überlaufen");
+      // Eingabe → bleibt im Browser
+      const input = page.locator("#tr-list input[data-lang]:visible").first();
+      const id = await input.getAttribute("data-id"), il = await input.getAttribute("data-lang");
+      await input.fill("Matrixtest " + lang); await input.press("Tab");
+      // Senden: gesperrt, Hinweis, keine Anfrage (weder lokal an einen Worker noch nach außen)
+      await page.fill("#tr-who", "Matrixtest");
+      const before = foreign.length;
+      await page.click("#tr-send");
+      await page.waitForFunction(() => document.getElementById("tr-msg").textContent.trim());
+      assert.match(await page.textContent("#tr-msg"), ex.off);
+      assert.equal(foreign.length, before, "Anfrage nach außen beim Senden");
+      // Download: JSON-Datei mit der Eingabe
+      const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#tr-download")]);
+      const data = JSON.parse(await readFile(await dl.path(), "utf8"));
+      assert.match(JSON.stringify(data), new RegExp("Matrixtest " + lang));
+      assert.match(await page.textContent("#tr-msg"), /xZcRiTiCaLZz/);
+      await page.reload({ waitUntil: "load" });
+      await page.waitForSelector("#tr-list input[data-lang], #tr-list .tr-empty", { state: "attached" });
+      await page.check('#tr-show input[value="mine"]', { force: true });
+      await page.waitForSelector("#tr-list input[data-lang]:visible");
+      assert.equal(await page.inputValue(`#tr-list input[data-id="${id}"][data-lang="${il}"]`), "Matrixtest " + lang, "Eingabe nach Neuladen");
+      assert.deepEqual(errors, []); assert.deepEqual(missing, []); assert.deepEqual(foreign, [], "fremde Adressen angefragt");
+      await ctx.close();
+    });
+  }
+}
+
+/* ---------- Fischpuzzle mit echtem Worker ---------- */
+for (const [width, locale] of [[1440, "de-DE"], [390, "en-US"]]) {
+  test(`Fischpuzzle bei ${width} px (${locale}): Vorschlag vom Worker, Zug übernehmen, Stand nach Neuladen, Zurücksetzen`, { skip }, async () => {
+    const { ctx, page, errors, missing, requests } = await open("/#event-helper", { width, height: 900, locale });
+    await page.waitForSelector("#fp-root .fp-piece[data-s]");
+    const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("o2h.fishPuzzle") || "null"));
+    for (let move = 1; move <= 3; move++) {
+      const t0 = Date.now();
+      await page.click('#fp-root .fp-piece[data-s="5"]');
+      await page.waitForSelector('#fp-root [data-fp="place"], #fp-root [data-fp="discard"]', { timeout: 20000 });
+      const ms = Date.now() - t0;
+      assert.ok(ms < 10000, `Vorschlag nach ${ms} ms`);
+      const act = (await page.$('#fp-root [data-fp="place"]')) ? "place" : "discard";
+      await page.click(`#fp-root [data-fp="${act}"]`);
+      await page.waitForFunction(n => +document.getElementById("fp-used").textContent === n, move);
+    }
+    assert.ok(requests.some(u => /\/js\/fish-solver\.js\?v=/.test(u)), "Worker-Skript mit Cache-Version geladen");
+    const s = await state();
+    assert.equal(s.used, 3);
+    const filled = await page.$$eval("#fp-root .fp-cell.is-filled", e => e.length);
+    await page.reload({ waitUntil: "load" });
+    await page.waitForSelector("#fp-root .fp-piece[data-s]");
+    assert.equal(+(await page.textContent("#fp-used")), 3, "Züge nach Neuladen");
+    assert.equal(await page.$$eval("#fp-root .fp-cell.is-filled", e => e.length), filled, "Brett nach Neuladen");
+    await page.click("#fp-undo");
+    await page.waitForFunction(() => +document.getElementById("fp-used").textContent === 2);
+    await page.click("#fp-reset");
+    await page.waitForFunction(() => +document.getElementById("fp-used").textContent === 0);
+    assert.equal(await page.$$eval("#fp-root .fp-cell.is-filled", e => e.length), 0);
+    assert.ok((await overflow(page)) <= 0, "seitliches Überlaufen");
+    assert.deepEqual(errors, []); assert.deepEqual(missing, []);
+    await ctx.close();
+  });
+}
+
+/* ---------- Bosstimer ---------- */
+test("Bosstimer: Countdown läuft mit der Uhr weiter, Glocke bleibt nach Neuladen an", { skip }, async () => {
+  const { ctx, page, errors, missing } = await open("/#bosse", { clock: "2026-12-06T18:00:00+01:00" });
+  await page.waitForSelector(".boss-card [data-count]");
+  await page.clock.runFor(2000);
+  const read = () => page.$$eval(".boss-card", cs => cs.map(c => c.dataset.id + "=" + c.querySelector("[data-count]").textContent.trim()));
+  const a = await read();
+  assert.ok(a.length >= 3, "Bosskarten");
+  for (const x of a) assert.match(x, /=\S*\d/, "Countdown ohne Zahl: " + x);
+  await page.clock.runFor(61000);
+  const b = await read();
+  assert.notDeepEqual(b, a, "Countdown bewegt sich nicht");
+  const id = await page.$eval(".boss-card [data-bell]", el => el.dataset.bell);
+  await page.click(`.boss-card [data-bell="${id}"]`);
+  assert.equal(await page.getAttribute(`.boss-card [data-bell="${id}"]`, "aria-pressed"), "true");
+  await page.reload({ waitUntil: "load" });
+  await page.waitForSelector(`.boss-card [data-bell="${id}"]`);
+  assert.equal(await page.getAttribute(`.boss-card [data-bell="${id}"]`, "aria-pressed"), "true", "Glocke nach Neuladen");
+  assert.deepEqual(errors, []); assert.deepEqual(missing, []);
+  await ctx.close();
+});
+
+/* ---------- Einstellungen nach Neuladen ---------- */
+// Hinweis: Die Look-Knöpfe Klassisch/Skizze hat die Projektleitung am 2026-12-04 aus der Seite genommen (28bebd4);
+// sichtbar umschaltbar sind Weihnachtsmodus und Sprache.
+test("Einstellungen bleiben nach Neuladen: Weihnachtsmodus, Kalenderansicht, Sprache", { skip }, async () => {
+  const { ctx, page, errors, missing } = await open("/#kalender", { clock: "2026-12-06T12:00:00+01:00" });
+  const xmas = () => page.evaluate(() => document.documentElement.classList.contains("xmas"));
+  const start = await xmas();
+  await page.click("[data-xmas-toggle]");
+  assert.equal(await xmas(), !start, "Weihnachtsmodus umgeschaltet");
+  await page.click('[data-cal-view="week"]');
+  await page.click('.lang-switch [data-lang="en"]');
+  await page.waitForFunction(() => document.documentElement.lang === "en");
+  await page.reload({ waitUntil: "load" });
+  await page.waitForTimeout(300);
+  assert.equal(await xmas(), !start, "Weihnachtsmodus nach Neuladen");
+  assert.equal(await page.getAttribute("[data-xmas-toggle]", "aria-checked"), String(!start));
+  assert.match(await page.getAttribute('[data-cal-view="week"]', "class"), /is-active/, "Kalenderansicht nach Neuladen");
+  assert.equal(await page.evaluate(() => document.documentElement.lang), "en", "Sprache nach Neuladen");
+  assert.ok((await overflow(page)) <= 0);
+  await page.click("[data-xmas-toggle]");
+  await page.reload({ waitUntil: "load" });
+  assert.equal(await xmas(), start, "zurückgeschaltet");
+  assert.deepEqual(errors, []); assert.deepEqual(missing, []);
+  await ctx.close();
+});
+
+/* ---------- Direktlinks ---------- */
+test("Direktlinks: jede Ansicht öffnet sich direkt (DE und ?lang=en), ohne Fehler", { skip }, async () => {
+  const VIEWS = ["uebersicht", "upp-rechner", "skilltree", "bosse", "kalender", "event-helper", "guides", "team"];
+  for (const q of ["", "?lang=en"]) for (const v of VIEWS) {
+    const { ctx, page, errors, missing } = await open(`/${q}#${v}`, { width: 1024, height: 800 });
+    const shown = await page.evaluate(() => [...document.querySelectorAll("[data-view]")].filter(x => !x.hidden).map(x => x.dataset.view));
+    assert.deepEqual(shown, [v], `${q}#${v}`);
+    assert.equal(await page.getAttribute(`[data-tab="${v}"]`, "aria-selected"), "true", `Reiter ${v}`);
+    assert.deepEqual(errors, [], `${q}#${v}`); assert.deepEqual(missing, [], `${q}#${v}`);
+    await ctx.close();
+  }
+});
