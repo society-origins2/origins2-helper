@@ -42,18 +42,26 @@ test("jede lokal mit ?v= eingebundene Datei existiert", () => {
   assert.ok(n > 20);
 });
 
-test("Changelog: Release-Entwurf ist zweisprachig, ohne Version/Datum und wird nicht angezeigt", () => {
+test("Changelog v0.10: zweisprachig, Datum offen (Projektleitung) – erscheint erst mit Datum, dann oben", () => {
   const src = read("js/changelog.js");
-  const draft = constOf(src.slice(0, src.indexOf("function clEsc")), "CHANGELOG_ENTWURF");
-  const log = constOf(src.slice(0, src.indexOf("function clEsc")), "CHANGELOG");
-  assert.equal(draft.version, null, "Version legt die Projektleitung fest");
-  assert.equal(draft.date, null, "Datum legt die Projektleitung fest");
+  const data = src.slice(0, src.indexOf("function clEsc"));
+  const draft = constOf(data, "CHANGELOG_ENTWURF");
+  const log = constOf(data, "CHANGELOG");
+  assert.equal(draft.version, "0.10", "vorgeschlagene Version");
+  assert.equal(draft.date, null, "Datum legt die Projektleitung bei der Veröffentlichung fest");
   assert.ok(draft.title && draft.titleEn && draft.items.length > 0);
   for (const it of draft.items) {
     assert.ok(["new", "improved", "fixed"].includes(it.type), it.de);
     assert.ok(it.de.trim() && it.en.trim(), "DE/EN vollständig");
+    assert.doesNotMatch(it.de + it.en, /black ?jack|catch the king|discord-login|discord login/i, "keine Ankündigung zurückgestellter/geschlossener Funktionen");
   }
-  assert.ok(!log.some(v => v.title === draft.title || v.version == null), "Entwurf steht schon im angezeigten Changelog");
+  assert.equal(log[0].version, "0.9", "ohne Datum bleibt v0.9 oben");
+  assert.ok(!log.some(v => v.version === draft.version));
+  // Freigabe simulieren: nur das Datum setzen
+  const released = constOf(data.replace(/(const CHANGELOG_ENTWURF = \{\s*version: "0\.10",\s*)date: null/, '$1date: "2026-12-06"'), "CHANGELOG");
+  assert.equal(released[0].version, "0.10");
+  assert.equal(released[0].date, "2026-12-06");
+  assert.equal(released[1].version, "0.9");
 });
 
 test("zurückgestellt sind nur Black Jack und Catch the King – Kernfunktionen bleiben", () => {

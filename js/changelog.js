@@ -6,12 +6,11 @@
    ROADMAP: status "progress" (In Arbeit) | "planned" (Geplant) | "idea" (Idee)
    ===================================================================== */
 
-/* Release-Entwurf (HQ #17, Kommentar 7446655624) – wird NICHT angezeigt.
-   Bei der Freigabe legt die Projektleitung Version und Datum fest; dann diesen Eintrag
-   (mit version/date) oben in CHANGELOG einfügen und CHANGELOG_ENTWURF auf null setzen.
-   Der letzte Punkt gilt nur, wenn E1 (Supabase) wirksam und Phase 1 veröffentlicht ist. */
+/* Release v0.10 (HQ #17, 7446655624 / 7448709158) – Version ist ein Vorschlag, Datum = Tag der Veröffentlichung.
+   Freigabe durch die Projektleitung: nur „date“ setzen (z. B. "2026-12-06") und ggf. die Version bestätigen –
+   der Eintrag erscheint dann automatisch oben im Changelog. Solange date null ist, wird er NICHT angezeigt. */
 const CHANGELOG_ENTWURF = {
-  version: null,
+  version: "0.10",
   date: null,
   title: "Stabilität, mobile Ansicht und zuverlässigere Tools", titleEn: "Stability, mobile layout and more reliable tools",
   items: [
@@ -31,8 +30,12 @@ const CHANGELOG_ENTWURF = {
                      en: "Your chosen language is retained when reloading and opening mini windows." },
     { type: "fixed", de: "Boss-Timer und Kalender verarbeiten verspätete Aktualisierungen bzw. zukünftige Dauer-Events zuverlässiger.",
                      en: "The boss timer and calendar handle delayed updates and future ongoing events more reliably." },
-    { type: "improved", de: "Die Wiki-Sammelstelle und das Übersetzer-Tool werden auf die Zusammenarbeit mit persönlich eingeladenen Helfern umgestellt und bleiben vorerst geschlossen. Öffentliche Bewerbungen sind deaktiviert.",
-                        en: "The wiki collection page and translation tool are being adapted for personally invited helpers and remain closed for now. Public applications are disabled." }
+    { type: "fixed", de: "Der Knopf „Mini-Leiste“ in der Kopfzeile bricht bei halber Bildschirmbreite nicht mehr in zwei Zeilen um.",
+                     en: "The “Mini bar” button in the header no longer wraps onto two lines at half screen width." },
+    { type: "improved", de: "Die Wiki-Sammelstelle und das Übersetzer-Tool werden auf die Zusammenarbeit mit persönlich eingeladenen Helfern umgestellt: Die Sammelstelle ist vorerst geschlossen, im Übersetzer kannst du weiter Einträge im Browser speichern und als Datei herunterladen – nur das direkte Senden ist gesperrt. Öffentliche Bewerbungen sind deaktiviert.",
+                        en: "The wiki collection page and translation tool are being adapted for personally invited helpers: the collection page is closed for now; in the translation tool you can still save entries in your browser and download them as a file – only sending directly is disabled. Public applications are disabled." },
+    { type: "improved", de: "Die Datenschutzhinweise sind überarbeitet und beschreiben die geschlossenen Zugänge.",
+                        en: "The privacy notice has been revised and describes the closed access." }
   ]
 };
 
@@ -285,6 +288,9 @@ const CHANGELOG = [
     ]
   }
 ];
+
+// Freigegebener Release-Eintrag (mit Datum) steht automatisch oben
+if (CHANGELOG_ENTWURF && CHANGELOG_ENTWURF.date) CHANGELOG.unshift(CHANGELOG_ENTWURF);
 
 const ROADMAP = [
   { status: "planned", de: "Wiki-Daten sammeln: alle Bereiche per Screenshot erfassen (Helfer-Seite) – vorübergehend pausiert, künftig mit persönlich eingeladenen Helfern", en: "Collect wiki data: capture every section via screenshots (helper page) – temporarily paused, later with personally invited helpers" },

@@ -71,6 +71,24 @@ test("Kalender bei 320 px am 6. Dezember 2026 (DE/EN): kein Überlaufen", { skip
   }
 });
 
+// Halber Bildschirm (900–1200 px): „Mini-Leiste“ im Kopf brach zweizeilig um (Knopf 48 statt 32 px hoch)
+test("Kopfzeile bei halber Breite (900/960/1024/1280 px, DE/EN): Mini-Leiste einzeilig, kein Überlaufen", { skip }, async () => {
+  for (const [lang, locale] of [["de", "de-DE"], ["en", "en-GB"]]) for (const width of [900, 960, 1024, 1280]) {
+    const { ctx, page, errors } = await open(`/?lang=${lang}`, { width, height: 900, locale });
+    const r = await page.evaluate(() => {
+      const btn = document.getElementById("dock-popout"), label = btn.querySelector('[data-i18n="dock.open"]');
+      return { shown: btn.offsetParent !== null, btnH: btn.getBoundingClientRect().height, labelH: label.getBoundingClientRect().height,
+               lineH: parseFloat(getComputedStyle(label).lineHeight) };
+    });
+    assert.ok(r.shown, `${lang} ${width}: Knopf nicht sichtbar`);
+    assert.ok(r.labelH <= r.lineH * 1.2, `${lang} ${width}: „Mini-Leiste“ umgebrochen (${r.labelH} px)`);
+    assert.ok(r.btnH <= 36, `${lang} ${width}: Knopf ${r.btnH} px hoch`);
+    assert.equal(await overflow(page), 0, `${lang} ${width}: seitlicher Überlauf`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
 for (const width of [1440, 390, 320]) {
   test(`Alle Ansichten bei ${width} px: keine Fehler, kein Überlaufen`, { skip }, async () => {
     const problems = [];

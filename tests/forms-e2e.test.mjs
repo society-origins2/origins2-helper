@@ -479,7 +479,7 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
       await p.evaluate(() => { state.who = "Akrios"; state.entries[ITEMS[0].id] = { en: "Test Name" }; });
       await p.click("#tr-send");
       await p.waitForFunction(() => /./.test(document.getElementById("tr-msg").textContent));
-      assert.match(await p.textContent("#tr-msg"), /nicht möglich/);
+      assert.match(await p.textContent("#tr-msg"), /vorerst gesperrt.*in diesem Browser gespeichert/);
       assert.equal(p.ctx.requests.length, 0);
       assert.deepEqual(p.errors, []);
       await p.ctx.close();
