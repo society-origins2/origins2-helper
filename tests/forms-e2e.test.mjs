@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import realWorker from "../worker/forms-worker.js";
 import openWorker from "./worker-open.mjs";   // Kopie mit allen Formularen offen (Regression der Bausteine)
 import { HOOKS, TURNSTILE_OK, mockDiscord } from "./helpers.mjs";
+import { instrument } from "./e2e-artifacts.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const API = "https://forms.test";
@@ -118,7 +119,7 @@ describe("Formulare im Browser → Worker → simulierter Discord", { skip: !chr
     });
     await new Promise(r => server.listen(0, "127.0.0.1", r));
     base = `http://127.0.0.1:${server.address().port}`;
-    browser = await chromium.launch();
+    browser = instrument(await chromium.launch());
     // simulierte siteverify-Prüfung: nur echte Test-Tokens, jedes nur einmal, hostname der Testseite
     const seen = new Set();
     discord = mockDiscord(undefined, { hostname: "127.0.0.1", turnstile: v => {

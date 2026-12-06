@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, extname, normalize } from "node:path";
 import { ROOT } from "./load-scripts.mjs";
+import { instrument } from "../e2e-artifacts.mjs";
 
 let chromium = null;
 try { ({ chromium } = createRequire(import.meta.url)("playwright")); } catch {}
@@ -27,7 +28,7 @@ before(async () => {
   });
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;
-  browser = await chromium.launch();
+  browser = instrument(await chromium.launch());
 });
 after(async () => { await browser?.close(); server?.close(); });
 
