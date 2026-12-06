@@ -5,9 +5,9 @@
 
 /* ---------- Platzhalter, solange die echten Bilder fehlen ---------- */
 const FALLBACKS = {
-  origins2: `
-    <div class="logo-fallback" role="img" aria-label="Origins2">
-      <span class="font-display">ORIGINS<b>2</b></span>
+  origins2helper: `
+    <div class="logo-fallback" role="img" aria-label="Origins2 Helper">
+      <span class="font-display">ORIGINS<b>2</b><small>HELPER</small></span>
     </div>`,
   society: `
     <span class="society-fallback font-display" role="img" aria-label="Society">S</span>`

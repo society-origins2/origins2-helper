@@ -54,10 +54,10 @@ body {
 }
 .ornament-line.flip { transform: scaleX(-1); }
 
-/* Origins2-Logo im Hero */
+/* Origins2-Helper-Logo im Hero (eigenes Branding, HQ #25) */
 .hero-logo-wrap { position: relative; display: flex; justify-content: center; }
 .hero-logo-wrap::before {
-  /* warmer Schein hinter dem Phönix */
+  /* warmer Schein hinter dem Logo */
   content: ""; position: absolute; left: 50%; top: 50%;
   width: min(560px, 90vw); height: min(320px, 55vw);
   transform: translate(-50%, -50%);
@@ -89,6 +89,7 @@ body {
   filter: drop-shadow(0 2px 12px rgb(212 162 76 / 0.25));
 }
 .logo-fallback b { font-weight: 700; }
+.logo-fallback small { display: block; margin-top: -0.2em; text-align: center; font-size: 0.38em; letter-spacing: 0.5em; }
 @media (min-width: 640px) { .logo-fallback { height: 8rem; } }
 
 .society-fallback {
@@ -1674,9 +1675,11 @@ a.tm-card:hover .tm-art img { filter: drop-shadow(0 0 14px rgb(88 101 242 / .5))
 .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
 
 /* Origins2-Logo im Hero = Link zur Origins2-Webseite */
-.hero-logo-link { display: inline-flex; border-radius: 12px; transition: filter .2s; }
-.hero-logo-link:hover { filter: brightness(1.08) drop-shadow(0 0 18px rgb(230 189 108 / .25)); }
-.hero-logo-link:focus-visible { outline: 2px solid var(--color-gold-300); outline-offset: 6px; }
+/* Link zur offiziellen Origins2-Webseite – getrennt vom eigenen Logo */
+.hero-official { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: -0.2rem; white-space: nowrap; font-size: 0.8rem; color: var(--color-gold-300); text-decoration: underline; text-decoration-color: rgb(230 189 108 / .35); text-underline-offset: 3px; }
+.hero-official:hover { color: var(--color-gold-200, #f1d9a0); text-decoration-color: currentColor; }
+.hero-official svg { width: 0.75rem; height: 0.75rem; flex: none; }
+.hero-official:focus-visible { outline: 2px solid var(--color-gold-300); outline-offset: 3px; border-radius: 3px; }
 
 /* Bug/Idee-Karte im freien rechten Rand – nur wenn neben dem Inhalt (72rem) genug Platz ist */
 .fb-side { display: none; }
@@ -1753,13 +1756,13 @@ html.xmas body::before {
 .xmas-lights svg { display: block; overflow: visible; }
 /* Baum + Geschenke unter dem Origins2-Logo (Bilder aus Gemini, assets/xmas); Baumspitze überlappt das Logo etwas */
 html.xmas .hero-logo-wrap { flex-direction: column; align-items: center; }
-.xmas-scene { position: relative; z-index: 3; display: flex; justify-content: center; align-items: flex-end; margin-top: -76px; pointer-events: none;
+.xmas-scene { position: relative; z-index: 3; display: flex; justify-content: center; align-items: flex-end; margin-top: -50px; pointer-events: none;   /* Baumspitze unter dem Schriftzug HELPER (eigenes Logo, HQ #25) */
   background: radial-gradient(50% 55% at 50% 62%, rgb(224 170 80 / .18), transparent 72%), radial-gradient(40% 9% at 50% 98%, rgb(200 220 255 / .22), transparent 75%); }
 .xmas-scene img { display: block; width: auto; max-width: none; filter: drop-shadow(0 8px 10px rgb(0 0 0 / .6)); }
 .xmas-scene .xs-tree { height: 180px; }
 .xmas-scene .xs-gift-l { height: 48px; margin-right: -20px; position: relative; z-index: 1; }
 .xmas-scene .xs-gift-r { height: 68px; margin-left: -30px; position: relative; z-index: 1; }
-@media (max-width: 639px) { .xmas-scene { margin-top: -52px; } .xmas-scene .xs-tree { height: 140px; } .xmas-scene .xs-gift-l { height: 38px; margin-right: -16px; } .xmas-scene .xs-gift-r { height: 54px; margin-left: -24px; } }
+@media (max-width: 639px) { .xmas-scene { margin-top: -32px; } .xmas-scene .xs-tree { height: 140px; } .xmas-scene .xs-gift-l { height: 38px; margin-right: -16px; } .xmas-scene .xs-gift-r { height: 54px; margin-left: -24px; } }
 [class*="is-mini-"] .xmas-scene { display: none; }
 .xl-img { filter: drop-shadow(0 3px 5px rgb(0 0 0 / .55)); }
 .xl-schneeflocke { filter: brightness(1.45) drop-shadow(0 0 5px rgb(170 205 255 / .45)); }
