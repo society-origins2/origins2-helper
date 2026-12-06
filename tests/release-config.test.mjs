@@ -113,3 +113,73 @@ test("zurückgestellt sind nur Black Jack und Catch the King – Kernfunktionen 
   assert.match(html, /class="lang-switch"/, "Sprachumschaltung fehlt");
   assert.ok(existsSync(join(ROOT, "wiki-sammeln/index.html")) && existsSync(join(ROOT, "uebersetzen/index.html")));
 });
+
+/* ---------- Branding Origins2 Helper (HQ #25) ---------- */
+const bin = f => readFileSync(join(ROOT, f));
+const pngSize = b => (assert.equal(b.toString("latin1", 1, 4), "PNG"), [b.readUInt32BE(16), b.readUInt32BE(20)]);
+function webpInfo(b) {
+  assert.equal(b.toString("latin1", 0, 4), "RIFF"); assert.equal(b.toString("latin1", 8, 12), "WEBP");
+  assert.equal(b.toString("latin1", 12, 16), "VP8X", "erweitertes WebP (mit Alphakanal)");
+  return { alpha: !!(b[20] & 0x10), w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+}
+function jpegSize(b) {
+  assert.ok(b[0] === 0xff && b[1] === 0xd8, "JPEG");
+  for (let i = 2; i < b.length;) {
+    const m = b[i + 1], len = b.readUInt16BE(i + 2);
+    if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    i += 2 + len;
+  }
+  throw new Error("keine Bildgröße");
+}
+
+test("Branding: eigenes Logo im Hero, kein Rebirth-Logo, offizielle Seite getrennt verlinkt", () => {
+  const html = read("index.html");
+  const img = html.match(/<img [^>]*class="hero-logo"[^>]*>/)[0];
+  assert.match(img, /src="assets\/origins2-helper-logo\.webp"/);
+  assert.match(img, /alt="Origins2 Helper"/);
+  assert.match(img, /width="989" height="660"/);
+  assert.doesNotMatch(html, /Rebirth|origins2-logo\.webp/, "altes Origins2-Rebirth-Logo");
+  // Logo ist kein Link auf die offizielle Seite (keine scheinbare Zugehörigkeit)
+  const wrap = html.match(/<div class="hero-logo-wrap">([\s\S]*?)<\/div>/)[1];
+  assert.doesNotMatch(wrap, /<a\b/);
+  assert.match(html, /<a href="https:\/\/origins2\.global" class="hero-official"[^>]*><span data-i18n="hero\.officialLink">/);
+  const i18n = read("js/i18n.js");
+  assert.equal((i18n.match(/"hero\.officialLink": "/g) || []).length, 2, "DE und EN");
+  assert.doesNotMatch(i18n, /hero\.logoLink/);
+  assert.match(read("js/app.js"), /origins2helper: `[\s\S]*aria-label="Origins2 Helper"/, "Text-Fallback");
+  assert.match(html, /<img src="assets\/society-logo\.webp" alt="Gilde Society"/, "Society-Gildenlogo unverändert");
+});
+
+test("Branding: Web-Logo transparent, 989×660, unter 260 KB", () => {
+  const b = bin("assets/origins2-helper-logo.webp"), i = webpInfo(b);
+  assert.deepEqual([i.w, i.h, i.alpha], [989, 660, true]);
+  assert.ok(b.length < 260 * 1024, b.length + " Bytes");
+});
+
+test("Branding: Favicons in richtiger Größe, überall mit neuer Cache-Version", () => {
+  assert.deepEqual(pngSize(bin("assets/favicon-16.png")), [16, 16]);
+  assert.deepEqual(pngSize(bin("assets/favicon-32.png")), [32, 32]);
+  assert.deepEqual(pngSize(bin("assets/favicon.png")), [64, 64]);
+  assert.deepEqual(pngSize(bin("assets/apple-touch-icon.png")), [180, 180]);
+  const ico = bin("assets/favicon.ico");
+  assert.equal(ico.readUInt16LE(2), 1, "ICO"); assert.equal(ico.readUInt16LE(4), 3, "drei Größen");
+  const htmls = execFileSync("git", ["ls-files", "*.html"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
+  let n = 0;
+  for (const h of htmls) for (const m of read(h).matchAll(/<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"/g)) {
+    n++; assert.match(m[1], /\?v=20261206-brand$/, `${h}: ${m[1]}`);
+  }
+  assert.ok(n >= 7, "Favicon-Verweise: " + n);
+});
+
+test("Branding: Linkvorschau 1200×630, Metadaten passend", () => {
+  const html = read("index.html");
+  const meta = k => (html.match(new RegExp(`<meta (?:property|name)="${k}" content="([^"]+)"`)) || [])[1];
+  const url = "https://society-origins2.github.io/origins2-helper/assets/vorschau-helper.jpg";
+  assert.equal(meta("og:image"), url); assert.equal(meta("twitter:image"), url);
+  assert.equal(meta("og:image:type"), "image/jpeg");
+  assert.ok(meta("og:image:alt"));
+  const [w, h] = jpegSize(bin("assets/vorschau-helper.jpg"));
+  assert.deepEqual([w, h], [+meta("og:image:width"), +meta("og:image:height")]);
+  assert.deepEqual([w, h], [1200, 630]);
+});
+

@@ -249,3 +249,58 @@ test("Direktlinks: jede Ansicht öffnet sich direkt (DE und ?lang=en), ohne Fehl
     await ctx.close();
   }
 });
+
+/* ---------- Branding Origins2 Helper (HQ #25) ---------- */
+// Lesbarkeit: Der Schriftzug HELPER endet bei etwa 70 % der Logohöhe; im Weihnachtsmodus darf der Baum
+// (Szene unter dem Logo) nicht darüber liegen.
+for (const [width, height] of [[1440, 900], [960, 800], [390, 844], [320, 700]]) {
+  for (const lang of ["de", "en"]) {
+    test(`Branding bei ${width} px (${lang.toUpperCase()}): eigenes Logo geladen, Schriftzug frei, offizielle Seite verlinkt`, { skip }, async () => {
+      for (const xmas of ["on", "off"]) {
+        const { ctx, page, errors, missing, requests } = await open(`/?lang=${lang}`, { width, height,
+          init: x => { if (!sessionStorage.getItem("__x")) { localStorage.setItem("o2h.xmas", x); sessionStorage.setItem("__x", "1"); } }, initArg: xmas });
+        const logo = await page.evaluate(() => {
+          const i = document.querySelector(".hero-logo"), r = i.getBoundingClientRect();
+          const t = document.querySelector(".xmas-scene .xs-tree");
+          return { src: i.getAttribute("src"), alt: i.alt, nw: i.naturalWidth, nh: i.naturalHeight, w: r.width, h: r.height,
+            inLink: !!i.closest("a"), helperBottom: r.top + r.height * 0.70, treeTop: t ? t.getBoundingClientRect().top : null };
+        });
+        assert.equal(logo.src, "assets/origins2-helper-logo.webp");
+        assert.equal(logo.alt, "Origins2 Helper");
+        assert.deepEqual([logo.nw, logo.nh], [989, 660], "Logo geladen");
+        assert.ok(logo.h >= 120 && Math.abs(logo.w / logo.h - 989 / 660) < 0.02, `Seitenverhältnis/Größe ${logo.w}×${logo.h}`);
+        assert.equal(logo.inLink, false, "Logo verlinkt nicht auf die offizielle Seite");
+        if (xmas === "on") assert.ok(logo.treeTop !== null && logo.treeTop >= logo.helperBottom, `Baum über dem Schriftzug (${xmas}): ${JSON.stringify(logo)}`);
+        else assert.equal(logo.treeTop, null);
+        const off = await page.$eval(".hero-official", a => { const r = a.getBoundingClientRect(); return { href: a.href, text: a.textContent.trim(), visible: r.width > 0 && r.height > 0 }; });
+        assert.equal(off.href, "https://origins2.global/");
+        assert.equal(off.text, lang === "de" ? "Offizielle Origins2-Webseite" : "Official Origins2 website");
+        assert.ok(off.visible, "Link sichtbar");
+        assert.ok(!requests.some(u => /origins2-logo\.webp/.test(u)), "altes Logo geladen");
+        assert.ok((await overflow(page)) <= 0, "seitliches Überlaufen");
+        assert.deepEqual(errors, []); assert.deepEqual(missing, []);
+        await ctx.close();
+      }
+    });
+  }
+}
+
+test("Branding: Text-Fallback „ORIGINS2 HELPER“, wenn das Logo nicht lädt; Favicon und Vorschau ausgeliefert", { skip }, async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx.route(u => !u.href.startsWith(base), r => r.abort());
+  await ctx.route(/origins2-helper-logo\.webp/, r => r.abort());
+  const page = await ctx.newPage(); const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto(base + "/", { waitUntil: "load" });
+  await page.waitForSelector(".hero-logo-wrap .logo-fallback");
+  assert.equal(await page.getAttribute(".logo-fallback", "aria-label"), "Origins2 Helper");
+  assert.equal((await page.textContent(".logo-fallback")).replace(/\s+/g, ""), "ORIGINS2HELPER");
+  for (const [href, type] of [["assets/favicon-32.png?v=20261206-brand", "image/png"], ["assets/favicon-16.png?v=20261206-brand", "image/png"],
+    ["assets/apple-touch-icon.png?v=20261206-brand", "image/png"], ["assets/vorschau-helper.jpg", "image/jpeg"]]) {
+    assert.ok(await page.$(`link[href="${href}"], meta[content$="${href}"]`), "eingebunden: " + href);
+    const r = await page.request.get(base + "/" + href);
+    assert.equal(r.status(), 200, href); assert.equal(r.headers()["content-type"], type, href);
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
