@@ -1,0 +1,103 @@
+# QA-Pipeline (REL-02) – reine Testausführung, kein Deployment.
+# Läuft für jeden Pull Request (geprüft wird exakt der Head-Commit des PR) und manuell
+# für einen beliebigen Branch, Tag oder Commit. Keine Secrets, kein Schreibzugriff,
+# keine Anfragen an Discord, Supabase oder Cloudflare: die Browsertests blockieren alle
+# fremden Adressen, die Worker-Tests simulieren Discord und Turnstile im Prozess.
+# GitHub Pages wird davon nicht berührt (Veröffentlichung nur über main).
+name: QA (nur Tests)
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, Tag oder Commit-SHA, der geprüft werden soll"
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.event.pull_request.head.sha || inputs.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Unit- und Browsertests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Geprüften Commit auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || inputs.ref || github.sha }}
+          persist-credentials: false
+
+      - name: Commit festhalten
+        id: sha
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "short=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+          git log -1 --format='Geprüfter Commit: %H%n%s'
+
+      - name: Node einrichten
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten exakt nach package-lock.json
+        run: npm ci --ignore-scripts
+
+      - name: Chromium passend zur Playwright-Version
+        run: npx playwright install --with-deps chromium
+
+      # Reporter über NODE_OPTIONS: Argumente hinter „npm test --“ stünden hinter den Dateinamen und würden ignoriert
+      - name: Unit-Tests
+        env:
+          NODE_OPTIONS: >-
+            --test-reporter=spec --test-reporter-destination=stdout
+            --test-reporter=tap --test-reporter-destination=${{ github.workspace }}/reports/unit.tap
+            --test-reporter=junit --test-reporter-destination=${{ github.workspace }}/reports/unit.xml
+        run: |
+          mkdir -p reports
+          npm test
+
+      - name: Browsertests (Playwright)
+        if: ${{ !cancelled() }}
+        env:
+          E2E_ARTIFACTS: ${{ runner.temp }}/e2e-fehler
+          NODE_OPTIONS: >-
+            --test-reporter=spec --test-reporter-destination=stdout
+            --test-reporter=tap --test-reporter-destination=${{ github.workspace }}/reports/e2e.tap
+            --test-reporter=junit --test-reporter-destination=${{ github.workspace }}/reports/e2e.xml
+        run: |
+          mkdir -p reports
+          npm run test:e2e
+
+      - name: Auswertung (keine Fehler, keine Skips, stimmige Zähler, Test-Inventar, geprüfter Commit)
+        if: ${{ !cancelled() }}
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node tests/ci-check.mjs unit=reports/unit.tap e2e=reports/e2e.tap
+
+      - name: Testberichte hochladen
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-berichte-${{ steps.sha.outputs.short }}
+          path: reports/
+          retention-days: 14
+
+      - name: Screenshots und Traces fehlgeschlagener Browsertests hochladen
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-fehler-${{ steps.sha.outputs.short }}
+          path: ${{ runner.temp }}/e2e-fehler/
+          if-no-files-found: ignore
+          retention-days: 14

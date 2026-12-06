@@ -15,6 +15,19 @@
 const FORMS_API_URL = "";
 const FORMS_TURNSTILE_SITEKEY = "";
 
+/* Welche Formulare senden dürfen (Projektleitungsentscheidung LEG-01, 2026-12-05).
+   false = Formular zeigt „noch nicht startklar“ und sendet NICHTS.
+   feedback:   erst nach rechtlicher Klärung (LEG-01) und FEEDBACK_OPEN = "1" im Worker
+   promoter/helper: Bewerbungen abgeschaltet – Helfer und Promoter nur auf persönliche Einladung
+   wiki-… und translation: nur eingeladene Freunde, erst mit Anmeldung (Phase 2) */
+const FORMS_ENABLED = {
+  feedback: false,
+  promoter: false, helper: false,
+  "wiki-upload": false, "wiki-event": false, "wiki-icons": false, translation: false
+};
+/* Bewerbungs-Knöpfe auf der Seite anzeigen? (Dialoge und Code bleiben erhalten) */
+const APPLICATIONS_ENABLED = false;
+
 
 /* =====================================================================
    Ab hier nichts ändern
@@ -40,7 +53,8 @@ const FORMS_TEXT = {
   }
 };
 
-function formsReady() { return !!FORMS_API_URL; }
+function formsReady(form) { return !!FORMS_API_URL && !!form && FORMS_ENABLED[form] === true; }
+if (APPLICATIONS_ENABLED) document.documentElement.classList.add("apps-on");
 
 /* Merkt sich, wann ein Formular geöffnet wurde */
 function formsOpened(form) { FORMS_OPENED[form] = Date.now(); }
@@ -126,7 +140,7 @@ const formsSleep = ms => new Promise(r => setTimeout(r, ms));
    fields: { name: Wert | [Werte] }   files: [File | Blob]
    Antwort: { ok, status, error, retryAfter, message } – wirft nie */
 async function formsSend(form, fields, files) {
-  if (!FORMS_API_URL) return { ok: false, status: 0, error: "not_configured", message: "" };
+  if (!formsReady(form)) return { ok: false, status: 0, error: "not_configured", message: "" };
   const since = () => Date.now() - (FORMS_OPENED[form] || FORMS_PAGE_T0);
   for (let attempt = 0; attempt < 2; attempt++) {
     // Mindest-Ausfüllzeit lokal abwarten (höchstens ein paar Sekunden)

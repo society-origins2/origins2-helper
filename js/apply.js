@@ -16,6 +16,7 @@ const APPLY_KEY = "o2h.applyLast";
 function applyField(id) { const el = document.getElementById(id); return el ? el.value.trim() : ""; }
 
 function openApply() {
+  if (typeof APPLICATIONS_ENABLED === "undefined" || !APPLICATIONS_ENABLED) return;   // nur auf Einladung (LEG-01)
   const d = document.getElementById("apply-dialog");
   if (!d) return;
   document.getElementById("apply-form").hidden = false;
@@ -42,7 +43,7 @@ async function submitApply(e) {
   // Bot-Falle: unsichtbares Feld muss leer bleiben
   if (applyField("ap-website")) { showApplyDone(); return; }
 
-  if (!formsReady()) { err.textContent = t("fb.notReady"); return; }
+  if (!formsReady("promoter")) { err.textContent = t("fb.notReady"); return; }
 
   // Bremse
   let last = 0; try { last = +localStorage.getItem(APPLY_KEY) || 0; } catch {}

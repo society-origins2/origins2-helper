@@ -6,6 +6,39 @@
    ROADMAP: status "progress" (In Arbeit) | "planned" (Geplant) | "idea" (Idee)
    ===================================================================== */
 
+/* Release v0.10 (HQ #17, 7446655624 / 7448709158) – Version ist ein Vorschlag, Datum = Tag der Veröffentlichung.
+   Freigabe durch die Projektleitung: nur „date“ setzen (z. B. "2026-12-06") und ggf. die Version bestätigen –
+   der Eintrag erscheint dann automatisch oben im Changelog. Solange date null ist, wird er NICHT angezeigt. */
+const CHANGELOG_ENTWURF = {
+  version: "0.10",
+  date: null,
+  title: "Stabilität, mobile Ansicht und zuverlässigere Tools", titleEn: "Stability, mobile layout and more reliable tools",
+  items: [
+    { type: "improved", de: "Upp-Rechner und Eventkalender passen sich besser an kleine Bildschirme an.",
+                        en: "The upgrade calculator and event calendar adapt better to small screens." },
+    { type: "improved", de: "Item-Icons für den Bildexport werden erst bei Bedarf geladen. So benötigt die Seite beim Start weniger Daten.",
+                        en: "Item icons for image exports are loaded on demand, reducing the amount of data needed on startup." },
+    { type: "fixed", de: "Preise im Upp- und Skilltree-Rechner bleiben beim Eingeben und Anzeigen genauer erhalten; ungültige Eingaben werden abgefangen.",
+                     en: "Prices in the upgrade and skill tree calculators retain their precision; invalid inputs are handled." },
+    { type: "fixed", de: "Geteilte Upp-Listen übernehmen die gewählte Materialvariante zuverlässig.",
+                     en: "Shared upgrade lists preserve the selected material variant." },
+    { type: "fixed", de: "Der Skilltree-Bildexport behält die zum Start des Exports ausgewählte Konfiguration.",
+                     en: "Skill tree image exports preserve the configuration selected when the export starts." },
+    { type: "fixed", de: "Fischpuzzle: Berechnungen bleiben beim Zurücksetzen, Rückgängigmachen und bei wiederholten Abfragen konsistenter.",
+                     en: "Fish puzzle: calculations are more consistent when resetting, undoing or repeating queries." },
+    { type: "fixed", de: "Die gewählte Sprache bleibt beim Neuladen und Öffnen von Mini-Fenstern erhalten.",
+                     en: "Your chosen language is retained when reloading and opening mini windows." },
+    { type: "fixed", de: "Boss-Timer und Kalender verarbeiten verspätete Aktualisierungen bzw. zukünftige Dauer-Events zuverlässiger.",
+                     en: "The boss timer and calendar handle delayed updates and future ongoing events more reliably." },
+    { type: "fixed", de: "Der Knopf „Mini-Leiste“ in der Kopfzeile bricht bei halber Bildschirmbreite nicht mehr in zwei Zeilen um.",
+                     en: "The “Mini bar” button in the header no longer wraps onto two lines at half screen width." },
+    { type: "improved", de: "Die Wiki-Sammelstelle und das Übersetzer-Tool werden auf die Zusammenarbeit mit persönlich eingeladenen Helfern umgestellt: Die Sammelstelle ist vorerst geschlossen, im Übersetzer kannst du weiter Einträge im Browser speichern und als Datei herunterladen – nur das direkte Senden ist gesperrt. Öffentliche Bewerbungen sind deaktiviert.",
+                        en: "The wiki collection page and translation tool are being adapted for personally invited helpers: the collection page is closed for now; in the translation tool you can still save entries in your browser and download them as a file – only sending directly is disabled. Public applications are disabled." },
+    { type: "improved", de: "Die Datenschutzhinweise sind überarbeitet und beschreiben die geschlossenen Zugänge.",
+                        en: "The privacy notice has been revised and describes the closed access." }
+  ]
+};
+
 const CHANGELOG = [
   {
     version: "0.9",
@@ -256,10 +289,13 @@ const CHANGELOG = [
   }
 ];
 
+// Freigegebener Release-Eintrag (mit Datum) steht automatisch oben
+if (CHANGELOG_ENTWURF && CHANGELOG_ENTWURF.date) CHANGELOG.unshift(CHANGELOG_ENTWURF);
+
 const ROADMAP = [
-  { status: "progress", de: "Wiki-Daten sammeln: alle Bereiche per Screenshot erfassen (Helfer-Seite)", en: "Collect wiki data: capture every section via screenshots (helper page)" },
+  { status: "planned", de: "Wiki-Daten sammeln: alle Bereiche per Screenshot erfassen (Helfer-Seite) – vorübergehend pausiert, künftig mit persönlich eingeladenen Helfern", en: "Collect wiki data: capture every section via screenshots (helper page) – temporarily paused, later with personally invited helpers" },
   { status: "progress", de: "Wiki-Daten prüfen und auf der Seite nutzen", en: "Check the wiki data and put it to use on the site" },
-  { status: "progress", de: "Item-Icons im Wiki benennen: Helfer ergänzen die fehlenden Namen, damit die Item-Datenbank vollständig wird", en: "Name the item icons in the wiki: helpers add the missing names so the item database becomes complete" },
+  { status: "planned", de: "Item-Icons im Wiki benennen: Helfer ergänzen die fehlenden Namen, damit die Item-Datenbank vollständig wird – vorübergehend pausiert", en: "Name the item icons in the wiki: helpers add the missing names so the item database becomes complete – temporarily paused" },
   { status: "progress", de: "Skilltree & Item-Namen: Bonus-Werte, Schlüssel, Yang und englische Namen mit dem Client abgleichen", en: "Skill tree & item names: bonus values, keys, Yang and English names checked against the client" },
   { status: "progress", de: "Guides der Gilde Society – auf Basis der gesammelten Wiki-Daten", en: "Guides from the guild Society – built on the collected wiki data" },
   { status: "progress", de: "Upp-Reihen für Helme, Schmuck & PvM – sobald die Wiki-Daten dazu erfasst sind", en: "Upgrade lines for helmets, jewellery & PvM – once the wiki data for them is collected" },
@@ -268,7 +304,6 @@ const ROADMAP = [
   { status: "planned", de: "Boss-Timer: Maps der Bosse anzeigen", en: "Boss timer: show which maps the bosses are on" },
   { status: "planned", de: "Kalender: Event-Namen wie im Spiel und Erklärungen für die übrigen Events", en: "Calendar: event names as in the game and explanations for the remaining events" },
   { status: "planned",  de: "Chat: KI-Antworten statt reiner Stichwortsuche",            en: "Chat: AI answers instead of plain keyword search" },
-  { status: "planned",  de: "Event-Helper: Black Jack und Catch the King",             en: "Event Helper: Black Jack and Catch the King" },
   { status: "planned",  de: "Englische Übersetzung der ganzen Seite verbessern",        en: "Improve the English translation of the whole site" },
   { status: "planned",  de: "Weitere Sprachen (z. B. Türkisch, Rumänisch, Polnisch)",   en: "More languages (e.g. Turkish, Romanian, Polish)" },
   { status: "idea",     de: "Erinnerungen als App-Benachrichtigung (Boss-Timer & Events)", en: "Reminders as app notifications (boss timer & events)" },

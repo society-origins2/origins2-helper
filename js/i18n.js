@@ -140,6 +140,7 @@ const I18N = {
     "fp.otherPiece": "Anderes Teil",
     "fp.manualHint": "Lieber woanders hin? Tipp einfach aufs Brett – das Teil wird dort eingetragen.",
     "fp.noFit": "Da passt das Teil nicht hin.",
+    "fp.failed": "Berechnung fehlgeschlagen – bitte das Teil noch einmal wählen.",
     "fp.luxNow": "Tipp: Öffne jetzt eine Luxus-Truhe.",
     "fp.luxLater": "Tipp: Heb dir die Luxus-Truhe noch auf und öffne eine normale.",
     "fp.doneTitle": "Puzzle fertig! 🎉",
@@ -340,12 +341,13 @@ const I18N = {
     "fb.sideIdea": "Idee vorschlagen",
     "fb.sideNote": "Was umgesetzt wird, siehst du im Changelog.",
     "fb.sideHelper": "Lust, öfter mitzuhelfen? Testen, Daten sammeln, übersetzen – jeder Helfer wird im Team verewigt.",
+    "invite.note": "Helfer und Promoter sind bei uns persönlich eingeladene Freunde – Bewerbungen gibt es derzeit nicht.",
     "fb.sideHelperBtn": "Helfer werden",
     "trt.title": "Item-Namen übersetzen",
     "trt.text": "Hilf auch ohne Bewerbung: Namen im Spiel nachschauen, eintragen, fertige Datei an uns schicken.",
     "trt.go": "Zum Übersetzer",
     "fb.doneHelper": "Lust, öfter mitzuhelfen? Werde Helfer – ganz ohne Programmierkenntnisse.",
-    "hero.logoLink": "Zur Origins2-Webseite",
+    "hero.officialLink": "Offizielle Origins2-Webseite",
     "fb.eyebrow": "Hilf uns besser zu werden",
     "fb.title": "Bug melden oder Idee vorschlagen",
     "fb.intro": "Etwas funktioniert nicht oder dir fehlt etwas? Schreib es uns – es landet direkt bei uns auf Discord.",
@@ -602,6 +604,7 @@ const I18N = {
     "fp.otherPiece": "Other piece",
     "fp.manualHint": "Want it somewhere else? Just tap the board – the piece is placed there.",
     "fp.noFit": "The piece doesn't fit there.",
+    "fp.failed": "Calculation failed – please pick the piece again.",
     "fp.luxNow": "Tip: open a luxury box now.",
     "fp.luxLater": "Tip: save the luxury box for later and open a normal one.",
     "fp.doneTitle": "Puzzle done! 🎉",
@@ -802,12 +805,13 @@ const I18N = {
     "fb.sideIdea": "Suggest an idea",
     "fb.sideNote": "You'll see what gets done in the changelog.",
     "fb.sideHelper": "Want to help more often? Testing, collecting data, translating – every helper is featured in the team.",
+    "invite.note": "Our helpers and promoters are personally invited friends – there are no applications at the moment.",
     "fb.sideHelperBtn": "Become a helper",
     "trt.title": "Translate item names",
     "trt.text": "Help without applying: look up names in the game, enter them, send us the finished file.",
     "trt.go": "Open translator",
     "fb.doneHelper": "Want to help more often? Become a helper – no coding skills needed.",
-    "hero.logoLink": "Go to the Origins2 website",
+    "hero.officialLink": "Official Origins2 website",
     "fb.eyebrow": "Help us get better",
     "fb.title": "Report a bug or suggest an idea",
     "fb.intro": "Something doesn't work or you're missing something? Tell us – it goes straight to our Discord.",
@@ -982,6 +986,12 @@ function setLang(lang) {
   if (lang !== "de" && lang !== "en" || lang === LANG) return;
   LANG = lang;
   try { localStorage.setItem(LANG_KEY, lang); } catch {}
+  // ?lang= in der Adresse hat beim Laden Vorrang → bei bewusstem Wechsel mitziehen, sonst kehrt ein
+  // Neuladen/Zurück zur alten Sprache zurück (andere Parameter und Anker bleiben erhalten)
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has("lang") && u.searchParams.get("lang") !== lang) { u.searchParams.set("lang", lang); history.replaceState(history.state, "", u.href); }
+  } catch {}
   applyI18n();
   window.dispatchEvent(new CustomEvent("langchange", { detail: lang }));
 }

@@ -17,13 +17,15 @@ function fpLoad() { try { const d = JSON.parse(localStorage.getItem(FP_KEY)); if
 
 /* ---------------- Rechnen (Hintergrund-Worker mit Zwischenspeicher) ---------------- */
 let fpWorker = null, fpWorkerOk = null, fpReqId = 0;
+const FP_TIMEOUT = 60000;   // Worker antwortet nicht → einmal lokal rechnen
+let fpGen = 0;             // jede Zustandsänderung macht laufende Teile-Anfragen ungültig
 const fpPending = new Map(), fpCache = new Map();
 function fpKey(kind, st, sh) { return `${kind}|${st.mask}|${st.used}|${st.lux}|${sh || 0}`; }
 function fpGetWorker() {
   if (fpWorkerOk === false) return null;
   if (fpWorker) return fpWorker;
   try {
-    fpWorker = new Worker("js/fish-solver.js");
+    fpWorker = new Worker("js/fish-solver.js?v=20261205-rc1");   // gleicher ?v= wie in index.html
     fpWorker.onmessage = e => { const cb = fpPending.get(e.data.id); if (cb) { fpPending.delete(e.data.id); cb(e.data); } };
     fpWorker.onerror = () => { fpWorkerOk = false; fpWorker = null; fpPending.forEach(cb => cb({ ok: false })); fpPending.clear(); };
     fpWorkerOk = true;
@@ -35,13 +37,18 @@ function fpAsk(kind, st, sh) {
   if (fpCache.has(key)) return fpCache.get(key);
   const state = { mask: st.mask, used: st.used, lux: st.lux };
   const prom = new Promise(resolve => {
+    const local = () => setTimeout(() => {
+      try { resolve(kind === "lux" ? fishLuxAdvice(state) : fishDecide(state, sh)); }
+      catch (e) { console.error("[Fischpuzzle] Berechnung fehlgeschlagen:", e); resolve(null); }
+    }, 15);
     const w = fpGetWorker();
-    const local = () => setTimeout(() => resolve(kind === "lux" ? fishLuxAdvice(state) : fishDecide(state, sh)), 15);
     if (!w) return local();
     const id = ++fpReqId;
-    fpPending.set(id, d => d.ok ? resolve(d.r) : local());
-    w.postMessage({ id, kind, state, s: sh });
-  });
+    const timer = setTimeout(() => { if (fpPending.delete(id)) local(); }, FP_TIMEOUT);
+    fpPending.set(id, d => { clearTimeout(timer); d.ok ? resolve(d.r) : local(); });
+    try { w.postMessage({ id, kind, state, s: sh }); }
+    catch { clearTimeout(timer); fpPending.delete(id); local(); }
+  }).then(r => { if (r == null && kind === "decide") fpCache.delete(key); return r; });   // Fehlschlag nicht zwischenspeichern
   fpCache.set(key, prom);
   if (fpCache.size > 400) fpCache.delete(fpCache.keys().next().value);
   return prom;
@@ -120,15 +127,21 @@ function fpRender() {
   fpEl("fp-undo").disabled = !fp.hist.length;
 }
 
+/* Auswahl/Vorschlag verwerfen und laufende Anfrage ungültig machen (Abbrechen, Rückgängig, Luxus ±, Neustart …) */
+function fpClearPick() { fp.pick = null; fp.sug = null; fp.busy = false; fpGen++; }
 function fpPick(s) {
   if (fp.mask === FULL) return;
   const st = { mask: fp.mask, used: fp.used, lux: fp.lux };
+  const gen = ++fpGen;
   fp.pick = s; fp.sug = null; fp.busy = true; fpRender();
-  const token = fpKey("decide", st, s);
-  fpAsk("decide", st, s).then(r => {
-    if (fp.pick !== s || fpKey("decide", fp, s) !== token) return;
-    fp.sug = r; fp.busy = false; fpRender();
-  });
+  const done = r => {
+    if (gen !== fpGen) return;                 // inzwischen abgebrochen/geändert → Antwort verwerfen (busy wurde dort zurückgesetzt)
+    fp.busy = false;
+    if (r && r.best) fp.sug = r;
+    else { fp.pick = null; if (typeof toast === "function") toast(t("fp.failed")); }
+    fpRender();
+  };
+  fpAsk("decide", st, s).then(done, e => { console.error("[Fischpuzzle]", e); done(null); });
 }
 function fpAfterChange() {
   fp.adv = null;
@@ -150,7 +163,7 @@ function fpApply(mask) {
   fp.used++;
   if (s === 7) fp.lux = Math.max(0, fp.lux - 1);
   if (mask) { fp.mask |= mask; fp.pieces.push({ s, mask }); }
-  fp.pick = null; fp.sug = null;
+  fpClearPick();
   fpSave(); fpAfterChange();
 }
 
@@ -175,18 +188,18 @@ function initFishPuzzle() {
     const act = a.dataset.fp;
     if (act === "place" && fp.sug) fpApply(fp.sug.best.mask);
     else if (act === "discard") fpApply(0);
-    else if (act === "cancel") { fp.pick = null; fp.sug = null; fpRender(); }
+    else if (act === "cancel") { fpClearPick(); fpRender(); }
   });
   fpEl("fp-undo").addEventListener("click", () => {
     const h = fp.hist.pop(); if (!h) return;
-    Object.assign(fp, h); fp.pick = null; fp.sug = null; fpSave(); fpAfterChange();
+    Object.assign(fp, h); fpClearPick(); fpSave(); fpAfterChange();
   });
   fpEl("fp-reset").addEventListener("click", () => {
     const lux = fp.lux;
-    fp = { mask: 0, used: 0, lux, pieces: [], hist: [], pick: null, sug: null, lastP: null }; fpSave(); fpAfterChange();
+    fp = { mask: 0, used: 0, lux, pieces: [], hist: [], pick: null, sug: null, lastP: null, busy: false }; fpGen++; fpSave(); fpAfterChange();
   });
-  fpEl("fp-lux-minus").addEventListener("click", () => { fp.lux = Math.max(0, fp.lux - 1); fp.sug = null; fp.pick = null; fpSave(); fpAfterChange(); });
-  fpEl("fp-lux-plus").addEventListener("click", () => { fp.lux = Math.min(3, fp.lux + 1); fp.sug = null; fp.pick = null; fpSave(); fpAfterChange(); });
+  fpEl("fp-lux-minus").addEventListener("click", () => { fp.lux = Math.max(0, fp.lux - 1); fpClearPick(); fpSave(); fpAfterChange(); });
+  fpEl("fp-lux-plus").addEventListener("click", () => { fp.lux = Math.min(3, fp.lux + 1); fpClearPick(); fpSave(); fpAfterChange(); });
   // Handy: Vorschlag direkt unter dem Brett zeigen, PC: in der Seitenleiste
   const adv = fpEl("fp-advice"), side = root.querySelector(".fp-side"), board = fpEl("fp-board");
   const mq = window.matchMedia("(min-width: 900px)");
@@ -205,7 +218,7 @@ function initFishPuzzle() {
   // Popup und Hauptseite teilen sich den Spielstand (localStorage) → gegenseitig aktuell halten
   window.addEventListener("storage", e => {
     if (e.key !== FP_KEY) return;
-    fpLoad(); fp.pick = null; fp.sug = null; fp.busy = false; fpAfterChange();
+    fpLoad(); fpClearPick(); fpAfterChange();
   });
   window.addEventListener("hashchange", () => setTimeout(() => { if (fpVisible()) fpPrefetch(); }, 60));
   fpAfterChange();

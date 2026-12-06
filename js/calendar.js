@@ -198,7 +198,7 @@ function renderPermanent(now) {
   const items = (PERMANENT_EVENTS || []).map(p => {
     const info = EVENT_TYPES[p.type] || {};
     const s = calParse(p.from), e = calParse(p.to);
-    if (now > e) return "";
+    if (now > e || now < s) return "";   // nur laufende Dauer-Events (künftige erst ab Start zeigen)
     return `<span class="perm-chip" title="${cEsc(L(info, "desc"))}">${iconHtml({ icon: info.icon, name: L(info), kind: "event" }, "xs")}<span>${cEsc(L(info))}</span><span class="perm-until tabular-nums">${t("cal.until", ddmm(e))}</span></span>`;
   }).join("");
   el.innerHTML = items ? `<span class="field-label">${t("cal.permanent")}</span>${items}` : "";
