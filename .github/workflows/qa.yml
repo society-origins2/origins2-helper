@@ -79,9 +79,11 @@ jobs:
           mkdir -p reports
           npm run test:e2e
 
-      - name: Auswertung (keine Fehler, keine Skips, Mindestanzahl)
+      - name: Auswertung (keine Fehler, keine Skips, stimmige Zähler, Test-Inventar, geprüfter Commit)
         if: ${{ !cancelled() }}
-        run: node tests/ci-check.mjs unit=reports/unit.tap:154 e2e=reports/e2e.tap:63
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node tests/ci-check.mjs unit=reports/unit.tap e2e=reports/e2e.tap
 
       - name: Testberichte hochladen
         if: ${{ !cancelled() }}

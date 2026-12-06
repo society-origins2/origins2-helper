@@ -2,7 +2,8 @@
    Gleiche Umgebung: lokaler Server, alle fremden Adressen blockiert (kein Internet, keine Datenbank).
    - Übersetzer in DE/EN/RO/TR: Hinweise ohne Ein-Klick-Versprechen, Senden gesperrt ohne Anfrage,
      Datei-Download, Eingaben bleiben im Browser
-   - Fischpuzzle Ende-zu-Ende mit echtem Web-Worker (Desktop + Mobil, DE/EN), Spielstand nach Neuladen
+   - Fischpuzzle Ende-zu-Ende mit echtem Web-Worker (Desktop + Mobil, DE/EN): Worker erzeugt, Antworten gezählt,
+     keine lokale Rechnung; Gegenprobe ohne Worker; Spielstand nach Neuladen
    - Bosstimer: Countdown läuft mit der Uhr, Glocke bleibt nach Neuladen gespeichert
    - Einstellungen nach Neuladen: Weihnachtsmodus, Kalenderansicht, Sprache
    - Direktlinks auf jede Ansicht
@@ -38,8 +39,9 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function open(path, { width = 1440, height = 900, locale = "de-DE", clock = null } = {}) {
+async function open(path, { width = 1440, height = 900, locale = "de-DE", clock = null, init = null, initArg } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, locale, acceptDownloads: true });
+  if (init) await ctx.addInitScript(init, initArg);
   const foreign = [];
   await ctx.route(u => !u.href.startsWith(base), r => { foreign.push(r.request().url()); return r.abort(); });
   const page = await ctx.newPage();
@@ -108,22 +110,54 @@ for (const [lang, ex] of Object.entries(TR_EXPECT)) {
 }
 
 /* ---------- Fischpuzzle mit echtem Worker ---------- */
+/* Nachweis, wer rechnet (GPT2 Q2): zählt erzeugte Worker, echte Worker-Antworten ({ ok: true }) und
+   lokale Rechnungen im Hauptthread (globale fishDecide/fishLuxAdvice, die fpAsk nur im Rückfall aufruft).
+   fish-solver.js steht auch als normales Skript in index.html – ein geladenes Skript allein beweist nichts. */
+const FISH_SPY = noWorker => {
+  const spy = window.__fishSpy = { created: [], replies: 0, local: 0 };
+  if (noWorker) window.Worker = undefined;   // Gegenprobe: Browser ohne Worker → fpGetWorker fällt auf lokal zurück
+  else {
+    const W = window.Worker;
+    window.Worker = class extends W {
+      constructor(url, opts) {
+        super(url, opts); spy.created.push(String(url));
+        this.addEventListener("message", e => { if (e.data && e.data.ok === true) spy.replies++; });
+      }
+    };
+  }
+  addEventListener("DOMContentLoaded", () => {
+    for (const n of ["fishDecide", "fishLuxAdvice"]) {
+      const f = window[n];
+      if (typeof f === "function") window[n] = function (...a) { spy.local++; return f.apply(this, a); };
+    }
+  });
+};
+async function fishMoves(page, n) {
+  for (let move = 1; move <= n; move++) {
+    const t0 = Date.now();
+    await page.click('#fp-root .fp-piece[data-s="5"]');
+    await page.waitForSelector('#fp-root [data-fp="place"], #fp-root [data-fp="discard"]', { timeout: 20000 });
+    const ms = Date.now() - t0;
+    assert.ok(ms < 10000, `Vorschlag nach ${ms} ms`);
+    const act = (await page.$('#fp-root [data-fp="place"]')) ? "place" : "discard";
+    await page.click(`#fp-root [data-fp="${act}"]`);
+    await page.waitForFunction(m => +document.getElementById("fp-used").textContent === m, move);
+  }
+}
 for (const [width, locale] of [[1440, "de-DE"], [390, "en-US"]]) {
   test(`Fischpuzzle bei ${width} px (${locale}): Vorschlag vom Worker, Zug übernehmen, Stand nach Neuladen, Zurücksetzen`, { skip }, async () => {
-    const { ctx, page, errors, missing, requests } = await open("/#event-helper", { width, height: 900, locale });
+    const { ctx, page, errors, missing } = await open("/#event-helper", { width, height: 900, locale, init: FISH_SPY, initArg: false });
     await page.waitForSelector("#fp-root .fp-piece[data-s]");
     const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("o2h.fishPuzzle") || "null"));
-    for (let move = 1; move <= 3; move++) {
-      const t0 = Date.now();
-      await page.click('#fp-root .fp-piece[data-s="5"]');
-      await page.waitForSelector('#fp-root [data-fp="place"], #fp-root [data-fp="discard"]', { timeout: 20000 });
-      const ms = Date.now() - t0;
-      assert.ok(ms < 10000, `Vorschlag nach ${ms} ms`);
-      const act = (await page.$('#fp-root [data-fp="place"]')) ? "place" : "discard";
-      await page.click(`#fp-root [data-fp="${act}"]`);
-      await page.waitForFunction(n => +document.getElementById("fp-used").textContent === n, move);
-    }
-    assert.ok(requests.some(u => /\/js\/fish-solver\.js\?v=/.test(u)), "Worker-Skript mit Cache-Version geladen");
+    await fishMoves(page, 3);
+    // Prefetch nach dem letzten Zug abwarten, dann zählen
+    await page.waitForFunction(() => fpPending.size === 0, null, { timeout: 20000 });
+    const spy = await page.evaluate(() => window.__fishSpy);
+    assert.equal(spy.created.length, 1, "genau ein Worker erzeugt: " + JSON.stringify(spy.created));
+    assert.match(spy.created[0], /^js\/fish-solver\.js\?v=/, "Worker-Skript mit Cache-Version");
+    assert.ok(spy.replies >= 3, `echte Worker-Antworten: ${spy.replies}`);
+    assert.equal(spy.local, 0, "im Normalfall keine lokale Rechnung im Hauptthread");
+    assert.equal(await page.evaluate(() => fpWorkerOk), true);
     const s = await state();
     assert.equal(s.used, 3);
     const filled = await page.$$eval("#fp-root .fp-cell.is-filled", e => e.length);
@@ -141,6 +175,19 @@ for (const [width, locale] of [[1440, "de-DE"], [390, "en-US"]]) {
     await ctx.close();
   });
 }
+
+test("Fischpuzzle Gegenprobe ohne Worker: Seite rechnet lokal, die Zählung erkennt es (kein Worker, keine Antwort)", { skip }, async () => {
+  const { ctx, page, errors, missing } = await open("/#event-helper", { width: 1440, height: 900, init: FISH_SPY, initArg: true });
+  await page.waitForSelector("#fp-root .fp-piece[data-s]");
+  await fishMoves(page, 2);
+  const spy = await page.evaluate(() => window.__fishSpy);
+  assert.equal(spy.created.length, 0, "kein Worker");
+  assert.equal(spy.replies, 0, "keine Worker-Antwort");
+  assert.ok(spy.local >= 2, `lokale Rechnungen: ${spy.local}`);
+  assert.equal(await page.evaluate(() => fpWorkerOk), false);
+  assert.deepEqual(errors, []); assert.deepEqual(missing, []);
+  await ctx.close();
+});
 
 /* ---------- Bosstimer ---------- */
 test("Bosstimer: Countdown läuft mit der Uhr weiter, Glocke bleibt nach Neuladen an", { skip }, async () => {

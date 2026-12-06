@@ -30,6 +30,7 @@ Seit dem Release-Kandidaten (REL-02) sind alle Seiten-Tests in `package.json` re
 Läuft automatisch für jeden Pull Request – geprüft wird genau der Head-Commit – und manuell („Run workflow“, Eingabe `ref` = Branch, Tag oder Commit). Nur Tests, kein Deployment, keine Secrets, Leserechte.
 - Abhängigkeiten exakt nach `package-lock.json` (`npm ci`), Chromium passend zur Playwright-Version.
 - `npm test` und `npm run test:e2e`; Berichte (TAP, JUnit) als Artefakt `qa-berichte-<commit>`.
-- `tests/ci-check.mjs` lässt den Lauf scheitern bei Fehlern, **übersprungenen** Tests oder zu wenigen Tests; die Zusammenfassung nennt den geprüften Commit samt Node-, Playwright- und Chromium-Version.
+- `tests/ci-check.mjs` lässt den Lauf scheitern bei Fehlern, **übersprungenen** Tests, widersprüchlichen Zählern, Abweichung vom Test-Inventar `tests/ci-inventory.json` (fehlende, zusätzliche oder ausgetauschte Tests) oder wenn der geprüfte Commit nicht der PR-Head ist; die Zusammenfassung nennt den Commit samt Node-, Playwright- und Chromium-Version.
+- Neue oder umbenannte Tests: Inventar neu schreiben mit `node tests/ci-check.mjs --write-inventory unit=<unit.tap> e2e=<e2e.tap>` (nur bei grünem Lauf); die Änderung ist im Diff sichtbar.
 - Schlägt ein Browsertest fehl: Screenshot + Playwright-Trace je Test im Artefakt `e2e-fehler-<commit>` (`tests/e2e-artifacts.mjs`, lokal mit `E2E_ARTIFACTS=<Ordner>`). Trace ansehen: `npx playwright show-trace <datei>.zip`.
 - Kostenlos: öffentliches Repository, Standard-Runner; Artefakte 14 Tage.

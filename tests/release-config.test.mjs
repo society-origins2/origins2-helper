@@ -54,6 +54,8 @@ const CL_SRC = read("js/changelog.js");
 const CL_DATA = CL_SRC.slice(0, CL_SRC.indexOf("function clEsc"));
 const DRAFT_DATE = /(const CHANGELOG_ENTWURF = \{\s*version: "0\.10",\s*)date: (?:null|"[^"]*")/;
 const withDate = d => CL_DATA.replace(DRAFT_DATE, "$1date: " + (d === null ? "null" : JSON.stringify(d)));
+const changelogCacheVersion = () => read("index.html").match(/js\/changelog\.js\?v=([^"]+)"/)[1];
+const releaseCacheVersion = date => date.replaceAll("-", "") + "-v010";
 const isIsoDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(d + "T00:00:00Z").toISOString().startsWith(d);
 
 test("Changelog v0.10: Eintrag zweisprachig und vollständig", () => {
@@ -86,13 +88,18 @@ test("Changelog mit Datum (finaler Stand): v0.10 oben mit diesem Datum, danach v
 test("Changelog im Repository: gültiger Zustand; mit Datum auch Cache-Version von changelog.js nachgezogen", () => {
   const { date } = constOf(CL_DATA, "CHANGELOG_ENTWURF");
   const log = constOf(CL_DATA, "CHANGELOG");
-  if (date === null) { assert.equal(log[0].version, "0.9"); return; }
+  if (date === null) {
+    assert.equal(log[0].version, "0.9");
+    assert.doesNotMatch(changelogCacheVersion(), /-v010$/, "Release-Cache-Version ohne Datum");
+    return;
+  }
   assert.ok(isIsoDate(date), "Datum im Format JJJJ-MM-TT: " + date);
   assert.ok(date >= log[1].date, "Datum nicht vor v0.9");
   assert.equal(log[0].version, "0.10");
-  // Beim Setzen des Datums muss die Cache-Version mitgezogen werden, sonst sehen Besucher den alten Stand
-  const v = read("index.html").match(/js\/changelog\.js\?v=([^"]+)"/)[1];
-  assert.ok(v.includes(date.replaceAll("-", "")), `changelog.js?v=${v} enthält das Veröffentlichungsdatum nicht`);
+  // Beim Setzen des Datums muss die Cache-Version auf einen eindeutigen Release-Wert gesetzt werden
+  // (z. B. 20261218-v010), sonst sehen Besucher den alten Stand. Ein RC-Wert wie 20261206-rc2 reicht nicht,
+  // auch wenn er zufällig dasselbe Datum enthält (GPT2 R1a).
+  assert.equal(changelogCacheVersion(), releaseCacheVersion(date), "Cache-Version von changelog.js in index.html");
 });
 
 test("zurückgestellt sind nur Black Jack und Catch the King – Kernfunktionen bleiben", () => {
