@@ -218,9 +218,13 @@ async function handle(request, env) {
    ein Durchlauf); eine minutengenaue Löschung kann eine Worker-Instanz ohne
    Anfragen aber nicht garantieren – sie verschwindet erst mit der Instanz. */
 const HITS = new Map();                   // key → { times: [...], until: Zeitpunkt, ab dem der Eintrag wertlos ist }
-const HIT_SALT = crypto.getRandomValues(new Uint8Array(16));
+/* Der Schlüssel entsteht erst bei der ersten Anfrage (synchron, vor dem ersten await) und
+   gilt dann für die ganze Instanz: Cloudflare verbietet Zufallswerte im globalen Scope
+   („Disallowed operation called within global scope“). */
+let HIT_SALT = null;
 let HITS_SWEPT = 0;
 async function ipKey(ip) {
+  if (!HIT_SALT) HIT_SALT = crypto.getRandomValues(new Uint8Array(16));
   const data = new Uint8Array([...HIT_SALT, ...new TextEncoder().encode(String(ip))]);
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
   return [...hash.slice(0, 12)].map(b => b.toString(16).padStart(2, "0")).join("");
