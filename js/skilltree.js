@@ -88,42 +88,84 @@ function stTotals(need) {
 }
 
 /* ---------------- Baum zeichnen ---------------- */
+/* Anzeige-Reihenfolge wie im Spiel (links → rechts); die Rechenreihenfolge bleibt ST_ORDER */
+const ST_VIEW = ["pvp", "pvm", "yohara"];
+const ST_R = 17;   // Knotenradius in viewBox-Einheiten (520×310)
+const stPt = (b, i) => SKILL_TREE[b].nodes[i - 1];
+/* Weiche Kurve (Catmull-Rom → kubische Bézier) für die Kante a→c eines Zweigs, mit Nachbarn als Tangenten */
+function stCurve(b, a, c) {
+  const N = SKILL_TREE[b].nodes, P = i => N[Math.max(0, Math.min(N.length - 1, i - 1))];
+  const p0 = P(a - 1), p1 = P(a), p2 = P(c), p3 = P(c + 1), k = 1 / 6;
+  const c1 = [p1.x + (p2.x - p0.x) * k, p1.y + (p2.y - p0.y) * k], c2 = [p2.x - (p3.x - p1.x) * k, p2.y - (p3.y - p1.y) * k];
+  const f = v => Math.round(v * 10) / 10;
+  return `M${p1.x} ${p1.y}C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${p2.x} ${p2.y}`;
+}
+/* Zweigübergreifende Verbindungen aus den Voraussetzungen: Stufe 1 des Zweigs ↔ benötigte Stufe des anderen Zweigs */
+function stLinks() {
+  return ST_ORDER.filter(b => SKILL_TREE[b].requires).map(b => ({ b, r: SKILL_TREE[b].requires }));
+}
+function stStatus(b, need) {
+  const n = need[b] || 0;
+  if (n === 9) return t("st.complete");
+  if (!n) return t("st.none");
+  return stSel[b] > 0 ? t("st.upTo", t("st.stage", n)) : t("st.required");
+}
 function stRenderTree() {
   const svg = document.getElementById("st-svg");
   if (!svg) return;
   const need = stNeeded(stSel);
+  const grad = ST_ORDER.map(b => { const c = SKILL_TREE[b].color; return `<radialGradient id="st-zone-${b}"><stop offset="0" stop-color="${c}" stop-opacity=".2"/><stop offset=".6" stop-color="${c}" stop-opacity=".07"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`; }).join("");
   let html = `<defs>
       <clipPath id="st-clip" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
-      <filter id="st-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="st-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <linearGradient id="st-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d79a"/><stop offset=".5" stop-color="#b8862f"/><stop offset="1" stop-color="#6e4a1a"/></linearGradient>
+      ${grad}
     </defs>`;
-  // Kanten
-  ST_ORDER.forEach(b => {
+  // Zonen: jeder Zweig hat seinen eigenen, weichen Hintergrund (wie im Spiel)
+  ST_VIEW.forEach(b => {
+    const N = SKILL_TREE[b].nodes, xs = N.map(n => n.x), ys = N.map(n => n.y);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    html += `<ellipse class="st-zone" cx="${cx}" cy="${cy}" rx="${(Math.max(...xs) - Math.min(...xs)) / 2 + 40}" ry="${(Math.max(...ys) - Math.min(...ys)) / 2 + 36}" fill="url(#st-zone-${b})"/>`;
+  });
+  // Zweigübergreifende Verbindungen – in der Farbe des abhängigen Zweigs (wie im Spiel)
+  stLinks().forEach(({ b, r }) => {
+    const A = stPt(b, 1), C = stPt(r.branch, r.upto), on = (need[b] || 0) >= 1 && (need[r.branch] || 0) >= r.upto;
+    const mx = (A.x + C.x) / 2, my = Math.min(A.y, C.y) + (Math.abs(A.y - C.y) < 30 ? 14 : 0);
+    html += `<path class="st-edge st-link${on ? " is-on" : ""}" data-link="${b}-${r.branch}" d="M${A.x} ${A.y}Q${mx} ${my} ${C.x} ${C.y}" style="--c:${SKILL_TREE[b].color}"${on ? ' filter="url(#st-glow)"' : ""}/>`;
+  });
+  // Verbindungen im Zweig
+  ST_VIEW.forEach(b => {
     const br = SKILL_TREE[b], n = need[b] || 0;
     br.edges.forEach(([a, c]) => {
-      const A = br.nodes[a - 1], C = br.nodes[c - 1], on = a <= n && c <= n;
-      html += `<line class="st-edge${on ? " is-on" : ""}" x1="${A.x}" y1="${A.y}" x2="${C.x}" y2="${C.y}" style="--c:${br.color}"${on ? ' filter="url(#st-glow)"' : ""}/>`;
+      const on = a <= n && c <= n;
+      html += `<path class="st-edge${on ? " is-on" : ""}" data-edge="${b}-${a}-${c}" d="${stCurve(b, a, c)}" style="--c:${br.color}"${on ? ' filter="url(#st-glow)"' : ""}/>`;
     });
   });
-  // Punkte
-  ST_ORDER.forEach(b => {
+  // Knoten mit Nummer
+  ST_VIEW.forEach(b => {
     const br = SKILL_TREE[b], n = need[b] || 0;
     br.nodes.forEach((nd, i) => {
       const on = i < n, cur = stSel[b] === i + 1;
-      const label = `${L(br)} · ${stNodeName(b, i)}`;
+      const label = `${L(br)} · ${t("st.stage", i + 1)}: ${stNodeName(b, i)}`;
+      const [lx, ly] = nd.lab || [0, 28], bx = nd.x + lx, by = nd.y + ly;
       html += `<g class="st-node${on ? " is-on" : ""}${cur ? " is-cur" : ""}" style="--c:${br.color}" data-b="${b}" data-i="${i}" tabindex="0" role="button" aria-label="${uEsc(label)}">
         <title>${uEsc(label)}</title>
-        ${cur ? `<circle class="st-pulse" cx="${nd.x}" cy="${nd.y}" r="17"/>` : ""}
-        <circle class="st-ring" cx="${nd.x}" cy="${nd.y}" r="16"/>
-        <image href="${nd.icon}" x="${nd.x - 15}" y="${nd.y - 15}" width="30" height="30" clip-path="url(#st-clip)"/>
-        <text class="st-num" x="${nd.x + 12}" y="${nd.y + 15}">${i + 1}</text>
+        <circle class="st-hit" cx="${nd.x}" cy="${nd.y}" r="${ST_R + 8}"/>
+        ${cur ? `<circle class="st-pulse" cx="${nd.x}" cy="${nd.y}" r="${ST_R + 1}"/><path class="st-mark" d="M${nd.x - 5} ${nd.y - ST_R - 9}h10l-5 6z"/>` : ""}
+        <circle class="st-ring" cx="${nd.x}" cy="${nd.y}" r="${ST_R}"/>
+        <image href="${nd.icon}" x="${nd.x - ST_R + 2}" y="${nd.y - ST_R + 2}" width="${2 * ST_R - 4}" height="${2 * ST_R - 4}" clip-path="url(#st-clip)"/>
+        <g class="st-badge"><rect x="${bx - 6.5}" y="${by - 6.5}" width="13" height="13" rx="1.5"/><text x="${bx}" y="${by + 3.2}">${i + 1}</text></g>
       </g>`;
     });
   });
   svg.innerHTML = html;
-  // Zweig-Legende
-  document.getElementById("st-legend").innerHTML = ST_ORDER.map(b => {
+  // Zweig-Karten (wie die Kopfzeile im Spielfenster): Name, Fortschritt, Status
+  document.getElementById("st-legend").innerHTML = ST_VIEW.map(b => {
     const br = SKILL_TREE[b], n = need[b] || 0;
-    return `<span class="st-leg" style="--c:${br.color}"><i></i><b>${br.roman}</b> ${uEsc(L(br))} <em>${n}/9</em></span>`;
+    return `<div class="st-leg${n === 9 ? " is-full" : ""}" style="--c:${br.color};--p:${n / 9}" data-b="${b}">
+      <span class="st-leg-top"><b>${uEsc(br.short || L(br))}</b><em>${n} / 9</em></span>
+      <span class="st-leg-bar"><i></i></span>
+      <span class="st-leg-st">${uEsc(stStatus(b, need))}</span></div>`;
   }).join("");
 }
 

@@ -50,3 +50,37 @@ test("Skilltree: Stichproben der offiziellen Boni (Zuordnung über Voraussetzung
   assert.equal(en("yohara", 7), "Strong against Yohara Bosses +10% · 5 Sung Ma's will (INT)"); // Bane: Totenkopf
   assert.equal(en("yohara", 8), "Strong against Yohara Metin Stones +10% · 5 Sung Ma's will (RES)"); // Breaker
 });
+
+/* ---------- Layout nach dem überarbeiteten Ingame-Fenster (Referenz-Screenshot 2026-12-07) ---------- */
+const VB = { w: 520, h: 310 }, R = 17;
+const all = BR.flatMap(b => T[b].nodes.map((n, i) => ({ b, i: i + 1, ...n })));
+
+test("Skilltree-Layout: PvP links, PvM Mitte, Yohara rechts; je neun Knoten im Rahmen", () => {
+  const xs = b => T[b].nodes.map(n => n.x);
+  assert.ok(Math.max(...xs("pvp")) < Math.min(...xs("pvm")), "PvP vollständig links von PvM");
+  assert.ok(Math.max(...xs("pvm")) < Math.min(...xs("yohara")), "Yohara vollständig rechts von PvM");
+  const html = readFileSync(ROOT + "index.html", "utf8");
+  assert.match(html, /<svg id="st-svg" viewBox="0 0 520 310"/);
+  for (const n of all) {
+    assert.ok(n.x - R >= 0 && n.x + R <= VB.w && n.y - R - 10 >= 0 && n.y + R <= VB.h, `${n.b}-${n.i} im Rahmen (inkl. Markierung)`);
+    const [lx, ly] = n.lab || [0, 28];
+    assert.ok(n.x + lx - 7 >= 0 && n.x + lx + 7 <= VB.w && n.y + ly + 7 <= VB.h, `${n.b}-${n.i}: Nummer im Rahmen`);
+  }
+});
+
+test("Skilltree-Layout: keine überlappenden Knoten, Nummern frei von fremden Knoten", () => {
+  for (const a of all) for (const c of all) {
+    if (a === c) continue;
+    assert.ok(Math.hypot(a.x - c.x, a.y - c.y) > 2 * (R + 8), `${a.b}-${a.i} ↔ ${c.b}-${c.i}: Tippflächen (r = R + 8) überlappen`);
+    const [lx, ly] = a.lab || [0, 28];
+    assert.ok(Math.hypot(a.x + lx - c.x, a.y + ly - c.y) > R + 7, `Nummer ${a.b}-${a.i} überdeckt ${c.b}-${c.i}`);
+  }
+});
+
+test("Skilltree-Layout: Verbindungen als Kette 1 → 9 je Zweig, alle 27 Icons einmal verwendet", () => {
+  const chain = Array.from({ length: 8 }, (_, i) => [i + 1, i + 2]);
+  for (const b of BR) assert.deepEqual(JSON.parse(JSON.stringify(T[b].edges)), chain, b);
+  const icons = all.map(n => n.icon);
+  assert.equal(new Set(icons).size, 27);
+  for (const b of BR) T[b].nodes.forEach((n, i) => assert.equal(n.icon, `assets/skill/${b}-${i + 1}.png`));
+});

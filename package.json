@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/forms-worker.test.mjs tests/forms-worker-review.test.mjs tests/forms-access.test.mjs tests/worker-global-scope.test.mjs tests/release-config.test.mjs tests/site/upp.test.mjs tests/site/fish-solver.test.mjs tests/site/calendar-boss.test.mjs tests/site/i18n.test.mjs tests/site/icon-loader.test.mjs tests/site/qa-fixes.test.mjs tests/site/skill-data.test.mjs",
-    "test:e2e": "node --test --test-concurrency=1 tests/forms-e2e.test.mjs tests/site/smoke-e2e.test.mjs tests/site/qa-fixes-e2e.test.mjs tests/site/release-matrix-e2e.test.mjs"
+    "test:e2e": "node --test --test-concurrency=1 tests/forms-e2e.test.mjs tests/site/smoke-e2e.test.mjs tests/site/qa-fixes-e2e.test.mjs tests/site/release-matrix-e2e.test.mjs tests/site/skilltree-e2e.test.mjs"
   },
   "engines": {
     "node": ">=22"
