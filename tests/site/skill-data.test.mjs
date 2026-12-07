@@ -84,3 +84,19 @@ test("Skilltree-Layout: Verbindungen als Kette 1 → 9 je Zweig, alle 27 Icons e
   assert.equal(new Set(icons).size, 27);
   for (const b of BR) T[b].nodes.forEach((n, i) => assert.equal(n.icon, `assets/skill/${b}-${i + 1}.png`));
 });
+
+// GPT 2 S1: Sichtbare Teile (Icon, Nummer) haben Vorrang vor der unsichtbaren Tippfläche eines anderen Knotens.
+test("Skilltree S1: stNodeAt bevorzugt sichtbare Teile vor fremder Tippfläche", () => {
+  const src = readFileSync(ROOT + "js/skilltree.js", "utf8").match(/function stNodeAt\([\s\S]*?\n\}/)[0];
+  const node = id => ({ id });
+  const el = (cls, owner) => ({ classList: { contains: c => c === cls }, closest: s => (s === ".st-node" ? owner : null) });
+  const run = (target, stack) => vm.runInNewContext(src + ";stNodeAt(target, 5, 5)", { target, document: stack === undefined ? {} : { elementsFromPoint: () => stack } });
+  const pvm2 = node("pvm2"), pvm3 = node("pvm3");
+  const hit3 = el("st-hit", pvm3), badge2 = el("st-badge-rect", pvm2), ring3 = el("st-ring", pvm3), bg = el("st-tree", null);
+  assert.equal(run(badge2, [badge2]), pvm2, "Treffer auf sichtbare Nummer: eigener Knoten");
+  assert.equal(run(hit3, [hit3, badge2, bg]), pvm2, "fremde Tippfläche über Nummer 2: Nummer gewinnt");
+  assert.equal(run(hit3, [hit3, ring3, bg]), pvm3, "eigene Tippfläche über eigenem Icon");
+  assert.equal(run(hit3, [hit3, bg]), pvm3, "nur Tippfläche: deren Knoten (Randbereich bleibt nutzbar)");
+  assert.equal(run(hit3, undefined), pvm3, "ohne elementsFromPoint: bisheriges Verhalten");
+  assert.equal(run(bg, [bg]), null, "Hintergrund: kein Knoten");
+});

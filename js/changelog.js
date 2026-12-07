@@ -37,7 +37,9 @@ const CHANGELOG_ENTWURF = {
     { type: "improved", de: "Die Datenschutzhinweise sind überarbeitet und beschreiben die geschlossenen Zugänge.",
                         en: "The privacy notice has been revised and describes the closed access." },
     { type: "new", de: "Der Origins2 Helper hat ein eigenes Erscheinungsbild: eigenes Logo, eigenes Favicon und ein eigenes Vorschaubild für geteilte Links. Die offizielle Origins2-Webseite ist separat verlinkt.",
-                   en: "Origins2 Helper now has its own branding: its own logo, favicon and preview image for shared links. The official Origins2 website is linked separately." }
+                   en: "Origins2 Helper now has its own branding: its own logo, favicon and preview image for shared links. The official Origins2 website is linked separately." },
+    { type: "improved", de: "Der Skilltree ist wie im Spiel aufgebaut: PvP links, PvM in der Mitte, Yohara rechts, mit nummerierten Stufen und Verbindungen. Zu jeder Stufe werden ihre Boni angezeigt.",
+                        en: "The skill tree now follows the in-game layout: PvP on the left, PvM in the middle, Yohara on the right, with numbered stages and connections. Each stage shows its bonuses." }
   ]
 };
 

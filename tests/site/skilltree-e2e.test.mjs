@@ -127,3 +127,51 @@ test("Skilltree mobil (390/320, DE/EN) und Mini-Fenster: kein Überlauf, ausreic
   }
   assert.equal(problems.length, 0, problems.join("\n"));
 });
+
+/* GPT 2 S1 (HQ #17 7498485657): Auf schmalen Bildschirmen ist die Nummer vergrößert (scale 1.3). Die unsichtbare
+   Tippfläche eines später gezeichneten Knotens überdeckte dabei den Rand der Nummer „2“ von PvM – ein Tipp dort
+   wählte PvM 3 (reproduziert bei 320 px Touch und im Mini-Fenster 470 px). Geprüft wird jetzt für alle 27 Knoten:
+   jeder Rasterpunkt auf sichtbarem Icon und Nummer führt zum eigenen Knoten, und echte Taps/Klicks an genau den
+   Stellen, an denen eine fremde Tippfläche oben liegt, wählen die eigene Stufe. */
+test("Skilltree S1: Icon und Nummer wählen immer den eigenen Knoten (Desktop, 390/320 Touch, Mini 470/360)", { skip }, async () => {
+  const problems = []; const rawByTag = {};
+  for (const [path, width, height, touch] of [["/#skilltree", 1440, 900, false], ["/?skill=pvp-6,yohara-1#skilltree", 390, 844, true],
+    ["/?lang=en&skill=pvm-5#skilltree", 320, 700, true], ["/?mini=skill&skill=pvm-9,pvp-9,yohara-9#skilltree", 470, 800, false], ["/?mini=skill#skilltree", 360, 640, true]]) {
+    const tag = `${width}px${touch ? " Touch" : ""}${path.includes("mini") ? " Mini" : ""}`;
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale: "de-DE" });
+    await ctx.route(u => !u.href.startsWith(base), r => r.abort());
+    const page = await ctx.newPage(); const errors = []; page.on("pageerror", e => errors.push(e.message));
+    await page.goto(base + path, { waitUntil: "load" }); await page.waitForTimeout(300);
+    const center = async () => { await page.evaluate(() => document.getElementById("st-svg").scrollIntoView({ block: "center" })); await page.waitForTimeout(150); };
+    await center();
+    const scan = await page.evaluate(() => {
+      const wrong = [], raw = []; let n = 0;
+      for (const g of document.querySelectorAll("#st-svg .st-node")) for (const el of [g.querySelector(".st-ring"), g.querySelector(".st-badge rect")]) {
+        const r = el.getBoundingClientRect(), round = el.classList.contains("st-ring");
+        for (let fx = 0.02; fx < 1; fx += 0.06) for (let fy = 0.02; fy < 1; fy += 0.06) {
+          if (round && (fx - .5) ** 2 + (fy - .5) ** 2 > 0.24) continue;
+          const x = r.x + fx * r.width, y = r.y + fy * r.height, top = document.elementFromPoint(x, y); n++;
+          if (stNodeAt(top, x, y) !== g) wrong.push(`${g.dataset.b}${+g.dataset.i + 1}`);
+          if (top?.closest(".st-node") !== g && raw.filter(p => p.b === g.dataset.b && p.i === +g.dataset.i).length < 5) raw.push({ b: g.dataset.b, i: +g.dataset.i, x, y });
+        }
+      }
+      return { n, wrong, raw };
+    });
+    rawByTag[tag] = scan.raw.map(p => `${p.b}${p.i + 1}`);
+    if (scan.n < 10000) problems.push(`${tag}: nur ${scan.n} Prüfpunkte`);
+    if (scan.wrong.length) problems.push(`${tag}: ${scan.wrong.length} Punkte führen zu fremdem Knoten (${[...new Set(scan.wrong)].join(", ")})`);
+    for (const p of scan.raw) {
+      await page.evaluate(() => stSelect({ pvm: 0, pvp: 0, yohara: 0 }, true)); await center(); await page.waitForTimeout(500);
+      if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(150);
+      const sel = await page.evaluate(() => stSel);
+      if (sel[p.b] !== p.i + 1) problems.push(`${tag}: ${touch ? "Tap" : "Klick"} auf ${p.b} ${p.i + 1} wählt ${JSON.stringify(sel)}`);
+    }
+    if (errors.length) problems.push(`${tag}: ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  // Gegenprobe: Die Überdeckung besteht tatsächlich (sonst wäre der Tap-Teil wirkungslos), auf dem Desktop nicht
+  assert.deepEqual(rawByTag["1440px"], [], "Desktop ohne Überdeckung");
+  for (const tag of ["320px Touch", "470px Mini"]) assert.ok(rawByTag[tag].includes("pvm2"), `${tag}: Überdeckung PvM 2 erwartet`);
+  assert.equal(problems.length, 0, problems.join("\n"));
+});

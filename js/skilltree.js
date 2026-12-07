@@ -412,6 +412,15 @@ function stParse(v) {
   });
   return ok ? sel : null;
 }
+/* Welcher Knoten ist gemeint? Die unsichtbare Tippfläche (.st-hit) eines später gezeichneten Knotens kann
+   auf schmalen Bildschirmen die vergrößerte Nummer eines Nachbarn überdecken (GPT 2 S1: PvM 2 / PvM 3).
+   Sichtbare Teile (Icon, Ring, Nummer, Markierung) haben deshalb Vorrang vor fremden Tippflächen. */
+function stNodeAt(target, x, y) {
+  const own = target && target.closest ? target.closest(".st-node") : null;
+  if (!own || !target.classList.contains("st-hit") || typeof document.elementsFromPoint !== "function") return own;
+  const seen = document.elementsFromPoint(x, y).find(el => !el.classList.contains("st-hit") && el.closest(".st-node"));
+  return seen ? seen.closest(".st-node") : own;
+}
 function initSkilltree() {
   const svg = document.getElementById("st-svg");
   if (!svg || typeof SKILL_TREE === "undefined") return;
@@ -420,7 +429,7 @@ function initSkilltree() {
     const b = g.dataset.b, i = +g.dataset.i;
     stSelect({ ...stSel, [b]: stSel[b] === i + 1 ? i : i + 1 }, true);
   };
-  svg.addEventListener("click", e => { const g = e.target.closest(".st-node"); if (g) pick(g); });
+  svg.addEventListener("click", e => { const g = stNodeAt(e.target, e.clientX, e.clientY); if (g) pick(g); });
   svg.addEventListener("keydown", e => { const g = e.target.closest(".st-node"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(g); } });
   let start = stParse(new URLSearchParams(location.search).get("skill"));
   if (!start) { try { start = stParse(localStorage.getItem("o2h.skillSel")); } catch {} }

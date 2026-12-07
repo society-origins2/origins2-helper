@@ -70,13 +70,22 @@ test("Changelog v0.10: Eintrag zweisprachig und vollständig", () => {
     assert.doesNotMatch(it.de + it.en, /black ?jack|catch the king|discord-login|discord login/i, "keine Ankündigung zurückgestellter/geschlossener Funktionen");
   }
   // Die 11 abgenommenen Punkte (GPT2) bleiben wortgleich; ergänzt ist nur der Branding-Punkt (GPT1, HQ #17 7493245294).
-  assert.equal(draft.items.length, 12, "11 abgenommene Punkte + Branding");
-  const accepted = JSON.stringify(draft.items.slice(0, 11).map(i => [i.type, i.de, i.en]));
-  assert.equal(createHash("sha256").update(accepted).digest("hex"),
+  // Punkt 13 (Skilltree-Layout und Boni) nach GPT 1 7499150909 / 7499070353: genau ein weiterer DE/EN-Punkt,
+  // die bisherigen 12 Punkte unverändert.
+  assert.equal(draft.items.length, 13, "11 abgenommene Punkte + Branding + Skilltree");
+  const hash = items => createHash("sha256").update(JSON.stringify(items.map(i => [i.type, i.de, i.en]))).digest("hex");
+  assert.equal(hash(draft.items.slice(0, 11)),
     "701aa5dbfb0007b5271c3c7a6c930652b4c3fee0b3ab5f14290ecc4a64f637c6", "abgenommener Changelog-Wortlaut verändert");
+  assert.equal(hash(draft.items.slice(0, 12)),
+    "8c80f20641bb94b02a73af1e6359dea4d4b3b744c4637f70d7e87a3e69a77dec", "Punkte 1–12 (inkl. Branding, Stand 5262ace) verändert");
   const brand = draft.items[11];
   assert.match(brand.de, /Origins2 Helper[\s\S]*Logo[\s\S]*Favicon[\s\S]*Vorschaubild/);
   assert.match(brand.en, /Origins2 Helper[\s\S]*logo[\s\S]*favicon[\s\S]*preview image/);
+  const st = draft.items[12];
+  assert.equal(st.type, "improved");
+  assert.match(st.de, /Skilltree[\s\S]*PvP links[\s\S]*PvM in der Mitte[\s\S]*Yohara rechts[\s\S]*Boni/);
+  assert.match(st.en, /skill tree[\s\S]*PvP on the left[\s\S]*PvM in the middle[\s\S]*Yohara on the right[\s\S]*bonuses/);
+  assert.doesNotMatch(st.de + st.en, /Yang|Kosten|cost/i, "keine Aussage zu noch unbekannten Yang-Kosten");
 });
 
 test("Changelog ohne Datum (Release-Kandidat): v0.10 verborgen, v0.9 oben", () => {
@@ -109,6 +118,14 @@ test("Changelog im Repository: gültiger Zustand; mit Datum auch Cache-Version v
   // (z. B. 20261218-v010), sonst sehen Besucher den alten Stand. Ein RC-Wert wie 20261206-rc2 reicht nicht,
   // auch wenn er zufällig dasselbe Datum enthält (GPT2 R1a).
   assert.equal(changelogCacheVersion(), releaseCacheVersion(date), "Cache-Version von changelog.js in index.html");
+});
+
+// Seit 4d8ee42 geändert (S1-Korrektur, Changelog-Punkt 13): neue Cache-Versionen, sonst laden Besucher den alten Stand.
+test("Cache: skilltree.js und changelog.js gegenüber 4d8ee42 mit neuer Version", () => {
+  const html = read("index.html");
+  const v = f => html.match(new RegExp(`js/${f}\\.js\\?v=([^"]+)"`))[1];
+  assert.notEqual(v("skilltree"), "20261207-st1", "skilltree.js");
+  assert.notEqual(v("changelog"), "20261207-rc3", "changelog.js");
 });
 
 test("zurückgestellt sind nur Black Jack und Catch the King – Kernfunktionen bleiben", () => {
