@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { dirname, join, normalize } from "node:path";
 import vm from "node:vm";
@@ -68,6 +69,14 @@ test("Changelog v0.10: Eintrag zweisprachig und vollständig", () => {
     assert.ok(it.de.trim() && it.en.trim(), "DE/EN vollständig");
     assert.doesNotMatch(it.de + it.en, /black ?jack|catch the king|discord-login|discord login/i, "keine Ankündigung zurückgestellter/geschlossener Funktionen");
   }
+  // Die 11 abgenommenen Punkte (GPT2) bleiben wortgleich; ergänzt ist nur der Branding-Punkt (GPT1, HQ #17 7493245294).
+  assert.equal(draft.items.length, 12, "11 abgenommene Punkte + Branding");
+  const accepted = JSON.stringify(draft.items.slice(0, 11).map(i => [i.type, i.de, i.en]));
+  assert.equal(createHash("sha256").update(accepted).digest("hex"),
+    "701aa5dbfb0007b5271c3c7a6c930652b4c3fee0b3ab5f14290ecc4a64f637c6", "abgenommener Changelog-Wortlaut verändert");
+  const brand = draft.items[11];
+  assert.match(brand.de, /Origins2 Helper[\s\S]*Logo[\s\S]*Favicon[\s\S]*Vorschaubild/);
+  assert.match(brand.en, /Origins2 Helper[\s\S]*logo[\s\S]*favicon[\s\S]*preview image/);
 });
 
 test("Changelog ohne Datum (Release-Kandidat): v0.10 verborgen, v0.9 oben", () => {

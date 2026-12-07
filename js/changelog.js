@@ -35,7 +35,9 @@ const CHANGELOG_ENTWURF = {
     { type: "improved", de: "Die Wiki-Sammelstelle und das Übersetzer-Tool werden auf die Zusammenarbeit mit persönlich eingeladenen Helfern umgestellt: Die Sammelstelle ist vorerst geschlossen, im Übersetzer kannst du weiter Einträge im Browser speichern und als Datei herunterladen – nur das direkte Senden ist gesperrt. Öffentliche Bewerbungen sind deaktiviert.",
                         en: "The wiki collection page and translation tool are being adapted for personally invited helpers: the collection page is closed for now; in the translation tool you can still save entries in your browser and download them as a file – only sending directly is disabled. Public applications are disabled." },
     { type: "improved", de: "Die Datenschutzhinweise sind überarbeitet und beschreiben die geschlossenen Zugänge.",
-                        en: "The privacy notice has been revised and describes the closed access." }
+                        en: "The privacy notice has been revised and describes the closed access." },
+    { type: "new", de: "Der Origins2 Helper hat ein eigenes Erscheinungsbild: eigenes Logo, eigenes Favicon und ein eigenes Vorschaubild für geteilte Links. Die offizielle Origins2-Webseite ist separat verlinkt.",
+                   en: "Origins2 Helper now has its own branding: its own logo, favicon and preview image for shared links. The official Origins2 website is linked separately." }
   ]
 };
 
