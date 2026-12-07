@@ -3,6 +3,9 @@
    ---------------------------------------------------------------------
    TEAM_MEMBERS: Name, Aufgabe (de/en), Charakterbild in assets/team/
                  (freigestellt, PNG mit Transparenz), optional discordId
+                 public: true NUR, wenn die Person der öffentlichen Anzeige
+                 zugestimmt hat (Projektleitungsentscheidung LEG-01 / E8).
+                 Ohne public: true wird niemand angezeigt.
    Helfer-Bewerbungen gehen über den Formular-Worker (js/forms-api.js);
    der Discord-Webhook liegt nur noch als Secret im Worker.
    ===================================================================== */
@@ -17,11 +20,12 @@ const TEAM_RANKS = {
 };
 
 const TEAM_MEMBERS = [
-  { name: "xZcRiTiCaLZz", ranks: ["admin", "creator"],
+  // Zustimmung zur öffentlichen Anzeige liegt für alle drei vor (Projektleitung, HQ #17, 2026-12-06)
+  { name: "xZcRiTiCaLZz", ranks: ["admin", "creator"], public: true,
     img: "assets/creator.webp", discordId: "432306996344258560" },
-  { name: "Lucid", ranks: ["creator"],
+  { name: "Lucid", ranks: ["creator"], public: true,
     img: "assets/team/lucid.png", link: "https://kick.com/drtraube" },
-  { name: "Akrios", ranks: ["helper"],
+  { name: "Akrios", ranks: ["helper"], public: true,
     img: "assets/team/akrios.png" }
 ];
 
@@ -47,7 +51,7 @@ function tmEsc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&am
 function renderTeam() {
   const el = document.getElementById("team-list");
   if (!el) return;
-  el.innerHTML = TEAM_MEMBERS.map(m => {
+  el.innerHTML = TEAM_MEMBERS.filter(m => m.public === true).map(m => {
     const inner = `
       <span class="tm-art"><img src="${tmEsc(m.img)}" alt="" loading="lazy"></span>
       <span class="tm-name">${tmEsc(m.name)}</span>
@@ -57,12 +61,12 @@ function renderTeam() {
     return href
       ? `<a class="tm-card" href="${tmEsc(href)}" target="_blank" rel="noopener" title="${tmEsc(tip)}">${inner}</a>`
       : `<div class="tm-card">${inner}</div>`;
-  }).join("") + `
+  }).join("") + (typeof APPLICATIONS_ENABLED === "undefined" || !APPLICATIONS_ENABLED ? "" : `
     <button type="button" class="tm-card tm-join" data-open-helper>
       <span class="tm-art tm-plus" aria-hidden="true">+</span>
       <span class="tm-name">${t("helper.joinTitle")}</span>
       <span class="tm-role">${t("helper.joinText")}</span>
-    </button>`;
+    </button>`);
 }
 
 function fillHelperChoices() {
@@ -77,6 +81,7 @@ function fillHelperChoices() {
 }
 
 function openHelper() {
+  if (typeof APPLICATIONS_ENABLED === "undefined" || !APPLICATIONS_ENABLED) return;   // nur auf Einladung (LEG-01)
   const d = document.getElementById("helper-dialog"); if (!d) return;
   document.getElementById("helper-form").hidden = false;
   document.getElementById("helper-done").hidden = true;
@@ -108,7 +113,7 @@ async function submitHelper(e) {
   const err = document.getElementById("helper-error"), btn = document.getElementById("helper-submit");
   err.textContent = "";
   if (hpVal("hp-website")) { document.getElementById("helper-form").hidden = true; document.getElementById("helper-done").hidden = false; return; }
-  if (!formsReady()) { err.textContent = t("helper.notReady"); return; }
+  if (!formsReady("helper")) { err.textContent = t("helper.notReady"); return; }
   let last = 0; try { last = +localStorage.getItem(HELPER_KEY) || 0; } catch {}
   const wait = Math.ceil((last + 60000 - Date.now()) / 1000);
   if (wait > 0) { err.textContent = t("apply.wait", wait); return; }
@@ -143,6 +148,9 @@ async function submitHelper(e) {
 
 function initTeam() {
   renderTeam(); fillHelperChoices();
+  // Kopfbereich: nur Personen mit Zustimmung zur öffentlichen Anzeige (LEG-01 / E8)
+  const ok = new Set(TEAM_MEMBERS.filter(m => m.public === true).map(m => m.name));
+  document.querySelectorAll("[data-team-member]").forEach(el => el.classList.toggle("tm-ok", ok.has(el.dataset.teamMember)));
   // Direktlink …/#helfer-werden öffnet gleich das Bewerbungsformular (z. B. aus der Präsentation)
   const openFromHash = () => { if (location.hash === "#helfer-werden") setTimeout(openHelper, 150); };
   window.addEventListener("hashchange", openFromHash);

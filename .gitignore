@@ -15,3 +15,7 @@ Texte/
 
 # Wiki-Datenbank (Rohdaten, Screenshots, Importdateien) – nur lokal, nie online
 wiki-daten/
+
+# Tests (npm ci, QA-Pipeline)
+node_modules/
+reports/

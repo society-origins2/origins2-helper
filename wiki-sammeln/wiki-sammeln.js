@@ -8,6 +8,7 @@ const WS_LANG_KEY = "o2h.lang";   // gleiche Sprache wie auf der Website
 const WS_TEXT = {
   de: {
     back: "Zur Website", eyebrow: "Für Helfer", title: "Wiki-Daten sammeln",
+    closed: "Nur für persönlich eingeladene Freunde. Die Sammelstelle ist derzeit geschlossen – es werden keine Daten geladen oder gesendet.",
     intro: "Damit der Helper echte Werte aus dem Origins2-Wiki zeigen kann, brauchen wir Screenshots aller Wiki-Bereiche. Such dir ein freies Paket aus, mach die Bilder und schick sie uns.",
     step1: "Freies Paket (☐) wählen und „Paket übernehmen“ klicken – dein Name geht automatisch an unseren Discord, dann sammelt niemand doppelt.",
     step2: "Im Wiki-Bereich Screenshots machen (Tipps unten) und unten direkt hier senden.",
@@ -47,6 +48,7 @@ const WS_TEXT = {
   },
   en: {
     back: "Back to the website", eyebrow: "For helpers", title: "Collect wiki data",
+    closed: "Only for personally invited friends. The collection page is currently closed – no data is loaded or sent.",
     intro: "For the Helper to show real values from the Origins2 wiki, we need screenshots of every wiki section. Pick a free package, take the pictures and send them to us.",
     step1: "Pick a free package (☐) and click “Take this package” – your name goes to our Discord automatically, so nobody collects the same thing twice.",
     step2: "Take screenshots in that wiki section (tips below) and send them right here at the bottom.",
@@ -110,18 +112,26 @@ const pathLabels = c => { const out = []; for (let x = c; x; x = x.up && BY_P.ge
 const pathNames = c => { const out = []; for (let x = c; x; x = x.up && BY_P.get(x.up)) out.unshift(x.n); return out; };
 const ALL_LEAVES = ROOTS.flatMap(leavesOf);
 const WS_CLAIMS_KEY = "o2h.wikiClaims";
-let WS_CLAIMS = {}; try { WS_CLAIMS = JSON.parse(localStorage.getItem(WS_CLAIMS_KEY) || "{}") || {}; } catch {}
+/* Geschlossen (WIKI_OPEN false): keine früheren Namen/Übernahmen lesen und alte Einträge entfernen –
+   die Seite bietet dann keine Eingabe persönlicher Angaben und keine scheinbaren Arbeitsaufträge an */
+const WS_IS_OPEN = typeof WIKI_OPEN !== "undefined" && WIKI_OPEN === true;
+let WS_CLAIMS = {};
+if (WS_IS_OPEN) { try { WS_CLAIMS = JSON.parse(localStorage.getItem(WS_CLAIMS_KEY) || "{}") || {}; } catch {} }
+else { try { [WS_CLAIMS_KEY, "o2h.wikiWho"].forEach(k => localStorage.removeItem(k)); } catch {} }
 
 
 /* ---------- Live-Status (Supabase, optional) ---------- */
 const SB_URL = (typeof WIKI_SUPABASE_URL !== "undefined" ? WIKI_SUPABASE_URL : "").replace(/\/+$/, "");
 const SB_KEY = typeof WIKI_SUPABASE_ANON_KEY !== "undefined" ? WIKI_SUPABASE_ANON_KEY : "";
-const SB_ON = !!(SB_URL && SB_KEY);
+const WS_OPEN = typeof WIKI_OPEN !== "undefined" && WIKI_OPEN === true;
+const SB_ON = WS_OPEN && !!(SB_URL && SB_KEY);
+/* Einziger Weg zu Supabase: ohne freigeschaltete Sammelstelle geht keine Anfrage hinaus */
+function sbFetch(url, init) { return SB_ON ? fetch(url, init) : Promise.reject(new Error("geschlossen")); }
 const sbHead = () => (SB_KEY.startsWith("sb_") ? { apikey: SB_KEY } : { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY });   // neue Publishable-Keys nur als apikey
 async function loadLive() {
   if (!SB_ON) return;
   try {
-    const res = await fetch(SB_URL + "/rest/v1/wiki_pakete?select=pfad,status,bearbeiter&ist_paket=eq.true&limit=1000", { headers: sbHead() });
+    const res = await sbFetch(SB_URL + "/rest/v1/wiki_pakete?select=pfad,status,bearbeiter&ist_paket=eq.true&limit=1000", { headers: sbHead() });
     if (!res.ok) return;
     const rows = await res.json();
     if (!Array.isArray(rows)) return;
@@ -133,7 +143,7 @@ async function loadLive() {
 const PUB = new Map();   // pfad -> { geprueft }
 async function loadPublished() {
   try {
-    const res = await fetch(SB_URL + "/rest/v1/wiki_seiten?select=pfad,geprueft,offen&limit=1000", { headers: sbHead() });
+    const res = await sbFetch(SB_URL + "/rest/v1/wiki_seiten?select=pfad,geprueft,offen&limit=1000", { headers: sbHead() });
     if (!res.ok) return;
     const rows = await res.json(); if (!Array.isArray(rows)) return;
     const sig = () => [...PUB].map(([k, v]) => k + v.q).join("|"), before = sig();
@@ -142,13 +152,13 @@ async function loadPublished() {
   } catch {}
 }
 async function claimLive(pfad, name) {
-  const res = await fetch(SB_URL + "/rest/v1/rpc/claim_paket", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" }, body: JSON.stringify({ p_pfad: pfad, p_name: name }) });
+  const res = await sbFetch(SB_URL + "/rest/v1/rpc/claim_paket", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" }, body: JSON.stringify({ p_pfad: pfad, p_name: name }) });
   if (!res.ok) throw new Error(res.status);
   return res.json();
 }
 
 async function releaseLive(pfad, name) {
-  const res = await fetch(SB_URL + "/rest/v1/rpc/release_paket", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" }, body: JSON.stringify({ p_pfad: pfad, p_name: name }) });
+  const res = await sbFetch(SB_URL + "/rest/v1/rpc/release_paket", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" }, body: JSON.stringify({ p_pfad: pfad, p_name: name }) });
   if (!res.ok) throw new Error(res.status);
   return res.json();
 }
@@ -190,11 +200,11 @@ function nodeHtml(c, depth) {
     const who = c.w ? `<span class="ws-leaf-who">${wt("by", esc(c.w))}</span>` : "";
     const mine = c.s === "offen" && WS_CLAIMS[c.p];
     const own = c.s === "arbeit" && SB_ON && WS_CLAIMS[c.p] && c.w && String(c.w).toLowerCase() === String(WS_CLAIMS[c.p]).toLowerCase();   // von diesem Browser uebernommen
-    const take = mine ? `<span class="ws-leaf-who">${wt("takeMine")}: ${esc(mine)}</span>` : c.s === "offen" ? `<button type="button" class="btn-ghost-sq ws-take" data-take="${esc(c.p)}">${wt("take")}</button>`
+    const take = !WS_OPEN ? "" : mine ? `<span class="ws-leaf-who">${wt("takeMine")}: ${esc(mine)}</span>` : c.s === "offen" ? `<button type="button" class="btn-ghost-sq ws-take" data-take="${esc(c.p)}">${wt("take")}</button>`
       : own ? `<button type="button" class="btn-ghost-sq ws-take ws-release" data-release="${esc(c.p)}">${wt("release")}</button>` : "";
     const qn = (PUB.get(c.p) || {}).q || 0;
     const qb = qn && isDone(c) ? `<span class="ws-q" title="${esc(wt("qBadge", qn))}">❓ ${esc(wt("qBadge", qn))}</span>` : "";
-    const view = PUB.has(c.p) ? `<button type="button" class="btn-ghost-sq ws-view" data-view="${esc(c.p)}">${wt("dView")}</button>` : "";
+    const view = WS_OPEN && PUB.has(c.p) ? `<button type="button" class="btn-ghost-sq ws-view" data-view="${esc(c.p)}">${wt("dView")}</button>` : "";
     return `<div class="ws-leaf${isDone(c) ? " is-done" : ""}">
       <span class="ws-st ws-st-${c.s}">${wt("st_" + c.s)}</span>
       <div class="ws-leaf-main"><span class="ws-leaf-name">${esc(nm(c))}</span>${who ? " · " + who : ""}${qb ? " " + qb : ""}
@@ -219,6 +229,10 @@ function renderTree() {
 function applyTexts() {
   document.documentElement.lang = WL;
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = wt(el.dataset.t); });
+  const closedNote = document.getElementById("ws-closed"); if (closedNote) closedNote.hidden = WS_OPEN;
+  // geschlossen: Senden-Formular und Icon-Benennung gar nicht anbieten
+  ["ws-send"].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = !WS_OPEN; });
+  document.querySelectorAll(".ws-icons-bar").forEach(el => { el.hidden = !WS_OPEN; });
   document.querySelectorAll("[data-tp]").forEach(el => { el.placeholder = wt(el.dataset.tp); });
   document.querySelectorAll(".lang-switch [data-lang]").forEach(b => b.classList.toggle("is-active", b.dataset.lang === WL));
   document.title = wt("title") + " · Origins2 Helper by Society";
@@ -285,7 +299,7 @@ $("ws-close").addEventListener("click", () => { openAll = false; renderTree(); }
 
 /* ---------- Senden an Discord ---------- */
 /* Gesendet wird über den Formular-Worker (../js/forms-api.js); Webhooks liegen nur dort als Secret */
-const WS_SEND_ON = typeof formsReady === "function" && formsReady();
+const WS_SEND_ON = WS_OPEN && typeof formsReady === "function" && formsReady("wiki-upload");
 const WS_MAX_FILES = typeof WIKI_MAX_FILES !== "undefined" ? WIKI_MAX_FILES : 10;
 const WS_MAX_MB = typeof WIKI_MAX_FILE_MB !== "undefined" ? WIKI_MAX_FILE_MB : 8;
 const WS_COOLDOWN = typeof WIKI_COOLDOWN_SEC !== "undefined" ? WIKI_COOLDOWN_SEC : 60;
@@ -386,6 +400,7 @@ $("ws-form").addEventListener("submit", async e => {
 let takeCat = null;
 const takeDlg = $("ws-take-dlg");
 function openTake(c) {
+  if (!WS_OPEN) return;
   takeCat = c;
   $("ws-take-pack").textContent = pathLabels(c).join(" › ");
   $("ws-take-err").textContent = ""; $("ws-take-consent").checked = false;
@@ -457,7 +472,7 @@ function renderVal(v, depth) {
 }
 function fmtDate(t) { try { return new Date(t).toLocaleDateString(WL === "de" ? "de-DE" : "en-GB"); } catch { return ""; } }
 async function sbGet(path) {
-  const res = await fetch(SB_URL + "/rest/v1/" + path, { headers: sbHead() });
+  const res = await sbFetch(SB_URL + "/rest/v1/" + path, { headers: sbHead() });
   if (!res.ok) throw new Error(res.status);
   return res.json();
 }
@@ -472,6 +487,7 @@ function commentsHtml(rows) {
 let dataOpen = [];
 const otherComments = (rows, open) => { const k = wsQuestions.keys(open); return rows.filter(r => !k.has(r.stelle)); };
 async function openData(pfad) {
+  if (!WS_OPEN) return;
   const c = BY_P.get(pfad); if (!c) return;
   dataPfad = pfad; dataTitle = pathLabels(c).join(" › ");
   $("ws-data-title").textContent = dataTitle;
@@ -510,7 +526,7 @@ $("ws-c-form").addEventListener("submit", async e => {
   if (wait > 0) return err(wt("eWait", wait));
   const btn = $("ws-c-go"); btn.classList.add("is-busy");
   try {
-    const res = await fetch(SB_URL + "/rest/v1/rpc/kommentar_senden", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" },
+    const res = await sbFetch(SB_URL + "/rest/v1/rpc/kommentar_senden", { method: "POST", headers: { ...sbHead(), "Content-Type": "application/json" },
       body: JSON.stringify({ p_pfad: dataPfad, p_art: art, p_stelle: stelle, p_name: who, p_text: text }) });
     if (!res.ok) throw new Error(res.status);
     const r = await res.json();

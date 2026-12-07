@@ -9,9 +9,9 @@
   <link rel="canonical" href="https://society-origins2.github.io/origins2-helper/">
 
   <!-- Tab-Symbol -->
-  <link rel="icon" href="assets/favicon-32.png?v=20261126-6" sizes="32x32" type="image/png">
-  <link rel="icon" href="assets/favicon-16.png?v=20261126-6" sizes="16x16" type="image/png">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261126-6">
+  <link rel="icon" href="assets/favicon-32.png?v=20261206-brand" sizes="32x32" type="image/png">
+  <link rel="icon" href="assets/favicon-16.png?v=20261206-brand" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261206-brand">
 
   <!-- Vorschaukarte in Discord & Co. (absolute Adressen nötig – bei eigener Domain hier anpassen) -->
   <meta property="og:type" content="website">
@@ -19,17 +19,20 @@
   <meta property="og:title" content="Origins2 Helper by Society">
   <meta property="og:description" content="Kostenlose Browser-Tools für Origins2: Upp-Kalkulator, Skilltree, Boss-Timer, Eventkalender, Fischpuzzle und Mini-Fenster über dem Spiel. Deutsch & English.">
   <meta property="og:url" content="https://society-origins2.github.io/origins2-helper/">
-  <meta property="og:image" content="https://society-origins2.github.io/origins2-helper/assets/vorschau.jpg">
+  <meta property="og:image" content="https://society-origins2.github.io/origins2-helper/assets/vorschau-helper.jpg">
+  <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Origins2-Helper-Logo – Helper by Society: kostenlose Browser-Tools für Origins2">
   <meta property="og:locale" content="de_DE">
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://society-origins2.github.io/origins2-helper/assets/vorschau-helper.jpg">
 
   <link rel="stylesheet" href="css/fonts.css?v=20261126-6">
 
   <link rel="stylesheet" href="css/tailwind.css?v=20261126-6">
-  <link rel="stylesheet" href="css/theme.css?v=20261204-5">
+  <link rel="stylesheet" href="css/theme.css?v=20261207-st1">
 </head>
 <body class="min-h-screen bg-ink-950 text-parch-100 font-sans antialiased">
 
@@ -97,11 +100,11 @@
       </a>
       </div>
       <div class="hero-crew hero-crew-right">
-      <div class="hero-creator hc-3">
+      <div class="hero-creator hc-3" data-team-member="Akrios">
         <img src="assets/team/akrios.png" alt="Charakter von Akrios">
         <span class="hc-cap"><span class="hc-name">Akrios</span><span class="hc-role" data-i18n="creator.helperRole">Helper · Society</span></span>
       </div>
-      <a class="hero-creator hc-2" href="https://kick.com/drtraube" target="_blank" rel="noopener" data-i18n-attr="title:creator.kick" title="Zum Kick-Kanal">
+      <a class="hero-creator hc-2" data-team-member="Lucid" href="https://kick.com/drtraube" target="_blank" rel="noopener" data-i18n-attr="title:creator.kick" title="Zum Kick-Kanal">
         <span class="hc-hint hc-hint-kick"><span data-i18n="creator.kick">Zum Kick-Kanal</span></span>
         <img src="assets/team/lucid.png" alt="Charakter von Lucid / xTraube">
         <span class="hc-cap"><span class="hc-name">Lucid</span><span class="hc-role" data-i18n="creator.role">Creator · Society</span></span>
@@ -110,9 +113,7 @@
       </div>
       <div class="hero-grid">
         <div class="hero-logo-wrap">
-          <a href="https://origins2.global" class="hero-logo-link" data-i18n-attr="title:hero.logoLink;aria-label:hero.logoLink" title="Zur Origins2-Webseite">
-            <img src="assets/origins2-logo.webp" alt="Origins2 Rebirth" class="hero-logo" data-fallback="origins2">
-          </a>
+          <img src="assets/origins2-helper-logo.webp" width="989" height="660" alt="Origins2 Helper" class="hero-logo" data-fallback="origins2helper">
         </div>
 
         <div class="hero-text">
@@ -122,6 +123,8 @@
             <span class="ornament-line flip"></span>
           </div>
           <p class="hero-tagline" data-i18n="hero.tagline">Boss-Timer, Upp-Kalkulator, Eventkalender und Promoter – alles für deinen Weg auf Origins2 an einem Ort.</p>
+          <a href="https://origins2.global" class="hero-official" rel="noopener"><span data-i18n="hero.officialLink">Offizielle Origins2-Webseite</span>
+            <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M11 3h6v6h-2V6.4l-6.3 6.3-1.4-1.4L13.6 5H11V3zM5 5h3v2H5v8h8v-3h2v5H3V5h2z"/></svg></a>
 
           <div class="hero-cards">
             <div class="ref-mini">
@@ -383,11 +386,11 @@
         <div class="st-wrap mt-5">
           <button type="button" class="st-treebar" id="st-treebar" aria-controls="st-svg"></button>
           <div class="st-tree panel">
-            <svg id="st-svg" viewBox="15 20 415 300" role="group" aria-labelledby="st-title"></svg>
             <div id="st-legend" class="st-legend"></div>
+            <svg id="st-svg" viewBox="0 0 520 310" role="group" aria-labelledby="st-title"></svg>
             <ul class="st-rules">
-              <li data-i18n="st.rule1">Boni werden von unten nach oben in fester Reihenfolge freigeschaltet – nichts kann übersprungen werden.</li>
-              <li data-i18n="st.rule2">Zweig II (PvP) braucht aus Zweig I nur Stufe 1 (TP-Spot).</li>
+              <li data-i18n="st.rule1">Boni werden in jedem Zweig in der Reihenfolge der Nummern 1 → 9 freigeschaltet – nichts kann übersprungen werden.</li>
+              <li data-i18n="st.rule2">Zweig II (PvP) braucht aus Zweig I nur Stufe 1 (Grundlage).</li>
               <li data-i18n="st.rule3">Zweig III (Yohara) braucht Zweig I vollständig.</li>
             </ul>
           </div>
@@ -405,8 +408,6 @@
         <p class="mt-1 max-w-2xl text-sm text-parch-400" data-i18n="mg.intro">Helfer für die Event-Minispiele auf Origins2 – du gibst ein, was du im Spiel siehst, und bekommst den besten Zug.</p>
         <div class="mg-nav mt-5" role="list">
           <span class="mg-chip is-active" role="listitem">🎣 <span data-i18n="fp.title">Fischpuzzle</span></span>
-          <span class="mg-chip is-soon" role="listitem">🃏 Black Jack <em data-i18n="soon">Bald</em></span>
-          <span class="mg-chip is-soon" role="listitem">👑 Catch the King <em data-i18n="soon">Bald</em></span>
         </div>
 
         <div id="fp-root" class="fp-wrap mt-5">
@@ -474,13 +475,6 @@
         <p class="text-xs text-parch-500" data-i18n="team.note">Alle, die am Origins2 Helper mitwirken – danke!</p>
       </div>
       <div id="team-list" class="team-grid mt-5"></div>
-      <!-- Mithelfen ohne Bewerbung: Übersetzer-Tool (uebersetzen/) -->
-      <a href="uebersetzen/index.html" class="tr-teaser panel mt-5">
-        <span class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg></span>
-        <span class="tr-teaser-text"><b data-i18n="trt.title">Item-Namen übersetzen</b>
-          <span data-i18n="trt.text">Hilf auch ohne Bewerbung: Namen im Spiel nachschauen, eintragen, fertige Datei an uns schicken.</span></span>
-        <span class="tr-teaser-go" data-i18n="trt.go">Zum Übersetzer</span>
-      </a>
     </section>
     </div>
   </main>
@@ -517,12 +511,11 @@
       <span data-i18n="fb.sideIdea">Idee vorschlagen</span></button>
     <p class="fb-side-note" data-i18n="fb.sideNote">Was umgesetzt wird, siehst du im Changelog.</p>
     <div class="fb-side-helper">
-      <p class="fb-side-helper-text" data-i18n="fb.sideHelper">Lust, öfter mitzuhelfen? Testen, Daten sammeln, übersetzen – jeder Helfer wird im Team verewigt.</p>
+      <p class="fb-side-helper-text apps-only" data-i18n="fb.sideHelper">Lust, öfter mitzuhelfen? Testen, Daten sammeln, übersetzen – jeder Helfer wird im Team verewigt.</p>
+      <p class="fb-side-helper-text apps-off-only" data-i18n="invite.note">Helfer und Promoter sind bei uns persönlich eingeladene Freunde – Bewerbungen gibt es derzeit nicht.</p>
       <button type="button" class="fb-side-helper-btn" data-open-helper>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg>
         <span data-i18n="fb.sideHelperBtn">Helfer werden</span></button>
-      <a href="uebersetzen/index.html" class="fb-side-helper-btn fb-side-tr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
-        <span data-i18n="trt.title">Item-Namen übersetzen</span></a>
     </div>
   </aside>
   <button type="button" class="fb-float" data-open-feedback data-i18n-attr="title:fb.open;aria-label:fb.open" title="Bug melden / Idee vorschlagen">
@@ -566,7 +559,7 @@
         <div class="icon-tile mx-auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></div>
         <h3 id="feedback-done-title" class="mt-4 font-display text-lg font-semibold text-parch-100">Danke!</h3>
         <p class="mt-1 text-sm text-parch-400" data-i18n="fb.thanksText">Wir schauen es uns an. Was umgesetzt wird, siehst du im Changelog auf der Startseite.</p>
-        <div class="fb-done-helper">
+        <div class="fb-done-helper apps-only">
           <p data-i18n="fb.doneHelper">Lust, öfter mitzuhelfen? Werde Helfer – ganz ohne Programmierkenntnisse.</p>
           <button type="button" class="btn-ghost-sq" data-close-feedback data-open-helper data-i18n="fb.sideHelperBtn">Helfer werden</button>
         </div>
@@ -735,29 +728,29 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/i18n.js?v=20261204-6"></script>
+  <script src="js/i18n.js?v=20261207-st1"></script>
   <script src="js/data.js?v=20261126-6"></script>
-  <script src="js/icons-data.js?v=20261126-6"></script>
+  <script src="js/icons-data.js?v=20261205-rc1"></script>
   <script src="js/streamers.js?v=20261126-6"></script>
   <script src="js/referral.js?v=20261126-6"></script>
-  <script src="js/events.js?v=20261204-2"></script>
-  <script src="js/upp.js?v=20261126-6"></script>
-  <script src="js/skill-data.js?v=20261126-6"></script>
-  <script src="js/skilltree.js?v=20261126-6"></script>
+  <script src="js/events.js?v=20261205-rc1"></script>
+  <script src="js/upp.js?v=20261205-rc1"></script>
+  <script src="js/skill-data.js?v=20261207-st1"></script>
+  <script src="js/skilltree.js?v=20261207-st2"></script>
   <script src="js/calendar-data.js?v=20261204-2"></script>
-  <script src="js/calendar.js?v=20261204-2"></script>
-  <script src="js/changelog.js?v=20261204-13"></script>
-  <script src="js/forms-api.js?v=20261205-3"></script>
-  <script src="js/apply.js?v=20261205-1"></script>
-  <script src="js/team.js?v=20261205-1"></script>
-  <script src="js/feedback.js?v=20261205-1"></script>
+  <script src="js/calendar.js?v=20261205-rc1"></script>
+  <script src="js/changelog.js?v=20261207-rc4"></script>
+  <script src="js/forms-api.js?v=20261205-rc1"></script>
+  <script src="js/apply.js?v=20261205-rc1"></script>
+  <script src="js/team.js?v=20261206-rc3"></script>
+  <script src="js/feedback.js?v=20261205-rc1"></script>
   <script src="js/chat-data.js?v=20261204-11"></script>
   <script src="js/chat.js?v=20261126-6"></script>
-  <script src="js/fish-solver.js?v=20261204-2"></script>
-  <script src="js/fishpuzzle.js?v=20261201-1"></script>
+  <script src="js/fish-solver.js?v=20261205-rc1"></script>
+  <script src="js/fishpuzzle.js?v=20261205-rc1"></script>
   <script src="js/runner.js?v=20261126-6"></script>
   <script src="js/visitors.js?v=20261126-6"></script>
   <script src="js/season.js?v=20261204-12"></script>
-  <script src="js/app.js?v=20261126-6"></script>
+  <script src="js/app.js?v=20261206-brand"></script>
 </body>
 </html>
